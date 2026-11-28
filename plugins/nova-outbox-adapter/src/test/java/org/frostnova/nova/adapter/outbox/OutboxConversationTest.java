@@ -14,9 +14,11 @@ import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 import java.nio.file.Path;
 import java.time.Instant;
 import java.util.List;
+import java.util.Set;
 
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
@@ -25,7 +27,12 @@ class OutboxConversationTest {
 
     @Test @DisplayName("管理员改名后找不到旧会话、成员能改限量，或者重启后停用的会话又能被选中")
     void consoleChangesPersistAndRespectRole() throws Exception {
-        var directory = new OutboxConversations(new OutboxDatabase(data));
+        var member = new ConfigUiAccount("member", ConfigUiAccount.Role.MEMBER, ConfigUiAccount.Status.ENABLED,
+                "成员", null, null, null, List.of(), Instant.EPOCH, null, true);
+        // 会话 1 挂在这位成员名下的主播上
+        var assignments = mock(OutboxAssignments.class);
+        when(assignments.conversations(member)).thenReturn(Set.of(1L));
+        var directory = new OutboxConversations(new OutboxDatabase(data), assignments);
         var controller = new OutboxConversationController(directory);
         var mvc = MockMvcBuilders.standaloneSetup(controller)
                 .addInterceptors(new ConfigUiApiInterceptor(mock(ConfigUiAuthService.class), null,
@@ -33,8 +40,6 @@ class OutboxConversationTest {
                         ConfigUiPermissions.merge(List.of(new OutboxConsolePermissions())))).build();
         String url = "/config/api/outbox/conversations";
         var admin = ConfigUiAccount.local(Instant.EPOCH);
-        var member = new ConfigUiAccount("member", ConfigUiAccount.Role.MEMBER, ConfigUiAccount.Status.ENABLED,
-                "成员", null, null, null, List.of(), Instant.EPOCH, null, true);
         mvc.perform(post(url).requestAttr(ConfigUiAccess.ACCOUNT, admin).contentType("application/json")
                 .content("{\"name\":\"早班\",\"remark\":\"通知\",\"dailyLimit\":3}")).andExpect(status().isOk())
                 .andExpect(jsonPath("$.conversation.id").value(1));
@@ -46,7 +51,7 @@ class OutboxConversationTest {
                 .andExpect(jsonPath("$.conversations[0].name").value("午班"))
                 .andExpect(jsonPath("$.conversations[0].dailyLimit").value(3))
                 .andExpect(jsonPath("$.conversations[0].minIntervalSeconds").value(4));
-        var reopened = new OutboxConversations(new OutboxDatabase(data));
+        var reopened = new OutboxConversations(new OutboxDatabase(data), assignments);
         assertEquals("午班", reopened.lookup("outbox", PushTargetType.GROUP, 1, member).name());
         assertEquals("通知", reopened.snapshots(false).get(0).groups().get(0).remark());
         mvc.perform(post(url + "/1/disable").requestAttr(ConfigUiAccess.ACCOUNT, admin)).andExpect(status().isOk());
@@ -57,7 +62,7 @@ class OutboxConversationTest {
 
     @Test @DisplayName("空白名称、负数或小数限量被保存后无法正确选择和限流")
     void rejectsInvalidSettings() throws Exception {
-        var conversations = new OutboxConversations(new OutboxDatabase(data));
+        var conversations = new OutboxConversations(new OutboxDatabase(data), mock(OutboxAssignments.class));
         var mvc = MockMvcBuilders.standaloneSetup(new OutboxConversationController(conversations)).build();
         for (var body : List.of("{\"name\":\"  \"}", "{\"name\":\"测试\",\"dailyLimit\":-1}",
                 "{\"name\":\"测试\",\"minIntervalSeconds\":0.1}")) {

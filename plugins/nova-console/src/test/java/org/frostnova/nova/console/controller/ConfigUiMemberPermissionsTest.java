@@ -41,7 +41,6 @@ class ConfigUiMemberPermissionsTest {
             GET oidc/callback
             POST oidc/backchannel-logout
             GET auth/agreement
-            GET outbox/conversations
             GET vocab
             GET platforms
             GET session-check
@@ -96,6 +95,7 @@ class ConfigUiMemberPermissionsTest {
             GET push-history
             GET outbox/records
             GET outbox/summary
+            GET outbox/conversations
             GET outbox/records/{num}/images/{segment}
             GET at-all/quota
             GET bot/targets/lookup

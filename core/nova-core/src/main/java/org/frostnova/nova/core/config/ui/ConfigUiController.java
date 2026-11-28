@@ -2101,6 +2101,8 @@ public class ConfigUiController {
                 return "请填写完整的推送平台、会话类型与号码";
             var lookup = targetLookups.orderedStream().filter(item -> item.supports(platform)).findFirst();
             if (lookup.isEmpty()) return "无法核实会话 " + num + "，请联系管理员检查推送平台";
+            String refusal = lookup.get().memberAddRefusal(platform, type, num, ConfigUiAccess.memberAccount());
+            if (refusal != null) return "会话 " + num + "：" + refusal;
             var found = lookup.get().lookup(platform, type, num, ConfigUiAccess.memberAccount());
             if (!found.found()) return "会话 " + num + "：" + found.message();
         }
