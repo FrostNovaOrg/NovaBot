@@ -56,7 +56,7 @@ class OutboxServiceTest {
 
     void reopen(OutboxSettings settings) {
         var db = new OutboxDatabase(root);
-        conversations = new OutboxConversations(db);
+        conversations = new OutboxConversations(db, org.mockito.Mockito.mock(OutboxAssignments.class));
         service = new OutboxService(db, settings, Clock.fixed(now, ZoneOffset.UTC), events::add, imageAddresses);
         service.maintain();
     }

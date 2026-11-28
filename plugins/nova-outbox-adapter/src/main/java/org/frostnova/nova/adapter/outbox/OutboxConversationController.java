@@ -1,5 +1,6 @@
 package org.frostnova.nova.adapter.outbox;
 
+import org.frostnova.nova.core.config.ui.ConfigUiAccess;
 import org.frostnova.nova.core.plugin.console.ConsolePaths;
 import org.frostnova.nova.core.plugin.console.ConfigUiOperationProvider;
 import org.frostnova.nova.core.plugin.NovaComponent;
@@ -21,9 +22,10 @@ public class OutboxConversationController implements ConfigUiOperationProvider {
 
     OutboxConversationController(OutboxConversations conversations) { this.conversations = conversations; }
 
+    /** 成员只拿到挂在自己名下主播上的会话 */
     @GetMapping
     public Map<String, Object> list() {
-        return Map.of("success", true, "conversations", conversations.list());
+        return Map.of("success", true, "conversations", conversations.list(ConfigUiAccess.memberAccount()));
     }
 
     @PostMapping

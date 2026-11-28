@@ -43,7 +43,7 @@ class OutboxRecordControllerTest {
 
     @BeforeEach void start() {
         var database = new OutboxDatabase(directory);
-        conversation = new OutboxConversations(database).create("<日间>🌻", "", 0, 0).id();
+        conversation = new OutboxConversations(database, mock(OutboxAssignments.class)).create("<日间>🌻", "", 0, 0).id();
         var clock = mock(Clock.class);
         when(clock.getZone()).thenReturn(ZoneOffset.UTC);
         when(clock.instant()).thenAnswer(call -> now);

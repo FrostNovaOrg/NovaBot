@@ -48,7 +48,7 @@ class OutboxConsolePermissionsTest {
             FILTERED GET outbox/records/{num}/images/{segment}
             ADMIN POST outbox/records/{num}/requeue
             ADMIN POST outbox/records/{num}/void
-            EVERYONE GET outbox/conversations
+            FILTERED GET outbox/conversations
             ADMIN POST outbox/conversations
             ADMIN PUT outbox/conversations/{num}
             ADMIN POST outbox/conversations/{num}/disable
@@ -101,7 +101,7 @@ class OutboxConsolePermissionsTest {
         }
     }
 
-    // 成员本该能用的被拒了：外发记录、概况（由接口按账号过滤）与会话清单
+    // 成员本该能用的被拒了：外发记录、概况与会话清单（都由接口按账号过滤）
     @Test void memberDeniedEndpointTheyMayUse() throws Exception {
         var shared = new ArrayList<>(routes(Access.FILTERED));
         shared.addAll(routes(Access.EVERYONE));
