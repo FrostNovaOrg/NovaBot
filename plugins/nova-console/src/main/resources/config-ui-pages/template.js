@@ -100,6 +100,11 @@ export function buildTemplateEditor(host, options) {
   const palette = el('div', 'tpl-pal');
   palette.id = 'tpl-palette';
   left.appendChild(palette);
+  const refusalStatus = el('div', 'xs');
+  refusalStatus.setAttribute('role', 'status');
+  refusalStatus.style.color = 'var(--err)';
+  refusalStatus.style.overflowWrap = 'anywhere';
+  left.appendChild(refusalStatus);
   const cards = el('div', 'tpl-cards');
   cards.id = 'tpl-cards';
   left.appendChild(cards);
@@ -129,6 +134,7 @@ export function buildTemplateEditor(host, options) {
 
   /** 换一类通知：把它的模板读成块表 */
   function load(handler) {
+    refusalStatus.textContent = '';
     state.handler = handler;
     state.spec = blockSpec(handler);
     const params = (opts.paramsOf ? opts.paramsOf(handler) : null) || {};
@@ -154,6 +160,7 @@ export function buildTemplateEditor(host, options) {
    * 此刻看着一样，而下一次改默认时这个通道会独自停在原地。
    */
   function commit() {
+    refusalStatus.textContent = '';
     if (!opts.onChange) return;
     const params = (opts.paramsOf ? opts.paramsOf(state.handler) : null) || {};
     if (!supportsAt(state.spec)) {
@@ -228,7 +235,7 @@ export function buildTemplateEditor(host, options) {
     const at = state.caret || {card: 0, index: state.cards[0].blocks.length, offset: 0};
     const refusal = blockRefusal(state.cards, at.card, key, state.spec, -1);
     if (refusal) {
-      window.alert(refusal);
+      refusalStatus.textContent = refusal;
       return;
     }
     const cut = splitText(state.cards, at);
@@ -279,7 +286,7 @@ export function buildTemplateEditor(host, options) {
     remove.addEventListener('click', () => {
       const result = removeCard(state.cards, index);
       if (result.refused) {
-        window.alert(result.refused);
+        refusalStatus.textContent = result.refused;
         return;
       }
       state.cards = result.cards;
@@ -497,7 +504,7 @@ export function buildTemplateEditor(host, options) {
   function placeAt(next, spot) {
     const result = placeAtBlock(next, state.atMode, spot, state.spec);
     if (result.refused) {
-      window.alert(result.refused);
+      refusalStatus.textContent = result.refused;
       return false;
     }
     state.cards = result.cards;
@@ -551,7 +558,7 @@ export function buildTemplateEditor(host, options) {
     const refusal = blockRefusal(state.cards, cardIndex, key, state.spec, from ? from.card : -1);
     if (refusal) {
       drag = null;
-      window.alert(refusal);
+      refusalStatus.textContent = refusal;
       return;
     }
 
