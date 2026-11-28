@@ -8,7 +8,7 @@ import org.frostnova.nova.core.health.PushActivityRecorder;
 import org.frostnova.nova.core.model.Message;
 import org.frostnova.nova.core.sender.NovaMessageSender;
 import org.frostnova.nova.core.service.NovaSenderService;
-import org.frostnova.nova.core.timeline.TimelineWriter;
+import org.frostnova.nova.core.plugin.data.TimelineWriter;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;

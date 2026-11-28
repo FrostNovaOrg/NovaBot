@@ -2,16 +2,16 @@ package org.frostnova.nova.core.config.ui;
 
 import com.alibaba.fastjson2.JSON;
 import com.alibaba.fastjson2.JSONObject;
-import org.frostnova.nova.core.alert.AlertChannel;
+import org.frostnova.nova.core.plugin.health.AlertChannel;
 import org.frostnova.nova.core.alert.AlertService;
-import org.frostnova.nova.core.command.CommandContext;
+import org.frostnova.nova.core.plugin.command.CommandContext;
 import org.frostnova.nova.core.command.CommandDispatcher;
-import org.frostnova.nova.core.command.CommandFollowUp;
-import org.frostnova.nova.core.command.CommandReply;
+import org.frostnova.nova.core.plugin.command.CommandFollowUp;
+import org.frostnova.nova.core.plugin.command.CommandReply;
 import org.frostnova.nova.core.command.CommandSettingsService;
-import org.frostnova.nova.core.command.NovaCommand;
+import org.frostnova.nova.core.plugin.command.NovaCommand;
 import org.frostnova.nova.core.config.NovaCoreProperties;
-import org.frostnova.nova.core.config.ui.auth.ConfigUiAccount;
+import org.frostnova.nova.core.plugin.console.ConfigUiAccount;
 import org.frostnova.nova.core.config.ui.auth.ConfigUiAuthService;
 import org.frostnova.nova.core.datasource.AbstractDataSource;
 import org.frostnova.nova.core.event.remote.NovaRemoteMessageEvent;
@@ -20,7 +20,7 @@ import org.frostnova.nova.core.enums.PushTargetType;
 import org.frostnova.nova.core.model.PushUser;
 import org.frostnova.nova.core.sender.NovaMessageSender;
 import org.frostnova.nova.core.service.NovaStateStore;
-import org.frostnova.nova.core.timeline.TimelineWriter;
+import org.frostnova.nova.core.plugin.data.TimelineWriter;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
@@ -52,6 +52,8 @@ import java.util.TreeSet;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
+import static org.frostnova.nova.core.config.ui.ConfigUiControllerFixture.runtimeApplier;
+import static org.frostnova.nova.core.config.ui.ConfigurationFileServiceFixture.configFiles;
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
@@ -242,7 +244,7 @@ class CoreSettingsSaveTest {
     @Test
     @DisplayName("Webhook 三项并发改读，防止一条告警拿到新的请求方式配旧的字段名")
     void webhookFormatIsNeverHalfUpdated() throws Exception {
-        RuntimeConfigurationApplier applier = RuntimeConfigurationApplier.bench(properties).build();
+        RuntimeConfigurationApplier applier = runtimeApplier(properties).build();
         Map<String, String> first = Map.of("novabot.core.alert.webhook-method", "GET",
                 "novabot.core.alert.webhook-title-field", "a", "novabot.core.alert.webhook-content-field", "a");
         Map<String, String> second = Map.of("novabot.core.alert.webhook-method", "POST",
@@ -322,7 +324,7 @@ class CoreSettingsSaveTest {
     }
 
     private NovaCoreProperties boundFromFile() throws IOException {
-        var source = new MapConfigurationPropertySource(new ConfigurationFileService(config).readAsLoaded());
+        var source = new MapConfigurationPropertySource(configFiles(config).readAsLoaded());
         return new Binder(source).bind("novabot.core", NovaCoreProperties.class).orElseGet(NovaCoreProperties::new);
     }
 

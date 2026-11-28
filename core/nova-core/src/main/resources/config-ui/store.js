@@ -79,6 +79,7 @@ export const store = {
   senderList: [],
   senderAdapters: {},
   senderDisplayNames: {},
+  botChannel: null,
   /** 扫码登录的轮询计时器 */
   accountTimer: null,
   /**

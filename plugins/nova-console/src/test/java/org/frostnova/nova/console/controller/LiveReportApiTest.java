@@ -1,7 +1,7 @@
 package org.frostnova.nova.console.controller;
 
 import com.alibaba.fastjson2.JSONObject;
-import org.frostnova.nova.core.analytics.LiveDetail;
+import org.frostnova.nova.core.plugin.report.LiveDetail;
 import org.frostnova.nova.core.service.LiveReportDeliveryService;
 import org.junit.jupiter.api.*;
 import org.springframework.test.web.servlet.MockMvc;

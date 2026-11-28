@@ -1,11 +1,11 @@
 package org.frostnova.nova.core.command.builtin;
 
 import org.frostnova.nova.core.model.MessagePlaceholders;
-import org.frostnova.nova.core.command.CommandContext;
+import org.frostnova.nova.core.plugin.command.CommandContext;
 import org.frostnova.nova.core.command.CommandDispatcher;
-import org.frostnova.nova.core.command.CommandReply;
+import org.frostnova.nova.core.plugin.command.CommandReply;
 import org.frostnova.nova.core.command.CommandSettingsService;
-import org.frostnova.nova.core.command.NovaCommand;
+import org.frostnova.nova.core.plugin.command.NovaCommand;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.ObjectProvider;
 

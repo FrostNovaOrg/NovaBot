@@ -1,5 +1,8 @@
 package org.frostnova.nova.core.api;
 
+import org.frostnova.nova.core.plugin.http.NovaApiProvider;
+import org.frostnova.nova.core.plugin.http.NovaApiRoute;
+import org.frostnova.nova.core.plugin.http.NovaApiScope;
 import lombok.extern.slf4j.Slf4j;
 
 import java.util.ArrayList;

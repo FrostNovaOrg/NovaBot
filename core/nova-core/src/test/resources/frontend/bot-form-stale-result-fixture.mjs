@@ -65,8 +65,8 @@ async function testSuccessfully() {
 }
 
 if (process.argv[2] === 'retest') {
-  renderBotChannel('bot', {enabled: true, name: 'NapCat', key: 'enabled'}, async () => {});
-  assert.equal(node('channel-enabled').checked, true, '重测场景中的 NapCat 通道未启用');
+  renderBotChannel('bot', {enabled: true, name: 'NapCat 机器人', key: 'enabled'}, async () => {});
+  assert.equal(node('channel-enabled').checked, true, '重测场景中的 NapCat 机器人未启用');
 
   // 测通后改任一字段，都必须阻止保存没测过的参数。
   for (const key of fieldKeys) {

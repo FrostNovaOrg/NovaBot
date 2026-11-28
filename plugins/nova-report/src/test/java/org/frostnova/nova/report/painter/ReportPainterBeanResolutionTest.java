@@ -9,7 +9,7 @@ import org.frostnova.nova.bilibili.util.BilibiliApiUtil;
 import org.frostnova.nova.core.config.NovaCoreProperties;
 import org.frostnova.nova.core.datasource.AbstractDataSource;
 import org.frostnova.nova.core.sender.NovaMessageSender;
-import org.frostnova.nova.core.service.LiveDataService;
+import org.frostnova.nova.core.plugin.data.LiveDataService;
 import org.frostnova.nova.core.service.LiveReportDeliveryService;
 import org.frostnova.nova.core.service.LiveRoomInfoHistory;
 import org.frostnova.nova.core.service.LiveSessionDetailArchiver;

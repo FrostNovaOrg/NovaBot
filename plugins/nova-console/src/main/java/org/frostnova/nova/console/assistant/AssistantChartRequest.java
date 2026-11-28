@@ -1,8 +1,8 @@
 package org.frostnova.nova.console.assistant;
 
 import com.alibaba.fastjson2.JSONObject;
-import org.frostnova.nova.core.assistant.AssistantChartRenderer.ReferenceLine;
-import org.frostnova.nova.core.assistant.AssistantChartRenderer.Type;
+import org.frostnova.nova.core.plugin.report.AssistantChartRenderer.ReferenceLine;
+import org.frostnova.nova.core.plugin.report.AssistantChartRenderer.Type;
 
 import java.math.BigDecimal;
 import java.util.List;

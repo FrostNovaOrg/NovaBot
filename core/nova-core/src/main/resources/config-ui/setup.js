@@ -847,7 +847,7 @@ function stepBot(host) {
   // 保存的回话由服务端给，说的是「现在通了没有」，不是「已保存」——所以这里不另写一句
   if (!(seen.status.senders || []).length) {
     host.appendChild(note('', phrase('bot.impl',
-      v => '请填写 ' + v + ' 的地址、端口与两个 Token。测试通过后会自动保存并立即连接，无需重启。',
+      v => '请填写 ' + v + '的地址、端口与两个 Token。测试通过后会自动保存并立即连接，无需重启。',
       '请填写机器人程序的地址、端口与两个 Token。测试通过后会自动保存并立即连接，无需重启。')));
   }
 

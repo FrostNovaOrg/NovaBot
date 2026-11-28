@@ -1,5 +1,12 @@
 package org.frostnova.nova.core.config.ui;
 
+import org.frostnova.nova.core.plugin.console.BotConnectionContributor;
+import org.frostnova.nova.core.plugin.console.ConfigurationGroup;
+import org.frostnova.nova.core.plugin.console.ConfigurationGroupContributor;
+import org.frostnova.nova.core.plugin.console.ConfigurationKeyAliasContributor;
+import org.frostnova.nova.core.plugin.console.ConsolePaths;
+import org.frostnova.nova.core.plugin.console.PushTargetLookup;
+import org.frostnova.nova.core.plugin.console.RuntimeConfigurationApplierContributor;
 import com.alibaba.fastjson2.JSONArray;
 import com.alibaba.fastjson2.JSONObject;
 import org.frostnova.nova.core.properties.ConfigEffect;
@@ -9,38 +16,37 @@ import org.frostnova.nova.core.config.ui.auth.ConfigUiAuthService;
 import org.frostnova.nova.core.config.ui.auth.oidc.OidcClient;
 import org.frostnova.nova.core.config.ui.auth.oidc.OidcException;
 import org.frostnova.nova.core.util.DurableFiles;
-import org.frostnova.nova.core.config.ui.page.ConsolePageProvider;
-import org.frostnova.nova.core.config.ui.page.ConsolePageSlot;
+import org.frostnova.nova.core.plugin.console.ConsolePageProvider;
+import org.frostnova.nova.core.plugin.console.ConsolePageSlot;
 import org.frostnova.nova.core.config.ui.page.ConsolePages;
 import org.frostnova.nova.core.config.ui.vocab.ConsoleVocabularies;
-import org.frostnova.nova.core.config.ui.vocab.ConsoleVocabulary;
-import org.frostnova.nova.core.alert.AlertChannel;
+import org.frostnova.nova.core.plugin.console.ConsoleVocabulary;
+import org.frostnova.nova.core.plugin.health.AlertChannel;
 import org.frostnova.nova.core.alert.AlertService;
 import org.frostnova.nova.core.config.NovaCoreProperties;
 import org.frostnova.nova.core.datasource.AbstractDataSource;
 import org.frostnova.nova.core.datasource.DataSourceServiceRegistry;
 import org.frostnova.nova.core.datasource.MonitorLimit;
-import org.frostnova.nova.core.account.AccountLoginProvider;
-import org.frostnova.nova.core.account.BotConnectionTester;
+import org.frostnova.nova.core.plugin.account.AccountLoginProvider;
+import org.frostnova.nova.core.plugin.account.BotConnectionTester;
 import org.frostnova.nova.core.enums.PushTargetType;
-import org.frostnova.nova.core.health.HealthProbe;
-import org.frostnova.nova.core.health.HealthStatus;
+import org.frostnova.nova.core.plugin.health.HealthProbe;
+import org.frostnova.nova.core.plugin.health.HealthStatus;
 import org.frostnova.nova.core.health.PushActivityRecorder;
 import org.frostnova.nova.core.model.Message;
 import org.frostnova.nova.core.sender.PushGate;
 import org.frostnova.nova.core.sender.AtMode;
 import org.frostnova.nova.core.sender.NovaMessageSender;
-import org.frostnova.nova.core.sender.PlatformDeliveryGate;
-import org.frostnova.nova.core.service.LiveDataService;
-import org.frostnova.nova.core.service.LiveSessionArchive;
+import org.frostnova.nova.core.plugin.push.PlatformDeliveryGate;
+import org.frostnova.nova.core.plugin.data.LiveDataService;
 import org.frostnova.nova.core.service.PushTemplateDefaults;
 import org.frostnova.nova.core.service.NovaEventHandlerService;
 import org.frostnova.nova.core.service.NovaSenderService;
 import org.frostnova.nova.core.service.StreamerNames;
-import org.frostnova.nova.core.timeline.TimelineEvent;
-import org.frostnova.nova.core.timeline.TimelineEventType;
+import org.frostnova.nova.core.plugin.data.TimelineEvent;
+import org.frostnova.nova.core.plugin.data.TimelineEventType;
 import org.frostnova.nova.core.timeline.TimelineStore;
-import org.frostnova.nova.core.timeline.TimelineWriter;
+import org.frostnova.nova.core.plugin.data.TimelineWriter;
 import org.frostnova.nova.core.util.QrCodeUtil;
 import org.frostnova.nova.core.lang.StringUtil;
 import jakarta.servlet.http.HttpServletRequest;
@@ -102,14 +108,9 @@ import java.util.stream.Stream;
  */
 @Slf4j
 @RestController
-@RequestMapping(ConfigUiController.BASE_PATH)
+@RequestMapping(ConsolePaths.BASE_PATH)
 @ConditionalOnProperty(name = "novabot.core.config-ui.enabled", havingValue = "true", matchIfMissing = true)
 public class ConfigUiController {
-    /**
-     * 配置界面根路径
-     */
-    public static final String BASE_PATH = "/config";
-
     /**
      * 机器人连接信息在配置文件里所处的列表，由适配器申报。
      * <p>
@@ -292,188 +293,6 @@ public class ConfigUiController {
     @Autowired(required = false)
     private ObjectProvider<PushTargetLookup> targetLookups = emptyProvider(PushTargetLookup.class);
 
-    public ConfigUiController(ConfigurationMetadataService metadataService,
-                              ConfigurationFileService fileService,
-                              NovaCoreProperties properties,
-                              AbstractDataSource dataSource,
-                              ObjectProvider<HealthProbe> healthProbes,
-                              ConfigurationValidator validator,
-                              NovaSenderService senderService,
-                              NovaMessageSender messageSender,
-                              ObjectProvider<AccountLoginProvider> loginProviders,
-                              PushActivityRecorder activityRecorder,
-                              NovaEventHandlerService handlerService,
-                              DataSourceServiceRegistry dataSourceServiceRegistry,
-                              ConfigurationLevelResolver levelResolver,
-                              ConfigurationLabelResolver labelResolver,
-                              ConfigurationEffectResolver effectResolver,
-                              ConfigurationDangerResolver dangerResolver,
-                              RuntimeConfigurationApplier runtimeApplier,
-                              ObjectProvider<BotConnectionTester> connectionTesters,
-                              ObjectProvider<ConsolePageProvider> pageProviders,
-                              ObjectProvider<BuildProperties> buildProperties,
-                              PushGate pushGate,
-                              LiveDataService liveDataService,
-                              TimelineStore timeline,
-                              ConfigUiAuthService authService,
-                              PushTemplateDefaults templateDefaults,
-                              UpdateCheckService updateCheck) {
-        this(metadataService, fileService, properties, dataSource, healthProbes, validator,
-                senderService, messageSender, loginProviders, activityRecorder, handlerService,
-                dataSourceServiceRegistry, levelResolver, labelResolver, effectResolver, dangerResolver, runtimeApplier,
-                connectionTesters, pageProviders, buildProperties, pushGate,
-                liveDataService, timeline, authService, templateDefaults, updateCheck,
-                defaultAlertService(properties), Clock.systemDefaultZone());
-    }
-
-    ConfigUiController(ConfigurationMetadataService metadataService,
-                       ConfigurationFileService fileService,
-                       NovaCoreProperties properties,
-                       AbstractDataSource dataSource,
-                       ObjectProvider<HealthProbe> healthProbes,
-                       ConfigurationValidator validator,
-                       NovaSenderService senderService,
-                       NovaMessageSender messageSender,
-                       ObjectProvider<AccountLoginProvider> loginProviders,
-                       PushActivityRecorder activityRecorder,
-                       NovaEventHandlerService handlerService,
-                       DataSourceServiceRegistry dataSourceServiceRegistry,
-                       ConfigurationLevelResolver levelResolver,
-                       ConfigurationLabelResolver labelResolver,
-                       ConfigurationEffectResolver effectResolver,
-                       ConfigurationDangerResolver dangerResolver,
-                       RuntimeConfigurationApplier runtimeApplier,
-                       ObjectProvider<BotConnectionTester> connectionTesters,
-                       ObjectProvider<ConsolePageProvider> pageProviders,
-                       ObjectProvider<BuildProperties> buildProperties,
-                       PushGate pushGate,
-                       LiveDataService liveDataService,
-                       TimelineStore timeline,
-                       ConfigUiAuthService authService,
-                       PushTemplateDefaults templateDefaults,
-                       UpdateCheckService updateCheck,
-                       ObjectProvider<BotConnectionContributor> botConnections) {
-        this(metadataService, fileService, properties, dataSource, healthProbes, validator,
-                senderService, messageSender, loginProviders, activityRecorder, handlerService,
-                dataSourceServiceRegistry, levelResolver, labelResolver, effectResolver, dangerResolver, runtimeApplier,
-                connectionTesters, pageProviders, buildProperties, pushGate,
-                liveDataService, timeline, authService, templateDefaults, updateCheck,
-                noGroupContributors(), noVocabularies(), noAliasContributors(),
-                defaultAlertService(properties), botConnections, Clock.systemDefaultZone());
-    }
-
-    ConfigUiController(ConfigurationMetadataService metadataService,
-                       ConfigurationFileService fileService,
-                       NovaCoreProperties properties,
-                       AbstractDataSource dataSource,
-                       ObjectProvider<HealthProbe> healthProbes,
-                       ConfigurationValidator validator,
-                       NovaSenderService senderService,
-                       NovaMessageSender messageSender,
-                       ObjectProvider<AccountLoginProvider> loginProviders,
-                       PushActivityRecorder activityRecorder,
-                       NovaEventHandlerService handlerService,
-                       DataSourceServiceRegistry dataSourceServiceRegistry,
-                       ConfigurationLevelResolver levelResolver,
-                       ConfigurationLabelResolver labelResolver,
-                       ConfigurationEffectResolver effectResolver,
-                       ConfigurationDangerResolver dangerResolver,
-                       RuntimeConfigurationApplier runtimeApplier,
-                       ObjectProvider<BotConnectionTester> connectionTesters,
-                       ObjectProvider<ConsolePageProvider> pageProviders,
-                       ObjectProvider<BuildProperties> buildProperties,
-                       PushGate pushGate,
-                       LiveDataService liveDataService,
-                       TimelineStore timeline,
-                       ConfigUiAuthService authService,
-                       PushTemplateDefaults templateDefaults,
-                       UpdateCheckService updateCheck,
-                       AlertService alertService) {
-        this(metadataService, fileService, properties, dataSource, healthProbes, validator,
-                senderService, messageSender, loginProviders, activityRecorder, handlerService,
-                dataSourceServiceRegistry, levelResolver, labelResolver, effectResolver, dangerResolver, runtimeApplier,
-                connectionTesters, pageProviders, buildProperties, pushGate,
-                liveDataService, timeline, authService, templateDefaults, updateCheck,
-                alertService, Clock.systemDefaultZone());
-    }
-
-    ConfigUiController(ConfigurationMetadataService metadataService,
-                       ConfigurationFileService fileService,
-                       NovaCoreProperties properties,
-                       AbstractDataSource dataSource,
-                       ObjectProvider<HealthProbe> healthProbes,
-                       ConfigurationValidator validator,
-                       NovaSenderService senderService,
-                       NovaMessageSender messageSender,
-                       ObjectProvider<AccountLoginProvider> loginProviders,
-                       PushActivityRecorder activityRecorder,
-                       NovaEventHandlerService handlerService,
-                       DataSourceServiceRegistry dataSourceServiceRegistry,
-                       ConfigurationLevelResolver levelResolver,
-                       ConfigurationLabelResolver labelResolver,
-                       ConfigurationEffectResolver effectResolver,
-                       ConfigurationDangerResolver dangerResolver,
-                       RuntimeConfigurationApplier runtimeApplier,
-                       ObjectProvider<BotConnectionTester> connectionTesters,
-                       ObjectProvider<ConsolePageProvider> pageProviders,
-                       ObjectProvider<BuildProperties> buildProperties,
-                       PushGate pushGate,
-                       LiveDataService liveDataService,
-                       TimelineStore timeline,
-                       ConfigUiAuthService authService,
-                       PushTemplateDefaults templateDefaults,
-                       UpdateCheckService updateCheck,
-                       AlertService alertService,
-                       Clock backupClock) {
-        this(metadataService, fileService, properties, dataSource, healthProbes, validator,
-                senderService, messageSender, loginProviders, activityRecorder, handlerService,
-                dataSourceServiceRegistry, levelResolver, labelResolver, effectResolver, dangerResolver, runtimeApplier,
-                connectionTesters, pageProviders, buildProperties, pushGate,
-                liveDataService, timeline, authService, templateDefaults, updateCheck,
-                noGroupContributors(), noVocabularies(), noAliasContributors(), alertService,
-                noBotConnectionContributors(), backupClock);
-    }
-
-    public ConfigUiController(ConfigurationMetadataService metadataService,
-                              ConfigurationFileService fileService,
-                              NovaCoreProperties properties,
-                              AbstractDataSource dataSource,
-                              ObjectProvider<HealthProbe> healthProbes,
-                              ConfigurationValidator validator,
-                              NovaSenderService senderService,
-                              NovaMessageSender messageSender,
-                              ObjectProvider<AccountLoginProvider> loginProviders,
-                              PushActivityRecorder activityRecorder,
-                              NovaEventHandlerService handlerService,
-                              DataSourceServiceRegistry dataSourceServiceRegistry,
-                              ConfigurationLevelResolver levelResolver,
-                              ConfigurationLabelResolver labelResolver,
-                              ConfigurationEffectResolver effectResolver,
-                              ConfigurationDangerResolver dangerResolver,
-                              RuntimeConfigurationApplier runtimeApplier,
-                              ObjectProvider<BotConnectionTester> connectionTesters,
-                              ObjectProvider<ConsolePageProvider> pageProviders,
-                              ObjectProvider<BuildProperties> buildProperties,
-                              PushGate pushGate,
-                              LiveDataService liveDataService,
-                              TimelineStore timeline,
-                              ConfigUiAuthService authService,
-                              PushTemplateDefaults templateDefaults,
-                              UpdateCheckService updateCheck,
-                              ObjectProvider<ConfigurationGroupContributor> groupContributors,
-                              ObjectProvider<ConsoleVocabulary> vocabProviders,
-                              ObjectProvider<ConfigurationKeyAliasContributor> aliasContributors,
-                              AlertService alertService,
-                              ObjectProvider<BotConnectionContributor> botConnections) {
-        this(metadataService, fileService, properties, dataSource, healthProbes, validator,
-                senderService, messageSender, loginProviders, activityRecorder, handlerService,
-                dataSourceServiceRegistry, levelResolver, labelResolver, effectResolver, dangerResolver, runtimeApplier,
-                connectionTesters, pageProviders, buildProperties, pushGate,
-                liveDataService, timeline, authService, templateDefaults, updateCheck,
-                groupContributors, vocabProviders, aliasContributors, alertService, botConnections,
-                Clock.systemDefaultZone());
-    }
-
     @Autowired
     public ConfigUiController(ConfigurationMetadataService metadataService,
                               ConfigurationFileService fileService,
@@ -514,47 +333,6 @@ public class ConfigUiController {
                 liveDataService, timeline, authService, templateDefaults, updateCheck,
                 groupContributors, vocabProviders, aliasContributors, alertService, botConnections,
                 Clock.systemDefaultZone(), streamerNames);
-    }
-
-    ConfigUiController(ConfigurationMetadataService metadataService,
-                       ConfigurationFileService fileService,
-                       NovaCoreProperties properties,
-                       AbstractDataSource dataSource,
-                       ObjectProvider<HealthProbe> healthProbes,
-                       ConfigurationValidator validator,
-                       NovaSenderService senderService,
-                       NovaMessageSender messageSender,
-                       ObjectProvider<AccountLoginProvider> loginProviders,
-                       PushActivityRecorder activityRecorder,
-                       NovaEventHandlerService handlerService,
-                       DataSourceServiceRegistry dataSourceServiceRegistry,
-                       ConfigurationLevelResolver levelResolver,
-                       ConfigurationLabelResolver labelResolver,
-                       ConfigurationEffectResolver effectResolver,
-                       ConfigurationDangerResolver dangerResolver,
-                       RuntimeConfigurationApplier runtimeApplier,
-                       ObjectProvider<BotConnectionTester> connectionTesters,
-                       ObjectProvider<ConsolePageProvider> pageProviders,
-                       ObjectProvider<BuildProperties> buildProperties,
-                       PushGate pushGate,
-                       LiveDataService liveDataService,
-                       TimelineStore timeline,
-                       ConfigUiAuthService authService,
-                       PushTemplateDefaults templateDefaults,
-                       UpdateCheckService updateCheck,
-                       ObjectProvider<ConfigurationGroupContributor> groupContributors,
-                       ObjectProvider<ConsoleVocabulary> vocabProviders,
-                       ObjectProvider<ConfigurationKeyAliasContributor> aliasContributors,
-                       AlertService alertService,
-                       ObjectProvider<BotConnectionContributor> botConnections,
-                       Clock backupClock) {
-        this(metadataService, fileService, properties, dataSource, healthProbes, validator,
-                senderService, messageSender, loginProviders, activityRecorder, handlerService,
-                dataSourceServiceRegistry, levelResolver, labelResolver, effectResolver, dangerResolver, runtimeApplier,
-                connectionTesters, pageProviders, buildProperties, pushGate,
-                liveDataService, timeline, authService, templateDefaults, updateCheck,
-                groupContributors, vocabProviders, aliasContributors, alertService, botConnections,
-                backupClock, new StreamerNames(new LiveSessionArchive(properties)));
     }
 
     ConfigUiController(ConfigurationMetadataService metadataService,
@@ -938,7 +716,7 @@ public class ConfigUiController {
         // 组是闭集，先按组开好桶再往里放：这样九个组的先后由那张表定，
         // 而不是由「哪一组的第一个配置项先出现」定
         ConfigurationGroups groupTable = ConfigurationGroups.of(groupContributors.orderedStream().toList());
-        Map<ConfigurationGroups.Group, JSONArray> buckets = new LinkedHashMap<>();
+        Map<ConfigurationGroup, JSONArray> buckets = new LinkedHashMap<>();
         ConfigurationGroups.all().forEach(group -> buckets.put(group, new JSONArray()));
         JSONArray orphans = new JSONArray();
 
@@ -946,7 +724,7 @@ public class ConfigUiController {
         String channelKey = botChannel().map(BotConnectionTester.ChannelSwitch::key).orElse("");
         for (ConfigurationMetadataService.ConfigurationField field : metadataService.getFields()) {
             if (field.name().equals(channelKey)) continue;
-            ConfigurationGroups.Group group = groupTable.groupOf(field.name());
+            ConfigurationGroup group = groupTable.groupOf(field.name());
 
             JSONObject item = new JSONObject();
             item.put("name", field.name());
@@ -1002,7 +780,7 @@ public class ConfigUiController {
         // 字母序会把「静音时段 · 结束」排到「开始」前面，
         // 也会把推送组的开关挤到第四——人找一项看的是它管什么，不是键名怎么拼
         Map<String, Integer> orders = labelResolver.getOrders();
-        Map<ConfigurationGroups.Group, JSONArray> ordered = new LinkedHashMap<>();
+        Map<ConfigurationGroup, JSONArray> ordered = new LinkedHashMap<>();
         buckets.forEach((group, items) -> ordered.put(group, byMeaning(items, groupTable, orders)));
         JSONArray orderedOrphans = byMeaning(orphans, groupTable, orders);
 
@@ -1301,7 +1079,7 @@ public class ConfigUiController {
                     String value = toWrite.get(channel.key());
                     String action = value == null || Boolean.parseBoolean(value) ? "启用" : "停用";
                     ConfigUiAccess.request().setAttribute(ConfigUiOperationFilter.ACTION,
-                            new ConfigUiOperationCatalog.Action("BOT_CHANNEL_TOGGLE", action + " " + channel.name() + " 通道", Map.of()));
+                            new ConfigUiOperationCatalog.Action("BOT_CHANNEL_TOGGLE", action + " " + channel.name(), Map.of()));
                 });
             }
 

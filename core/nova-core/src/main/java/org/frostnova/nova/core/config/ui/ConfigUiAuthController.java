@@ -1,10 +1,11 @@
 package org.frostnova.nova.core.config.ui;
 
+import org.frostnova.nova.core.plugin.console.ConsolePaths;
 import com.alibaba.fastjson2.JSONObject;
 import org.frostnova.nova.core.config.NovaCoreProperties;
 import org.frostnova.nova.core.config.ui.auth.ConfigUiAuthService;
 import org.frostnova.nova.core.config.ui.auth.ConfigUiSession;
-import org.frostnova.nova.core.config.ui.auth.ConfigUiAccount;
+import org.frostnova.nova.core.plugin.console.ConfigUiAccount;
 import org.frostnova.nova.core.config.ui.auth.LockoutMinutes;
 import org.frostnova.nova.core.config.ui.auth.PasswordHash;
 import org.frostnova.nova.core.config.ui.auth.TotpGenerator;
@@ -40,7 +41,7 @@ import java.util.Optional;
  */
 @Slf4j
 @RestController
-@RequestMapping(ConfigUiController.BASE_PATH + "/api/auth")
+@RequestMapping(ConsolePaths.BASE_PATH + "/api/auth")
 @ConditionalOnProperty(name = "novabot.core.config-ui.enabled", havingValue = "true", matchIfMissing = true)
 public class ConfigUiAuthController {
     /**

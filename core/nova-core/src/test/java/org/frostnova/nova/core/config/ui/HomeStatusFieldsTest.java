@@ -1,26 +1,26 @@
 package org.frostnova.nova.core.config.ui;
 
+import org.frostnova.nova.core.plugin.console.ConsolePaths;
 import com.alibaba.fastjson2.JSONArray;
 import com.alibaba.fastjson2.JSONObject;
-import org.frostnova.nova.core.alert.AlertChannel;
+import org.frostnova.nova.core.plugin.health.AlertChannel;
 import org.frostnova.nova.core.alert.AlertService;
 import org.frostnova.nova.core.alert.MailAlertChannel;
 import org.frostnova.nova.core.config.NovaCoreProperties;
 import org.frostnova.nova.core.config.ui.auth.ConfigUiAuthService;
 import org.frostnova.nova.core.datasource.AbstractDataSource;
-import org.frostnova.nova.core.health.HealthProbe;
-import org.frostnova.nova.core.health.HealthStatus;
+import org.frostnova.nova.core.plugin.health.HealthProbe;
+import org.frostnova.nova.core.plugin.health.HealthStatus;
 import org.frostnova.nova.core.model.PushUser;
 import org.frostnova.nova.core.sender.PushGate;
 import org.frostnova.nova.core.sender.NovaMessageSender;
-import org.frostnova.nova.core.service.LiveDataService;
-import org.frostnova.nova.core.service.PushTemplateDefaults;
+import org.frostnova.nova.core.plugin.data.LiveDataService;
 import org.frostnova.nova.core.service.NovaMailService;
 import org.frostnova.nova.core.service.NovaSenderService;
-import org.frostnova.nova.core.timeline.TimelineEvent;
-import org.frostnova.nova.core.timeline.TimelineEventType;
+import org.frostnova.nova.core.plugin.data.TimelineEvent;
+import org.frostnova.nova.core.plugin.data.TimelineEventType;
 import org.frostnova.nova.core.timeline.TimelineStore;
-import org.frostnova.nova.core.timeline.TimelineWriter;
+import org.frostnova.nova.core.plugin.data.TimelineWriter;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -123,35 +123,19 @@ class HomeStatusFieldsTest {
         NovaSenderService senders = mock(NovaSenderService.class);
         when(senders.getSenderNames()).thenReturn(Set.of("默认"));
 
-        return new ConfigUiController(
-                mock(ConfigurationMetadataService.class),
-                fileService,
-                properties,
-                dataSource,
-                healthProbes,
-                mock(ConfigurationValidator.class),
-                senders,
-                messageSender,
-                mock(ObjectProvider.class),
-                mock(org.frostnova.nova.core.health.PushActivityRecorder.class),
-                mock(org.frostnova.nova.core.service.NovaEventHandlerService.class),
-                mock(org.frostnova.nova.core.datasource.DataSourceServiceRegistry.class),
-                mock(ConfigurationLevelResolver.class),
-                new ConfigurationLabelResolver(mock(org.springframework.context.ApplicationContext.class)),
-                // 不 mock 这个具体类：内联 mock 要改写它的字节码，clean 构建下实测会抛「could not instrument」
-                new ConfigurationEffectResolver(mock(org.springframework.context.ApplicationContext.class)),
-                new ConfigurationDangerResolver(mock(org.springframework.context.ApplicationContext.class)),
-                mock(RuntimeConfigurationApplier.class),
-                mock(ObjectProvider.class),
-                mock(ObjectProvider.class),
-                mock(ObjectProvider.class),
-                new PushGate(properties),
-                liveDataService,
-                timeline,
-                authService,
-                new PushTemplateDefaults(new NovaCoreProperties()),
-                mock(UpdateCheckService.class),
-                alertService());
+        return ConfigUiControllerFixture.builder(properties)
+                .fileService(fileService)
+                .dataSource(dataSource)
+                .healthProbes(healthProbes)
+                .senderService(senders)
+                .messageSender(messageSender)
+                .runtimeApplier(mock(RuntimeConfigurationApplier.class))
+                .pushGate(new PushGate(properties))
+                .liveDataService(liveDataService)
+                .timeline(timeline)
+                .authService(authService)
+                .alertService(alertService())
+                .build();
     }
 
     @SuppressWarnings("unchecked")
@@ -556,7 +540,7 @@ class HomeStatusFieldsTest {
         probes = List.of(claimed, probe("通用机器人探针", HealthProbe.Scope.BOT, false));
 
         var response = MockMvcBuilders.standaloneSetup(controller()).build()
-                .perform(get(ConfigUiController.BASE_PATH + "/api/status"))
+                .perform(get(ConsolePaths.BASE_PATH + "/api/status"))
                 .andExpect(status().isOk()).andReturn().getResponse();
         JSONArray health = JSONObject.parseObject(response.getContentAsString(StandardCharsets.UTF_8))
                 .getJSONArray("health");
@@ -574,7 +558,7 @@ class HomeStatusFieldsTest {
         probes = List.of(inactive, probe("直播间连接", HealthProbe.Scope.PLATFORM, false));
 
         var response = MockMvcBuilders.standaloneSetup(controller()).build()
-                .perform(get(ConfigUiController.BASE_PATH + "/api/status"))
+                .perform(get(ConsolePaths.BASE_PATH + "/api/status"))
                 .andExpect(status().isOk())
                 .andReturn().getResponse();
         JSONArray health = JSONObject.parseObject(response.getContentAsString(StandardCharsets.UTF_8))

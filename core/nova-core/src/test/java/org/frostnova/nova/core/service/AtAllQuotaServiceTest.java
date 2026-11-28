@@ -1,7 +1,7 @@
 package org.frostnova.nova.core.service;
 
 import org.frostnova.nova.core.config.NovaCoreProperties;
-import org.frostnova.nova.core.sender.AtAllPermissionResolver;
+import org.frostnova.nova.core.plugin.push.AtAllPermissionResolver;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.boot.test.context.runner.ApplicationContextRunner;

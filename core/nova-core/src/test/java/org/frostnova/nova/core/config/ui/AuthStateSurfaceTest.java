@@ -1,5 +1,6 @@
 package org.frostnova.nova.core.config.ui;
 
+import org.frostnova.nova.core.plugin.console.ConsolePaths;
 import com.alibaba.fastjson2.JSONObject;
 import org.frostnova.nova.core.config.NovaCoreProperties;
 import org.frostnova.nova.core.config.ui.auth.ConfigUiAuthService;
@@ -64,7 +65,7 @@ class AuthStateSurfaceTest {
 
     private MockHttpServletRequest request(String ip) {
         MockHttpServletRequest request = new MockHttpServletRequest("GET",
-                ConfigUiController.BASE_PATH + "/api/auth/state");
+                ConsolePaths.BASE_PATH + "/api/auth/state");
         request.setRemoteAddr(ip);
         return request;
     }
@@ -72,9 +73,9 @@ class AuthStateSurfaceTest {
     // 当前账号没有显示名时，个人菜单依赖自己的邮箱；未登录不能泄漏邮箱。
     @Test void stateIncludesOnlyAuthenticatedAccountsOwnEmail() {
         var request = request("127.0.0.1");
-        request.setAttribute(ConfigUiAccess.ACCOUNT, new org.frostnova.nova.core.config.ui.auth.ConfigUiAccount(
-                "member-a", org.frostnova.nova.core.config.ui.auth.ConfigUiAccount.Role.MEMBER,
-                org.frostnova.nova.core.config.ui.auth.ConfigUiAccount.Status.ENABLED, null,
+        request.setAttribute(ConfigUiAccess.ACCOUNT, new org.frostnova.nova.core.plugin.console.ConfigUiAccount(
+                "member-a", org.frostnova.nova.core.plugin.console.ConfigUiAccount.Role.MEMBER,
+                org.frostnova.nova.core.plugin.console.ConfigUiAccount.Status.ENABLED, null,
                 "member@example.com", null, null, java.util.List.of(), java.time.Instant.EPOCH, null, true));
         assertEquals("member@example.com", controller.state(request).getString("email"));
         assertFalse(controller.state(request("127.0.0.1")).containsKey("email"));
@@ -91,7 +92,7 @@ class AuthStateSurfaceTest {
                 oidcProperties, new org.springframework.web.client.RestTemplate()));
         var request = request("127.0.0.1");
         request.setAttribute(ConfigUiAccess.ACCOUNT,
-                org.frostnova.nova.core.config.ui.auth.ConfigUiAccount.local(java.time.Instant.now()));
+                org.frostnova.nova.core.plugin.console.ConfigUiAccount.local(java.time.Instant.now()));
         assertEquals("https://accounts.example.com/manage", controller.state(request).getString("managementUri"));
     }
 
@@ -105,7 +106,7 @@ class AuthStateSurfaceTest {
                 oidcProperties, new org.springframework.web.client.RestTemplate()));
         var request = request("127.0.0.1");
         request.setAttribute(ConfigUiAccess.ACCOUNT,
-                org.frostnova.nova.core.config.ui.auth.ConfigUiAccount.local(java.time.Instant.now()));
+                org.frostnova.nova.core.plugin.console.ConfigUiAccount.local(java.time.Instant.now()));
         assertEquals("", controller.state(request).getString("managementUri"));
         // 未登录时不能把管理地址带到登录页。
         assertFalse(controller.state(request("127.0.0.1")).containsKey("managementUri"));
@@ -116,7 +117,7 @@ class AuthStateSurfaceTest {
     void localOnlyStateDoesNotExposeManagementUri() {
         var request = request("127.0.0.1");
         request.setAttribute(ConfigUiAccess.ACCOUNT,
-                org.frostnova.nova.core.config.ui.auth.ConfigUiAccount.local(java.time.Instant.now()));
+                org.frostnova.nova.core.plugin.console.ConfigUiAccount.local(java.time.Instant.now()));
         assertFalse(controller.state(request).containsKey("managementUri"));
     }
 
@@ -185,7 +186,7 @@ class AuthStateSurfaceTest {
     @DisplayName("🔴 锁定期内登录失败时，那一趟响应也带着剩余秒数")
     void loginFailureCarriesRemainingSeconds() {
         MockHttpServletRequest request = new MockHttpServletRequest("POST",
-                ConfigUiController.BASE_PATH + "/api/auth/login");
+                ConsolePaths.BASE_PATH + "/api/auth/login");
         request.setRemoteAddr("10.0.0.4");
 
         JSONObject body = new JSONObject();

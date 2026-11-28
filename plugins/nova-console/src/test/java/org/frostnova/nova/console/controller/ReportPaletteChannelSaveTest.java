@@ -3,7 +3,7 @@ package org.frostnova.nova.console.controller;
 import com.alibaba.fastjson2.JSONArray;
 import com.alibaba.fastjson2.JSONObject;
 import org.frostnova.nova.core.config.NovaCoreProperties;
-import org.frostnova.nova.core.config.ui.ConfigUiController;
+import org.frostnova.nova.core.config.ui.ConfigUiControllerFixture;
 import org.frostnova.nova.core.config.ui.ConfigurationValidator;
 import org.frostnova.nova.core.datasource.*;
 import org.frostnova.nova.core.model.PushUser;
@@ -17,7 +17,6 @@ import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.Arrays;
-import java.util.Comparator;
 import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.*;
@@ -47,16 +46,12 @@ class ReportPaletteChannelSaveTest {
         try {
             source.load();
             var validator = new ConfigurationValidator(mock(NovaEventHandlerService.class));
-            var constructor = Arrays.stream(ConfigUiController.class.getConstructors())
-                    .min(Comparator.comparingInt(java.lang.reflect.Constructor::getParameterCount)).orElseThrow();
-            Object[] args = Arrays.stream(constructor.getParameterTypes()).map(type -> {
-                if (type == NovaCoreProperties.class) return properties;
-                if (type == AbstractDataSource.class) return source;
-                if (type == ConfigurationValidator.class) return validator;
-                if (type == PushTemplateDefaults.class) return new PushTemplateDefaults(properties);
-                return mock(type);
-            }).toArray();
-            var mvc = MockMvcBuilders.standaloneSetup(constructor.newInstance(args)).build();
+            var controller = ConfigUiControllerFixture.builder(properties)
+                    .dataSource(source)
+                    .validator(validator)
+                    .templateDefaults(new PushTemplateDefaults(properties))
+                    .build();
+            var mvc = MockMvcBuilders.standaloneSetup(controller).build();
             String path = "/config/api/datasource/users/bilibili/1";
             for (String id : Arrays.asList("night", "warm", null)) {
                 var loaded = JSONObject.parseObject(mvc.perform(get(path)).andReturn().getResponse().getContentAsString());

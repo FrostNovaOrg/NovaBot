@@ -1,11 +1,18 @@
 package org.frostnova.nova.console.controller;
 
+import org.frostnova.nova.core.plugin.console.ConfigUiAccount;
+import org.frostnova.nova.core.plugin.console.ConsolePageProvider;
+import org.frostnova.nova.core.plugin.console.ConsolePageSlot;
+import org.frostnova.nova.core.plugin.console.PushTargetLookup;
+import org.frostnova.nova.core.plugin.data.LiveDataService;
+import org.frostnova.nova.core.plugin.data.TimelineEvent;
+import org.frostnova.nova.core.plugin.data.TimelineEventType;
 import com.alibaba.fastjson2.*;
 import org.frostnova.nova.adapter.onebot.config.OneBotAdapterPluginProperties;
 import org.frostnova.nova.adapter.onebot.health.OneBotConnectionTester;
 import org.frostnova.nova.adapter.onebot.model.OneBotSender;
 import org.frostnova.nova.console.*;
-import org.frostnova.nova.core.account.BotConnectionTester;
+import org.frostnova.nova.core.plugin.account.BotConnectionTester;
 import org.frostnova.nova.core.config.NovaCoreProperties;
 import org.frostnova.nova.core.config.ui.*;
 import org.frostnova.nova.core.config.ui.auth.*;
@@ -23,6 +30,7 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.NullSource;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.beans.factory.ObjectProvider;
+import org.springframework.boot.info.BuildProperties;
 import org.springframework.mock.web.MockHttpServletRequest;
 import org.springframework.test.util.ReflectionTestUtils;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
@@ -55,7 +63,7 @@ class MemberListScopeTest {
     PushActivityRecorder recorder;
     Map<Class<?>, Object> dependencies;
 
-    @BeforeEach void setup() throws Exception {
+    @BeforeEach @SuppressWarnings("unchecked") void setup() throws Exception {
         props = new NovaCoreProperties();
         file = dir.resolve("datasource.json");
         props.getDatasource().setJsonPath(file.toString());
@@ -76,13 +84,30 @@ class MemberListScopeTest {
         dependencies.put(AbstractDataSource.class, source);
         dependencies.put(TimelineStore.class, timeline);
         dependencies.put(PushActivityRecorder.class, recorder);
-        dependencies.put(PushGate.class, new PushGate(props));
+        var gate = new PushGate(props);
+        dependencies.put(PushGate.class, gate);
         dependencies.put(StreamerDirectory.class, new StreamerDirectory(props));
         var names = mock(StreamerNames.class);
         when(names.uname(any(PushUser.class))).thenAnswer(i -> ((PushUser)i.getArgument(0)).getUname());
         dependencies.put(StreamerNames.class, names);
-        dependencies.put(ConfigurationValidator.class, new ConfigurationValidator(mock(NovaEventHandlerService.class)));
-        config = create(ConfigUiController.class);
+        var validator = new ConfigurationValidator(mock(NovaEventHandlerService.class));
+        dependencies.put(ConfigurationValidator.class, validator);
+        var live = mock(LiveDataService.class);
+        dependencies.put(LiveDataService.class, live);
+        var senders = mock(NovaSenderService.class);
+        dependencies.put(NovaSenderService.class, senders);
+        ObjectProvider<BuildProperties> builds = mock(ObjectProvider.class);
+        dependencies.put(ObjectProvider.class, builds);
+        config = ConfigUiControllerFixture.builder(props)
+                .dataSource(source)
+                .activityRecorder(recorder)
+                .timeline(timeline)
+                .pushGate(gate)
+                .validator(validator)
+                .liveDataService(live)
+                .senderService(senders)
+                .buildProperties(builds)
+                .build();
         runtime = create(RuntimeStateController.class);
         streamers = create(StreamerController.class);
         dependencies.put(AtAllQuotaService.class, new AtAllQuotaService(props));
@@ -92,7 +117,6 @@ class MemberListScopeTest {
             if (Arrays.stream(controller.getClass().getDeclaredFields()).anyMatch(field -> field.getName().equals("configured")))
                 ReflectionTestUtils.setField(controller, "configured", new ConfigUiConfiguredUsers(props));
         }
-        var live = (LiveDataService)dependencies.get(LiveDataService.class);
         when(live.getLiveStatus(anyString(), anyLong())).thenReturn(Optional.of(true));
         use(null);
     }

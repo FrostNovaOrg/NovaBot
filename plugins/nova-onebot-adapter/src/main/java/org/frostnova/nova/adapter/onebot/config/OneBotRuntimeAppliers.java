@@ -1,7 +1,7 @@
 package org.frostnova.nova.adapter.onebot.config;
 
 import org.frostnova.nova.adapter.onebot.service.OneBotConnectionManager;
-import org.frostnova.nova.core.config.ui.RuntimeConfigurationApplierContributor;
+import org.frostnova.nova.core.plugin.console.RuntimeConfigurationApplierContributor;
 import org.frostnova.nova.core.plugin.NovaComponent;
 import org.frostnova.nova.core.properties.NovaBotPrefixes;
 import org.frostnova.nova.core.util.IpMatcher;

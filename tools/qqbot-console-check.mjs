@@ -3,7 +3,8 @@ import {readFileSync} from 'node:fs';
 
 const ui = new URL('../core/nova-core/src/main/resources/config-ui/', import.meta.url);
 const encodeModule = source => 'data:text/javascript;base64,' + Buffer.from(source).toString('base64');
-const source = readFileSync(process.argv[2], 'utf8');
+const defaultSource = new URL('../plugins/nova-qqbot-adapter/src/main/resources/config-ui-pages/qqbot.js', import.meta.url);
+const source = readFileSync(process.argv[2] || defaultSource, 'utf8');
 const secret = 'fixture-browser-secret';
 const markupName = '群"><img src=x onerror="bad()">';
 const failure = '<b>请求失败</b>';
@@ -32,12 +33,13 @@ globalThis.askAboutRevocation = async question => {
 };
 const confirm = encodeModule('export const ask = globalThis.askAboutRevocation;');
 const links = encodeModule('export function refreshLinks() { globalThis.noteLinkRefresh(); }');
-const {render, refresh} = await import(encodeModule(source
+const {render, refresh, alternateSetupLabel} = await import(encodeModule(source
   .replace("'./core.js'", JSON.stringify(new URL('core.js', ui).href))
   .replace("'./store.js'", JSON.stringify(new URL('store.js', ui).href))
   .replace("'./links.js'", JSON.stringify(links))
   .replace("'./confirm.js'", JSON.stringify(confirm))
   .replace("'./link-feedback.js'", JSON.stringify(new URL('link-feedback.js', ui).href))));
+assert.equal(alternateSetupLabel, 'NapCat 机器人（用 QQ 号登录）');
 
 const state = {success: true, configured: false, intervalMillis: 2000, groups: []};
 const refreshId = 'fixture-refresh';

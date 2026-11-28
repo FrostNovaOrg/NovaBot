@@ -14,7 +14,7 @@
 
 ## NapCat 和 QQ 官方机器人怎么选
 
-- **NapCat**：用一个普通 QQ 号扫码登录，群推送、好友私聊、QQ 告警都能用。先装好 NapCat 并登录 QQ，再到 NovaBot 接上。[NapCat 的安装和登录说明](https://github.com/NapNeko/NapCatQQ)
+- **NapCat 机器人**（引导里选「NapCat 机器人（用 QQ 号登录）」）：用一个普通 QQ 号扫码登录，群推送、好友私聊、QQ 告警都能用。先装好 NapCat 并登录 QQ，再到 NovaBot 接上。[NapCat 的安装和登录说明](https://github.com/NapNeko/NapCatQQ)
 - **QQ 官方机器人**：用 AppID 和 AppSecret 连接，不用扫码，也就没有通过 NapCat 登录个人 QQ 号带来的封号风险。要让群收到主动推送，得请群主开主动发言。每群每天只能 @全体成员 一次，暂不支持私聊或好友推送。
 
 ## QQ 官方机器人要准备什么

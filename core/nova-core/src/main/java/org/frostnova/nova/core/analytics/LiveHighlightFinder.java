@@ -1,5 +1,6 @@
 package org.frostnova.nova.core.analytics;
 
+import org.frostnova.nova.core.plugin.report.LiveHighlight;
 import lombok.NonNull;
 
 import java.util.ArrayList;
@@ -67,7 +68,7 @@ public final class LiveHighlightFinder {
      * @param end 下播时刻（毫秒）
      * @return 按取值从高到低排列的高能时刻，没有够格的返回空表
      */
-    public static List<Highlight> find(@NonNull Map<Long, Double> series, long bucketMillis, long start, long end) {
+    public static List<LiveHighlight> find(@NonNull Map<Long, Double> series, long bucketMillis, long start, long end) {
         return find(series, bucketMillis, start, end,
                 DEFAULT_LIMIT, DEFAULT_MIN_SEPARATION_MILLIS, DEFAULT_MIN_RATIO, DEFAULT_MIN_DANMU);
     }
@@ -85,7 +86,7 @@ public final class LiveHighlightFinder {
      * @param minValue 绝对门槛，桶内取值低于此值一律不算高能
      * @return 按取值从高到低排列的高能时刻，没有够格的返回空表
      */
-    public static List<Highlight> find(@NonNull Map<Long, Double> series, long bucketMillis,
+    public static List<LiveHighlight> find(@NonNull Map<Long, Double> series, long bucketMillis,
                                        long start, long end, int limit,
                                        long minSeparationMillis, double minRatio, double minValue) {
         if (series.isEmpty() || limit <= 0 || bucketMillis <= 0 || end <= start) {
@@ -102,13 +103,13 @@ public final class LiveHighlightFinder {
         // 倍数判据失效，只留绝对门槛把关
         double threshold = baseline > 0 ? Math.max(baseline * minRatio, minValue) : minValue;
 
-        List<Highlight> peaks = localMaxima(values, bucketMillis, start, threshold, baseline);
-        peaks.sort(Comparator.comparingDouble(Highlight::value).reversed());
+        List<LiveHighlight> peaks = localMaxima(values, bucketMillis, start, threshold, baseline);
+        peaks.sort(Comparator.comparingDouble(LiveHighlight::value).reversed());
 
         // 贪心地从最高的开始取，跳过与已选时刻靠得太近的——
         // 先排序再筛间隔，保证同一段热度里留下的是那段的最高点
-        List<Highlight> result = new ArrayList<>(limit);
-        for (Highlight peak : peaks) {
+        List<LiveHighlight> result = new ArrayList<>(limit);
+        for (LiveHighlight peak : peaks) {
             if (result.size() >= limit) {
                 break;
             }
@@ -150,10 +151,10 @@ public final class LiveHighlightFinder {
      * 「不低于两侧邻居」而不是「严格大于」：连续相等的平台期也该被看见，
      * 否则一段平顶的高热度会被整段跳过。
      */
-    private static List<Highlight> localMaxima(double[] values, long bucketMillis, long start,
+    private static List<LiveHighlight> localMaxima(double[] values, long bucketMillis, long start,
                                                double threshold, double baseline) {
         long first = start / bucketMillis * bucketMillis;
-        List<Highlight> peaks = new ArrayList<>();
+        List<LiveHighlight> peaks = new ArrayList<>();
 
         for (int i = 0; i < values.length; i++) {
             double value = values[i];
@@ -168,7 +169,7 @@ public final class LiveHighlightFinder {
             }
 
             double ratio = baseline > 0 ? value / baseline : 0;
-            peaks.add(new Highlight(first + (long) i * bucketMillis, value, ratio));
+            peaks.add(new LiveHighlight(first + (long) i * bucketMillis, value, ratio));
         }
         return peaks;
     }
@@ -183,13 +184,4 @@ public final class LiveHighlightFinder {
         return sorted.length % 2 == 1 ? sorted[middle] : (sorted[middle - 1] + sorted[middle]) / 2;
     }
 
-    /**
-     * 一个高能时刻
-     *
-     * @param at 该时段的起始时刻（毫秒）
-     * @param value 该时段的取值
-     * @param ratio 相对基线的倍数，基线为 0 时为 0
-     */
-    public record Highlight(long at, double value, double ratio) {
-    }
 }

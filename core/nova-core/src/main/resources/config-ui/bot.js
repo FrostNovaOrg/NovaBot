@@ -68,7 +68,7 @@ export function renderBotChannel(p, value, refresh, unused = false) {
 
   if (!value) return;
   if (!channelChanging) toggle.checked = value.enabled;
-  $('#bot-channel-label').textContent = '启用 ' + value.name + ' 通道';
+  $('#bot-channel-label').textContent = '启用 ' + value.name;
   $('#bot-channel-alert').textContent = value.alertWarning || '';
   toggle.onchange = async () => {
     if (channelChanging) return;
@@ -82,7 +82,7 @@ export function renderBotChannel(p, value, refresh, unused = false) {
         const body = '停用后会断开 ' + value.name + '。通过此通道发送的群和好友推送、测试消息将停止，'
           + '群聊和私聊中的命令、助手与认领也将停止响应。已保存的连接和推送配置会保留。'
           + (value.alertWarning ? ' ' + value.alertWarning : '');
-        if (!await ask({title: '停用 ' + value.name + ' 通道？', body})) return;
+        if (!await ask({title: '停用 ' + value.name + '？', body})) return;
       }
       toggle.checked = enabled;
       toggle.disabled = true;

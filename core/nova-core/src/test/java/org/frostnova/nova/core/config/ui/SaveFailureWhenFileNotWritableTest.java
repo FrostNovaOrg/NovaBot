@@ -7,8 +7,6 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
-import org.springframework.beans.factory.ObjectProvider;
-import org.springframework.context.ApplicationContext;
 
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
@@ -20,6 +18,7 @@ import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.Set;
 
+import static org.frostnova.nova.core.config.ui.ConfigurationFileServiceFixture.configFiles;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -57,33 +56,11 @@ class SaveFailureWhenFileNotWritableTest {
         ConfigurationMetadataService metadata = mock(ConfigurationMetadataService.class);
         when(metadata.getKnownTypes()).thenReturn(Map.of("server.port", "java.lang.Integer"));
 
-        controller = new ConfigUiController(
-                metadata,
-                new ConfigurationFileService(config),
-                properties,
-                mock(org.frostnova.nova.core.datasource.AbstractDataSource.class),
-                mock(ObjectProvider.class),
-                mock(ConfigurationValidator.class),
-                mock(org.frostnova.nova.core.service.NovaSenderService.class),
-                mock(org.frostnova.nova.core.sender.NovaMessageSender.class),
-                mock(ObjectProvider.class),
-                mock(org.frostnova.nova.core.health.PushActivityRecorder.class),
-                mock(org.frostnova.nova.core.service.NovaEventHandlerService.class),
-                mock(org.frostnova.nova.core.datasource.DataSourceServiceRegistry.class),
-                mock(ConfigurationLevelResolver.class),
-                new ConfigurationLabelResolver(mock(org.springframework.context.ApplicationContext.class)),
-                new ConfigurationEffectResolver(mock(ApplicationContext.class)),
-                new ConfigurationDangerResolver(mock(ApplicationContext.class)),
-                RuntimeConfigurationApplier.bench(properties).build(),
-                mock(ObjectProvider.class),
-                mock(ObjectProvider.class),
-                mock(ObjectProvider.class),
-                mock(org.frostnova.nova.core.sender.PushGate.class),
-                mock(org.frostnova.nova.core.service.LiveDataService.class),
-                mock(org.frostnova.nova.core.timeline.TimelineStore.class),
-                mock(org.frostnova.nova.core.config.ui.auth.ConfigUiAuthService.class),
-                new PushTemplateDefaults(properties),
-                mock(UpdateCheckService.class));
+        controller = ConfigUiControllerFixture.builder(properties)
+                .metadataService(metadata)
+                .fileService(configFiles(config))
+                .templateDefaults(new PushTemplateDefaults(properties))
+                .build();
     }
 
     /**

@@ -1,6 +1,6 @@
 package org.frostnova.nova.adapter.outbox;
 
-import org.frostnova.nova.core.config.ui.RuntimeConfigurationApplierContributor;
+import org.frostnova.nova.core.plugin.console.RuntimeConfigurationApplierContributor;
 import org.frostnova.nova.core.plugin.NovaComponent;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.convert.ApplicationConversionService;

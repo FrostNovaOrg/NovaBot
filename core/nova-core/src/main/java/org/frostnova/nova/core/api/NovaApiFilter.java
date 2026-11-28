@@ -1,5 +1,11 @@
 package org.frostnova.nova.core.api;
 
+import org.frostnova.nova.core.plugin.http.NovaApiCaller;
+import org.frostnova.nova.core.plugin.http.NovaApiException;
+import org.frostnova.nova.core.plugin.http.NovaApiRequest;
+import org.frostnova.nova.core.plugin.http.NovaApiRoute;
+import org.frostnova.nova.core.plugin.http.NovaApiScope;
+import org.frostnova.nova.core.plugin.http.NovaApiToken;
 import com.alibaba.fastjson2.JSON;
 import com.alibaba.fastjson2.JSONObject;
 import com.alibaba.fastjson2.JSONWriter;
@@ -8,7 +14,7 @@ import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import lombok.NonNull;
 import lombok.extern.slf4j.Slf4j;
-import org.frostnova.nova.core.config.ui.auth.ConfigUiAccount;
+import org.frostnova.nova.core.plugin.console.ConfigUiAccount;
 import org.frostnova.nova.core.config.ui.auth.ConfigUiAccountStore;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;

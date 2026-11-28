@@ -698,8 +698,7 @@ async function renderBotLogEntry() {
   if (box.childElementCount || box.textContent) return;
 
   box.textContent = phrase('bot.impl',
-    v => phrase('bot.platform', p => p + ' 机器人（' + v + '）', '机器人（' + v + '）')
-      + '的日志不在此处，请在其自身的界面中查看。',
+    v => v + '的日志不在此处，请在机器人程序的界面中查看。',
     '机器人的日志不在此处，请在机器人自身的界面中查看。');
   let state;
   try {
@@ -711,7 +710,7 @@ async function renderBotLogEntry() {
   box.insertAdjacentHTML('beforeend',
     ' <a class="lnkbtn" id="eng-bot-open" '
     + 'href="' + esc(state.href) + '" target="_blank" rel="noopener noreferrer">'
-    + phrase('bot.impl', v => '打开 ' + v + ' 界面 ↗', '打开机器人界面 ↗')
+    + phrase('bot.program', v => '打开 ' + v + ' 界面 ↗', '打开机器人界面 ↗')
     + '</a>');
 }
 

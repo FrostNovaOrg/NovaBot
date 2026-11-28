@@ -38,6 +38,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.stream.Stream;
 
+import static org.frostnova.nova.core.config.ui.ConfigurationFileServiceFixture.configFiles;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertAll;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -74,7 +75,7 @@ class PasswordAutoHashTest {
     void setUp() throws IOException {
         config = dir.resolve("application.yml");
         Files.writeString(config, TEMPLATE, StandardCharsets.UTF_8);
-        fileService = new ConfigurationFileService(config);
+        fileService = configFiles(config);
     }
 
     private String stored() throws IOException {

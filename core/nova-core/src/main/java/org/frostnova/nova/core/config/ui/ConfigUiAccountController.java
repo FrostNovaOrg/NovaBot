@@ -1,10 +1,11 @@
 package org.frostnova.nova.core.config.ui;
 
+import org.frostnova.nova.core.plugin.console.ConsolePaths;
 import com.alibaba.fastjson2.JSONObject;
 import jakarta.servlet.http.HttpServletRequest;
 import lombok.extern.slf4j.Slf4j;
 import org.frostnova.nova.core.api.NovaApiTokenStore;
-import org.frostnova.nova.core.config.ui.auth.ConfigUiAccount;
+import org.frostnova.nova.core.plugin.console.ConfigUiAccount;
 import org.frostnova.nova.core.config.ui.auth.ConfigUiAccountStore;
 import org.frostnova.nova.core.config.ui.auth.ConfigUiAuthService;
 import org.frostnova.nova.core.config.ui.auth.ConfigUiStreamerId;
@@ -20,7 +21,7 @@ import java.util.List;
 /** Administrator account operations; streamer assignments are stored for later authorization. */
 @Slf4j
 @RestController
-@RequestMapping(ConfigUiController.BASE_PATH + "/api/accounts")
+@RequestMapping(ConsolePaths.BASE_PATH + "/api/accounts")
 @ConditionalOnProperty(name = "novabot.core.config-ui.enabled", havingValue = "true", matchIfMissing = true)
 public class ConfigUiAccountController {
     private final ConfigUiAccountStore accounts;

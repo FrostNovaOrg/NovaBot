@@ -8,14 +8,14 @@ import com.alibaba.fastjson2.JSONObject;
 import jakarta.servlet.http.Cookie;
 import org.frostnova.nova.core.api.NovaApiConfiguration;
 import org.frostnova.nova.core.api.NovaApiFilter;
-import org.frostnova.nova.core.api.NovaApiProvider;
+import org.frostnova.nova.core.plugin.http.NovaApiProvider;
 import org.frostnova.nova.core.api.NovaApiRegistry;
-import org.frostnova.nova.core.api.NovaApiRoute;
-import org.frostnova.nova.core.api.NovaApiScope;
+import org.frostnova.nova.core.plugin.http.NovaApiRoute;
+import org.frostnova.nova.core.plugin.http.NovaApiScope;
 import org.frostnova.nova.core.api.NovaApiThrottle;
 import org.frostnova.nova.core.api.NovaApiTokenStore;
 import org.frostnova.nova.core.config.NovaCoreProperties;
-import org.frostnova.nova.core.config.ui.auth.ConfigUiAccount;
+import org.frostnova.nova.core.plugin.console.ConfigUiAccount;
 import org.frostnova.nova.core.config.ui.auth.ConfigUiAccountStore;
 import org.frostnova.nova.core.config.ui.auth.ConfigUiAuthService;
 import org.frostnova.nova.core.config.ui.auth.ConfigUiSession;
@@ -46,6 +46,7 @@ import java.time.Instant;
 import java.util.List;
 import java.util.stream.Stream;
 
+import static org.frostnova.nova.core.config.ui.ConfigurationFileServiceFixture.configFiles;
 import static org.junit.jupiter.api.Assertions.*;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
@@ -118,7 +119,7 @@ class ConfigUiApiTokenControllerTest extends OidcTestSupport {
         var plugins = new DefaultListableBeanFactory();
         plugins.registerSingleton("report", new ReportApi());
         registry = new NovaApiConfiguration().novaApiRegistry(plugins.getBeanProvider(NovaApiProvider.class));
-        var files = new ConfigurationFileService(directory.resolve("application.yml"));
+        var files = configFiles(directory.resolve("application.yml"));
         var interceptor = new ConfigUiApiInterceptor(auth, properties, platforms);
         var security = new ConfigUiSecurityFilter("test-operator-token", new IpMatcher(List.of("127.0.0.0/8")), auth,
                 properties.getConfigUi().getAuth(), properties.getConfigUi().getAgreement(), () -> { });

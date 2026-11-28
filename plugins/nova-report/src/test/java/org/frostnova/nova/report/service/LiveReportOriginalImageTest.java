@@ -1,12 +1,14 @@
 package org.frostnova.nova.report.service;
 
+import org.frostnova.nova.core.plugin.data.LiveDataService;
+import org.frostnova.nova.core.plugin.report.LiveReportRedrawer;
 import com.alibaba.fastjson2.JSONObject;
 import org.frostnova.nova.bilibili.command.BilibiliStreamerChoice;
 import org.frostnova.nova.bilibili.config.NovaBilibiliProperties;
 import org.frostnova.nova.bilibili.event.live.BilibiliLiveOffEvent;
 import org.frostnova.nova.bilibili.util.BilibiliApiUtil;
-import org.frostnova.nova.core.analytics.LiveDetail;
-import org.frostnova.nova.core.command.CommandContext;
+import org.frostnova.nova.core.plugin.report.LiveDetail;
+import org.frostnova.nova.core.plugin.command.CommandContext;
 import org.frostnova.nova.core.config.NovaCoreProperties;
 import org.frostnova.nova.core.datasource.AbstractDataSource;
 import org.frostnova.nova.core.enums.PushTargetType;

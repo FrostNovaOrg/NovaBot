@@ -3,7 +3,7 @@ package org.frostnova.nova.console.assistant;
 import org.frostnova.nova.bilibili.config.NovaBilibiliProperties;
 import org.frostnova.nova.bilibili.model.BilibiliLiveMetric;
 import org.frostnova.nova.bilibili.util.BilibiliApiUtil;
-import org.frostnova.nova.core.analytics.LiveDetail;
+import org.frostnova.nova.core.plugin.report.LiveDetail;
 import org.frostnova.nova.core.config.NovaCoreProperties;
 import org.frostnova.nova.core.service.LiveRoomInfoHistory;
 import org.frostnova.nova.core.service.NovaStateStore;

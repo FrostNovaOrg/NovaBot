@@ -1,7 +1,7 @@
 package org.frostnova.nova.console;
 
-import org.frostnova.nova.core.config.ui.page.ConsolePageProvider;
-import org.frostnova.nova.core.config.ui.page.ConsolePageSlot;
+import org.frostnova.nova.core.plugin.console.ConsolePageProvider;
+import org.frostnova.nova.core.plugin.console.ConsolePageSlot;
 import org.frostnova.nova.core.config.ui.page.ConsolePages;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;

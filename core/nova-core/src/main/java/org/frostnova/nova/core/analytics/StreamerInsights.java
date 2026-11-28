@@ -1,5 +1,11 @@
 package org.frostnova.nova.core.analytics;
 
+import org.frostnova.nova.core.plugin.report.LiveMetricCatalog;
+import org.frostnova.nova.core.plugin.report.StreamerComparison;
+import org.frostnova.nova.core.plugin.report.StreamerComposition;
+import org.frostnova.nova.core.plugin.report.StreamerCoverage;
+import org.frostnova.nova.core.plugin.report.StreamerFans;
+import org.frostnova.nova.core.plugin.report.StreamerRange;
 import org.frostnova.nova.core.model.LiveSession;
 import org.frostnova.nova.core.model.StreamerSnapshot;
 
@@ -18,15 +24,13 @@ import java.util.TreeMap;
 
 /** 指定主播在任意半开时间区间内的归档概况；名单仅用于计数。 */
 public final class StreamerInsights {
-    public record Range(Instant from, Instant to) {}
-    public static Range recent(int days, Clock clock) {
+    public static StreamerRange recent(int days, Clock clock) {
         Instant now = clock.instant();
-        return new Range(StatisticsDay.startOf(StatisticsDay.today(Clock.fixed(now, clock.getZone()))
+        return new StreamerRange(StatisticsDay.startOf(StatisticsDay.today(Clock.fixed(now, clock.getZone()))
                 .minusDays(days - 1)), now);
     }
     public record Day(String date, int sessions, long durationSeconds, Double revenue,
                       Long messages, Integer audience, Long follows, List<Long> starts) {}
-    public record Coverage(int complete, int anonymous, int unknown, int missing) {}
     public record Capture(long effectiveSeconds, long gapSeconds, int gapSessions) {}
 
     /** 名单完整性与时长覆盖独立判断，逐场和各级汇总共用。 */
@@ -35,23 +39,18 @@ public final class StreamerInsights {
         if (session.anonymousCounts() == null) return "unknown";
         return session.anonymousCounts().values().stream().anyMatch(v -> v > 0) ? "anonymous" : "complete";
     }
-    public record Composition(int firstRecorded, int returning) {}
-    public record Fans(double change, long fromAt, double fromValue, long toAt,
-                       double toValue, boolean partial) {}
     public record Result(long from, long to, boolean metricsKnown, int sessions, long durationSeconds,
                          Double revenue, Long messages, Integer audience, Integer interactionAudience,
-                         Composition composition, Long firstRecordedAt, Coverage coverage,
-                         Fans fans, List<Day> daily, Long follows, Capture capture) {}
+                         StreamerComposition composition, Long firstRecordedAt, StreamerCoverage coverage,
+                         StreamerFans fans, List<Day> daily, Long follows, Capture capture) {}
 
-    /** changeRatio 为变化比例，例如 0.12 表示上涨 12%；不能比较时仅给原因。 */
-    public record Comparison(Double changeRatio, String reasonCode, String reason) {}
-    public record PeriodComparison(Result current, Result previous, Map<String, Comparison> comparisons,
+    public record PeriodComparison(Result current, Result previous, Map<String, StreamerComparison> comparisons,
                                    String comparisonNote) {}
 
     /** 上期整体前移指定天数，保留尚未结束的统计日进度。 */
     public PeriodComparison compareRecent(Collection<LiveSession> sessions, Collection<StreamerSnapshot> snapshots,
                                           int days, Clock clock, LiveMetricCatalog.Insights rules) {
-        Range range = recent(days, clock);
+        StreamerRange range = recent(days, clock);
         return comparePeriods(sessions, snapshots, range.from(), range.to(),
                 range.from().minus(days, ChronoUnit.DAYS), range.to().minus(days, ChronoUnit.DAYS), rules);
     }
@@ -62,7 +61,7 @@ public final class StreamerInsights {
                                             Instant previousFrom, Instant previousTo, LiveMetricCatalog.Insights rules) {
         Result current = calculate(sessions, snapshots, currentFrom, currentTo, rules);
         Result previous = calculate(sessions, snapshots, previousFrom, previousTo, rules);
-        Map<String, Comparison> comparisons = new LinkedHashMap<>();
+        Map<String, StreamerComparison> comparisons = new LinkedHashMap<>();
         comparisons.put("durationSeconds", compare(current, previous, current.durationSeconds(),
                 previous.durationSeconds(), false, false));
         comparisons.put("revenue", compare(current, previous, current.revenue(), previous.revenue(), true, false));
@@ -75,7 +74,7 @@ public final class StreamerInsights {
         return new PeriodComparison(current, previous, Map.copyOf(comparisons), note);
     }
 
-    private static Comparison compare(Result current, Result previous, Number value, Number baseline,
+    private static StreamerComparison compare(Result current, Result previous, Number value, Number baseline,
                                       boolean platformMetric, boolean audienceMetric) {
         if (previous.sessions() == 0) return unavailable("NO_PREVIOUS_SESSIONS", "上期没有开播");
         if (current.sessions() < 2 || previous.sessions() < 2)
@@ -84,11 +83,11 @@ public final class StreamerInsights {
         if (baseline != null && baseline.doubleValue() == 0) return unavailable("PREVIOUS_ZERO", "上期为 0");
         if (audienceMetric && current.coverage().missing() + previous.coverage().missing() > 0)
             return unavailable("MISSING_AUDIENCE_LIST", "有场次没有观众名单");
-        return new Comparison((value.doubleValue() - baseline.doubleValue()) / baseline.doubleValue(), null, null);
+        return new StreamerComparison((value.doubleValue() - baseline.doubleValue()) / baseline.doubleValue(), null, null);
     }
 
-    private static Comparison unavailable(String code, String reason) {
-        return new Comparison(null, code, reason);
+    private static StreamerComparison unavailable(String code, String reason) {
+        return new StreamerComparison(null, code, reason);
     }
 
     /** 输入场次与快照须属于同一位主播；区间含起点、不含终点。 */
@@ -125,10 +124,10 @@ public final class StreamerInsights {
             days.add(new Day(day.toString(), a.sessions, a.duration, rules == null ? null : a.revenue,
                     rules == null ? null : a.messages, a.audience(rules), a.follows(rules), List.copyOf(a.starts)));
         }
-        Composition composition = null;
+        StreamerComposition composition = null;
         if (rules != null && historyKnown && total.listed > 0) {
             int returning = (int) total.audience.stream().filter(previous::contains).count();
-            composition = new Composition(total.audience.size() - returning, returning);
+            composition = new StreamerComposition(total.audience.size() - returning, returning);
         }
         return new Result(start, end, rules != null, total.sessions, total.duration,
                 rules == null ? null : total.revenue, rules == null ? null : total.messages,
@@ -137,7 +136,7 @@ public final class StreamerInsights {
     }
     public record TrendBucket(String label, long start, long end, int sessions, long durationSeconds,
                               Double revenue, Long messages, Integer audience, Long follows, List<Long> starts,
-                              long effectiveSeconds, Coverage coverage) {}
+                              long effectiveSeconds, StreamerCoverage coverage) {}
 
     /** 概况口径按统计周期归桶，页面范围外的场次不参与；下钻边界截到页面范围。 */
     public List<TrendBucket> trend(Collection<LiveSession> sessions, Instant from, Instant to,
@@ -162,7 +161,7 @@ public final class StreamerInsights {
         for (String key : keys) into.addAll(session.userSet(key));
     }
 
-    public static Fans fans(Collection<StreamerSnapshot> snapshots, long from, long to,
+    public static StreamerFans fans(Collection<StreamerSnapshot> snapshots, long from, long to,
                              LiveMetricCatalog.Insights rules) {
         if (rules == null || rules.fansKey() == null) return null;
         var usable = snapshots.stream().filter(s -> s.at() < to && s.has(rules.fansKey()))
@@ -178,7 +177,7 @@ public final class StreamerInsights {
         if (baseline.at() == latest.at()) return null;
         double before = baseline.metric(rules.fansKey());
         double after = latest.metric(rules.fansKey());
-        return new Fans(after - before, baseline.at(), before, latest.at(), after, partial);
+        return new StreamerFans(after - before, baseline.at(), before, latest.at(), after, partial);
     }
 
     static final class Accumulator {
@@ -214,7 +213,7 @@ public final class StreamerInsights {
                 addUsers(interaction, session, rules.interactionSets());
             }
         }
-        Coverage coverage() { return new Coverage(complete, anonymous, unknown, missing); }
+        StreamerCoverage coverage() { return new StreamerCoverage(complete, anonymous, unknown, missing); }
         Capture capture() { return new Capture(effective, duration - effective, gapSessions); }
         Long follows(LiveMetricCatalog.Insights rules) {
             return rules == null || rules.followsKey() == null ? null : follows;

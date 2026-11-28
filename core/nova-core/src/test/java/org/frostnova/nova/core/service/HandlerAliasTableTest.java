@@ -2,7 +2,7 @@ package org.frostnova.nova.core.service;
 
 import com.alibaba.fastjson2.JSONObject;
 import org.frostnova.nova.core.event.NovaExternalBaseEvent;
-import org.frostnova.nova.core.handler.NovaEventHandler;
+import org.frostnova.nova.core.plugin.push.NovaEventHandler;
 import org.frostnova.nova.core.model.PushMessage;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;

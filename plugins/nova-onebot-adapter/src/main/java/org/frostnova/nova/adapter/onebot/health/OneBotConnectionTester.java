@@ -6,7 +6,7 @@ import org.frostnova.nova.adapter.onebot.exception.OneBotApiException;
 import org.frostnova.nova.adapter.onebot.http.OneBotHttpAdapter;
 import org.frostnova.nova.adapter.onebot.model.OneBotSender;
 import org.frostnova.nova.adapter.onebot.service.OneBotConnectionManager;
-import org.frostnova.nova.core.account.BotConnectionTester;
+import org.frostnova.nova.core.plugin.account.BotConnectionTester;
 import org.frostnova.nova.core.lang.StringUtil;
 import org.frostnova.nova.core.plugin.NovaComponent;
 import lombok.extern.slf4j.Slf4j;
@@ -68,7 +68,8 @@ public class OneBotConnectionTester implements BotConnectionTester {
 
     @Override
     public Optional<ChannelSwitch> channelSwitch() {
-        return Optional.of(new ChannelSwitch(OneBotAdapterPluginProperties.NapCat.ENABLED_KEY, "NapCat",
+        return Optional.of(new ChannelSwitch(OneBotAdapterPluginProperties.NapCat.ENABLED_KEY,
+                OneBotAdapterPluginProperties.NapCat.DISPLAY_NAME,
                 !properties.channelDisabled(),
                 properties.routesQqAlerts() ? "停用后 QQ 告警发不出去，邮件和 Webhook 告警照常。" : "",
                 properties.getSenders().stream().map(OneBotSender::getName).toList()));

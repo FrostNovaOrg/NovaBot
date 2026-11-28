@@ -1,9 +1,10 @@
 package org.frostnova.nova.core.config.ui;
 
+import org.frostnova.nova.core.plugin.console.ConsolePaths;
 import com.alibaba.fastjson2.JSONArray;
 import com.alibaba.fastjson2.JSONObject;
-import org.frostnova.nova.core.alert.AlertChannel;
-import org.frostnova.nova.core.alert.AlertRecipientField;
+import org.frostnova.nova.core.plugin.health.AlertChannel;
+import org.frostnova.nova.core.plugin.health.AlertRecipientField;
 import org.frostnova.nova.core.alert.AlertService;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -41,9 +42,9 @@ import java.util.List;
 @RestController
 @ConditionalOnProperty(name = "novabot.core.config-ui.enabled", havingValue = "true", matchIfMissing = true)
 public class AlertTestController {
-    static final String TEST_PATH = ConfigUiController.BASE_PATH + "/api/alert/test";
+    static final String TEST_PATH = ConsolePaths.BASE_PATH + "/api/alert/test";
 
-    static final String CHANNELS_PATH = ConfigUiController.BASE_PATH + "/api/alert/channels";
+    static final String CHANNELS_PATH = ConsolePaths.BASE_PATH + "/api/alert/channels";
 
     private final AlertService alertService;
 

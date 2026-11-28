@@ -3,24 +3,25 @@ package org.frostnova.nova.adapter.onebot.alert;
 import com.alibaba.fastjson2.JSONObject;
 import org.frostnova.nova.adapter.onebot.config.OneBotAdapterPluginProperties;
 import org.frostnova.nova.adapter.onebot.health.OneBotConnectionState;
-import org.frostnova.nova.core.alert.AlertChannel;
-import org.frostnova.nova.core.alert.AlertRecipientField;
+import org.frostnova.nova.adapter.onebot.model.OneBotSender;
+import org.frostnova.nova.core.plugin.health.AlertChannel;
+import org.frostnova.nova.core.plugin.health.AlertRecipientField;
 import org.frostnova.nova.core.alert.AlertService;
 import org.frostnova.nova.core.config.NovaCoreProperties;
 import org.frostnova.nova.core.enums.PushTargetType;
 import org.frostnova.nova.core.health.PushActivityRecorder;
 import org.frostnova.nova.core.model.Message;
 import org.frostnova.nova.core.model.Sender;
-import org.frostnova.nova.core.sender.AtAllPermissionResolver;
+import org.frostnova.nova.core.plugin.push.AtAllPermissionResolver;
 import org.frostnova.nova.core.sender.FirstPushTipService;
 import org.frostnova.nova.core.sender.NovaMessageSender;
 import org.frostnova.nova.core.sender.PushGate;
 import org.frostnova.nova.core.service.AtAllQuotaService;
 import org.frostnova.nova.core.service.NovaSenderService;
 import org.frostnova.nova.core.service.NovaStateStore;
-import org.frostnova.nova.core.timeline.TimelineEvent;
-import org.frostnova.nova.core.timeline.TimelineEventType;
-import org.frostnova.nova.core.timeline.TimelineWriter;
+import org.frostnova.nova.core.plugin.data.TimelineEvent;
+import org.frostnova.nova.core.plugin.data.TimelineEventType;
+import org.frostnova.nova.core.plugin.data.TimelineWriter;
 import org.frostnova.nova.core.util.HttpUtil;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
@@ -356,19 +357,24 @@ class QqAlertChannelTest {
         private static final String SAID_DELIVERED = "已向 QQ 发送一条测试告警，请确认是否收到。";
 
         private static final String SAID_NO_PLATFORM =
-                "QQ 这一路发不出去：没有找到推送平台「qq-onebot」。请先到「连接」页添加这个机器人，再到「设置 → 告警」里把「发给谁」重新选一次。";
+                "没有找到 NapCat 机器人";
 
         private static final String SAID_OFFLINE =
-                "QQ 这一路发不出去：推送平台「qq-onebot」的 QQ 已经掉线。请到机器人程序里重新扫码登录。";
+                "NapCat 机器人的 QQ 已经掉线";
 
         private static final String SAID_UNREACHABLE =
-                "QQ 这一路发不出去：推送平台「qq-onebot」的机器人连不上。请确认机器人程序已启动，地址和端口与「连接」页一致；停在扫码页时端口是关的，要先登录。";
+                "NapCat 机器人连不上";
 
         private static final String SAID_TOKEN =
-                "QQ 这一路发不出去：推送平台「qq-onebot」的 Token 不对。请把「连接」页的 Token 改成和机器人程序里一样。";
+                "NapCat 机器人的 Token 不对";
 
         private static final String SAID_NEVER_SEEN =
-                "QQ 这一路发不出去：推送平台「qq-onebot」的机器人还没连上。请到「连接」页确认地址和端口，并确认机器人程序已启动、QQ 已登录。";
+                "NapCat 机器人还没连上";
+
+        private void assertReason(AlertService.TestResult result, String reason) {
+            assertTrue(result.message().contains(reason), result.message());
+            assertFalse(result.message().contains("qq-onebot"), result.message());
+        }
 
         @Test
         @DisplayName("机器人在线时，「发一条测试」要说已经发出")
@@ -398,7 +404,7 @@ class QqAlertChannelTest {
             AlertService.TestResult result = testQq(qq(rig));
 
             assertEquals(AlertService.TestResult.Status.FAILED, result.status(), result.message());
-            assertEquals(SAID_NO_PLATFORM, result.message());
+            assertReason(result, SAID_NO_PLATFORM);
             assertNothingDelivered(deliveries, "没配平台就不该把告警送出去");
         }
 
@@ -412,7 +418,7 @@ class QqAlertChannelTest {
             }));
 
             assertEquals(AlertService.TestResult.Status.FAILED, result.status(), result.message());
-            assertEquals(SAID_OFFLINE, result.message());
+            assertReason(result, SAID_OFFLINE);
             assertNothingDelivered(deliveries, "QQ 掉线就不该把告警送出去");
         }
 
@@ -424,7 +430,7 @@ class QqAlertChannelTest {
                     state.httpFailed("qq-onebot", OneBotConnectionState.Kind.UNREACHABLE, "连接被拒绝")));
 
             assertEquals(AlertService.TestResult.Status.FAILED, result.status(), result.message());
-            assertEquals(SAID_UNREACHABLE, result.message());
+            assertReason(result, SAID_UNREACHABLE);
             assertNothingDelivered(deliveries, "连不上就不该把告警送出去");
         }
 
@@ -436,8 +442,44 @@ class QqAlertChannelTest {
                     state.httpFailed("qq-onebot", OneBotConnectionState.Kind.TOKEN_INVALID, "Token 不正确")));
 
             assertEquals(AlertService.TestResult.Status.FAILED, result.status(), result.message());
-            assertEquals(SAID_TOKEN, result.message());
+            assertReason(result, SAID_TOKEN);
             assertNothingDelivered(deliveries, "Token 不对就不该把告警送出去");
+        }
+
+        @Test
+        @DisplayName("配置多个机器人时，QQ 掉线的告警原因带上通道名")
+        void offlineAlertNamesTheConfiguredChannelWhenSeveralRobotsExist() {
+            var settings = properties(PushTargetType.FRIEND.getCode(), 10000L);
+            var first = new OneBotSender();
+            first.setName(settings.getAlert().getPlatform());
+            String platform = "another-robot";
+            var second = new OneBotSender();
+            second.setName(platform);
+            settings.getSenders().addAll(List.of(first, second));
+            settings.getAlert().setPlatform(platform);
+            var rig = rig(new NovaCoreProperties(), (headers, params) -> null, true);
+            when(rig.senders.getSender(platform)).thenReturn(Optional.of(new Sender()));
+            rig.connections.httpOk(platform, "服务正常");
+            rig.connections.accountOffline(platform, "QQ 账号已掉线");
+            var channel = new QqAlertChannel(settings, rig.messages, rig.senders, rig.connections);
+
+            assertOfflineReason(channel, "NapCat 机器人（" + platform + "）的 QQ 已经掉线");
+        }
+
+        private void assertOfflineReason(QqAlertChannel channel, String expectedStart) {
+            var outcomes = new ArrayList<AlertChannel.SendResult>();
+            channel.sendReporting("告警", "测试", outcomes::add);
+            assertEquals(1, outcomes.size(), "QQ 掉线时应回报一次发送结果");
+            var outcome = outcomes.get(0);
+            var failure = assertThrows(IllegalStateException.class, () -> channel.send("告警", "测试"));
+            var testResult = testQq(channel);
+            assertAll(
+                    () -> assertEquals(AlertChannel.SendResult.Status.FAILED, outcome.status()),
+                    () -> assertTrue(outcome.reason().startsWith(expectedStart), "告警回调原因：" + outcome.reason()),
+                    () -> assertTrue(failure.getMessage().startsWith(expectedStart), "同步发送异常：" + failure.getMessage()),
+                    () -> assertEquals(outcome.reason(), failure.getMessage(), "同步和异步发送应给出同一句原因"),
+                    () -> assertEquals(AlertService.TestResult.Status.FAILED, testResult.status()),
+                    () -> assertTrue(testResult.message().endsWith(outcome.reason()), "试发也应给出同一句原因：" + testResult.message()));
         }
 
         @Test
@@ -447,7 +489,7 @@ class QqAlertChannelTest {
             AlertService.TestResult result = testQq(channel(true, deliveries, state -> { }));
 
             assertEquals(AlertService.TestResult.Status.FAILED, result.status(), result.message());
-            assertEquals(SAID_NEVER_SEEN, result.message());
+            assertReason(result, SAID_NEVER_SEEN);
             assertNothingDelivered(deliveries, "还没连上过就不该把告警送出去");
         }
 
@@ -475,22 +517,28 @@ class QqAlertChannelTest {
         }
 
         @Test
-        @DisplayName("⚠️ QQ 发不出去时日志页记发不出去，另外两路照发，不因此整批再试")
-        void realAlertKeepsOtherChannelsAndDoesNotRetry() {
+        @DisplayName("QQ 掉线时日志页时间线的告警原因显示机器人名，另外两路照发且不整批重试")
+        void realAlertUsesRobotNameInTimelineAndKeepsOtherChannels() {
             NovaCoreProperties core = new NovaCoreProperties();
             List<TimelineEvent> recorded = new ArrayList<>();
+            QqAlertChannel channel = offlineChannel();
             AlertService service = serviceOf(core, List.of(
-                    offlineChannel(),
+                    channel,
                     new Sibling("mail", "邮件", false),
                     new Sibling("webhook", "Webhook", false)), recorded);
 
             service.alert("link.lost", "连接已断开", "内容");
 
             assertEquals(0, service.pendingCount(), "还有路发出去了，不许整批再试");
-            assertTrue(recorded.stream().anyMatch(event -> "QQ".equals(event.channel())
+            TimelineEvent failed = recorded.stream().filter(event -> "QQ".equals(event.channel())
                             && event.type() == TimelineEventType.ALERT_FAILED
-                            && event.text().contains("发不出去")),
-                    "日志页要记 QQ 发不出去: " + recorded);
+                            && event.text().contains("发不出去")).findFirst()
+                    .orElseThrow(() -> new AssertionError("日志页要记 QQ 发不出去：" + recorded));
+            String reason = failed.detail().getOrDefault("reason", "");
+            assertAll(
+                    () -> assertTrue(reason.startsWith(SAID_OFFLINE), "时间线展开明细：" + reason),
+                    () -> assertFalse((failed.text() + reason).contains("qq-onebot"), "时间线泄露通道内部名：" + failed),
+                    () -> assertOfflineReason(channel, SAID_OFFLINE));
             assertTrue(recorded.stream().noneMatch(event -> "QQ".equals(event.channel())
                             && event.type() == TimelineEventType.ALERT_SENT),
                     "发不出去不许记已报出: " + recorded);
@@ -535,10 +583,15 @@ class QqAlertChannelTest {
         }
 
         private QqAlertChannel offlineChannel() {
-            return channel(true, new ArrayList<>(), state -> {
-                state.httpOk("qq-onebot", "服务正常");
-                state.accountOffline("qq-onebot", "QQ 账号已掉线");
-            });
+            var settings = properties(PushTargetType.FRIEND.getCode(), 10000L);
+            String platform = settings.getAlert().getPlatform();
+            var sender = new OneBotSender();
+            sender.setName(platform);
+            settings.getSenders().add(sender);
+            var rig = rig(new NovaCoreProperties(), (headers, params) -> null, true);
+            rig.connections.httpOk(platform, "服务正常");
+            rig.connections.accountOffline(platform, "QQ 账号已掉线");
+            return new QqAlertChannel(settings, rig.messages, rig.senders, rig.connections);
         }
 
         private QqAlertChannel channel(boolean platformRegistered, List<Map<String, Object>> deliveries,

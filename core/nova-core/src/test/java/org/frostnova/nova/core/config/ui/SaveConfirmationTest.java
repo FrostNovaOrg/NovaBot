@@ -1,8 +1,8 @@
 package org.frostnova.nova.core.config.ui;
 
+import org.frostnova.nova.core.plugin.console.RuntimeConfigurationApplierContributor;
 import com.alibaba.fastjson2.JSONObject;
 import org.frostnova.nova.core.config.NovaCoreProperties;
-import org.frostnova.nova.core.service.PushTemplateDefaults;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -16,11 +16,12 @@ import java.util.Map;
 import java.util.function.Consumer;
 import java.util.function.Function;
 
+import static org.frostnova.nova.core.config.ui.ConfigUiControllerFixture.runtimeApplier;
+import static org.frostnova.nova.core.config.ui.ConfigurationFileServiceFixture.configFiles;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
-import static org.mockito.Mockito.mock;
 
 /**
  * 插件申报了「存之前先问一句」的取值：没确认就一项不写，确认了照常写
@@ -67,33 +68,11 @@ class SaveConfirmationTest {
                 return Map.of(KEY, value -> RISKY.equals(value) ? QUESTION : null);
             }
         };
-        controller = new ConfigUiController(
-                new ConfigurationMetadataService(),
-                new ConfigurationFileService(config),
-                properties,
-                mock(org.frostnova.nova.core.datasource.AbstractDataSource.class),
-                mock(org.springframework.beans.factory.ObjectProvider.class),
-                mock(ConfigurationValidator.class),
-                mock(org.frostnova.nova.core.service.NovaSenderService.class),
-                mock(org.frostnova.nova.core.sender.NovaMessageSender.class),
-                mock(org.springframework.beans.factory.ObjectProvider.class),
-                mock(org.frostnova.nova.core.health.PushActivityRecorder.class),
-                mock(org.frostnova.nova.core.service.NovaEventHandlerService.class),
-                mock(org.frostnova.nova.core.datasource.DataSourceServiceRegistry.class),
-                mock(ConfigurationLevelResolver.class),
-                new ConfigurationLabelResolver(mock(org.springframework.context.ApplicationContext.class)),
-                new ConfigurationEffectResolver(mock(org.springframework.context.ApplicationContext.class)),
-                new ConfigurationDangerResolver(mock(org.springframework.context.ApplicationContext.class)),
-                RuntimeConfigurationApplier.bench(properties).contributors(List.of(asking)).build(),
-                mock(org.springframework.beans.factory.ObjectProvider.class),
-                mock(org.springframework.beans.factory.ObjectProvider.class),
-                mock(org.springframework.beans.factory.ObjectProvider.class),
-                mock(org.frostnova.nova.core.sender.PushGate.class),
-                mock(org.frostnova.nova.core.service.LiveDataService.class),
-                mock(org.frostnova.nova.core.timeline.TimelineStore.class),
-                mock(org.frostnova.nova.core.config.ui.auth.ConfigUiAuthService.class),
-                new PushTemplateDefaults(new NovaCoreProperties()),
-                mock(UpdateCheckService.class));
+        controller = ConfigUiControllerFixture.builder(properties)
+                .metadataService(new ConfigurationMetadataService())
+                .fileService(configFiles(config))
+                .runtimeApplier(runtimeApplier(properties).contributors(List.of(asking)).build())
+                .build();
     }
 
     @Test
@@ -120,7 +99,7 @@ class SaveConfirmationTest {
 
         assertTrue(response.getBody().getBooleanValue("success"), response.getBody()::toString);
         assertNull(response.getBody().get("confirm"));
-        assertEquals(RISKY, new ConfigurationFileService(config).read().get(KEY));
+        assertEquals(RISKY, configFiles(config).read().get(KEY));
     }
 
     @Test
@@ -131,7 +110,7 @@ class SaveConfirmationTest {
 
         assertTrue(response.getBody().getBooleanValue("success"), response.getBody()::toString);
         assertNull(response.getBody().get("confirm"));
-        assertEquals("7828", new ConfigurationFileService(config).read().get(KEY));
+        assertEquals("7828", configFiles(config).read().get(KEY));
     }
 
     @Test
@@ -157,6 +136,6 @@ class SaveConfirmationTest {
         assertTrue(controller.save(Map.of(KEY, "7828")).getBody().getBooleanValue("success"));
 
         assertFalse(Files.readString(config).contains("allow-ips"), Files.readString(config));
-        assertFalse(new ConfigurationFileService(config).read().containsKey(CONSOLE_ALLOW_IPS));
+        assertFalse(configFiles(config).read().containsKey(CONSOLE_ALLOW_IPS));
     }
 }

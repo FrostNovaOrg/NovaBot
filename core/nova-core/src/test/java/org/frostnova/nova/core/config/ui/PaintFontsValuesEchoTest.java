@@ -2,7 +2,6 @@ package org.frostnova.nova.core.config.ui;
 
 import com.alibaba.fastjson2.JSONObject;
 import org.frostnova.nova.core.config.NovaCoreProperties;
-import org.frostnova.nova.core.service.PushTemplateDefaults;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
@@ -13,11 +12,11 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
 
+import static org.frostnova.nova.core.config.ui.ConfigurationFileServiceFixture.configFiles;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
-import static org.mockito.Mockito.mock;
 
 /**
  * 配置界面读数里成图字体表那一栏：存的是不是旧默认表，本系统默认表是哪张
@@ -61,33 +60,10 @@ class PaintFontsValuesEchoTest {
         NovaCoreProperties properties = new NovaCoreProperties();
         properties.getLive().setLiveDataPath(dir.resolve("data.json").toString());
 
-        ConfigUiController controller = new ConfigUiController(
-                new ConfigurationMetadataService(),
-                new ConfigurationFileService(config),
-                properties,
-                mock(org.frostnova.nova.core.datasource.AbstractDataSource.class),
-                mock(org.springframework.beans.factory.ObjectProvider.class),
-                mock(ConfigurationValidator.class),
-                mock(org.frostnova.nova.core.service.NovaSenderService.class),
-                mock(org.frostnova.nova.core.sender.NovaMessageSender.class),
-                mock(org.springframework.beans.factory.ObjectProvider.class),
-                mock(org.frostnova.nova.core.health.PushActivityRecorder.class),
-                mock(org.frostnova.nova.core.service.NovaEventHandlerService.class),
-                mock(org.frostnova.nova.core.datasource.DataSourceServiceRegistry.class),
-                mock(ConfigurationLevelResolver.class),
-                new ConfigurationLabelResolver(mock(org.springframework.context.ApplicationContext.class)),
-                new ConfigurationEffectResolver(mock(org.springframework.context.ApplicationContext.class)),
-                new ConfigurationDangerResolver(mock(org.springframework.context.ApplicationContext.class)),
-                RuntimeConfigurationApplier.bench(properties).build(),
-                mock(org.springframework.beans.factory.ObjectProvider.class),
-                mock(org.springframework.beans.factory.ObjectProvider.class),
-                mock(org.springframework.beans.factory.ObjectProvider.class),
-                mock(org.frostnova.nova.core.sender.PushGate.class),
-                mock(org.frostnova.nova.core.service.LiveDataService.class),
-                mock(org.frostnova.nova.core.timeline.TimelineStore.class),
-                mock(org.frostnova.nova.core.config.ui.auth.ConfigUiAuthService.class),
-                new PushTemplateDefaults(new NovaCoreProperties()),
-                mock(UpdateCheckService.class));
+        ConfigUiController controller = ConfigUiControllerFixture.builder(properties)
+                .metadataService(new ConfigurationMetadataService())
+                .fileService(configFiles(config))
+                .build();
 
         JSONObject result = controller.values();
         assertTrue(result.getBooleanValue("success"), "读配置本身不该失败");
@@ -190,7 +166,7 @@ class PaintFontsValuesEchoTest {
     void clearingPastTableWritesEmptyList() throws IOException {
         Path config = dir.resolve("clear.yml");
         Files.writeString(config, yamlWithFonts(LOCAL_FIRST_GENERATION), StandardCharsets.UTF_8);
-        ConfigurationFileService service = new ConfigurationFileService(config);
+        ConfigurationFileService service = configFiles(config);
 
         assertEquals(List.of(FONTS), service.write(java.util.Map.of(FONTS, "")));
 

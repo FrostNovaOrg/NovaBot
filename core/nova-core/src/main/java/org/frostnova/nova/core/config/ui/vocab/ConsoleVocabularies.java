@@ -1,5 +1,6 @@
 package org.frostnova.nova.core.config.ui.vocab;
 
+import org.frostnova.nova.core.plugin.console.ConsoleVocabulary;
 import lombok.extern.slf4j.Slf4j;
 
 import java.util.ArrayList;
@@ -22,6 +23,7 @@ public final class ConsoleVocabularies {
     public static final Set<String> KEYS = Set.of(
             "bot.platform",
             "bot.impl",
+            "bot.program",
             "bot.family",
             "bot.impl.hint",
             "bot.target.group",

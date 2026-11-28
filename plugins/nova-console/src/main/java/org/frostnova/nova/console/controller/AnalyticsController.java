@@ -1,10 +1,10 @@
 package org.frostnova.nova.console.controller;
 
+import org.frostnova.nova.core.plugin.console.ConsolePaths;
 import com.alibaba.fastjson2.JSONArray;
 import com.alibaba.fastjson2.JSONObject;
-import org.frostnova.nova.core.analytics.LiveMetricCatalog;
+import org.frostnova.nova.core.plugin.report.LiveMetricCatalog;
 import org.frostnova.nova.core.analytics.LiveSessionAnalytics;
-import org.frostnova.nova.core.config.ui.ConfigUiController;
 import org.frostnova.nova.core.model.LiveSession;
 import org.frostnova.nova.core.plugin.NovaComponent;
 import org.frostnova.nova.core.service.LiveSessionArchive;
@@ -37,7 +37,7 @@ import java.util.Set;
 @Slf4j
 @NovaComponent
 @RestController
-@RequestMapping(ConfigUiController.BASE_PATH + "/api/analytics")
+@RequestMapping(ConsolePaths.BASE_PATH + "/api/analytics")
 @ConditionalOnProperty(name = "novabot.core.config-ui.enabled", havingValue = "true", matchIfMissing = true)
 public class AnalyticsController {
     /**

@@ -1,5 +1,6 @@
 package org.frostnova.nova.core.analytics;
 
+import org.frostnova.nova.core.plugin.report.WeeklyReport;
 import org.frostnova.nova.core.enums.LiveEndReason;
 import org.frostnova.nova.core.model.LiveSession;
 import org.frostnova.nova.core.model.RoomInfoSnapshot;

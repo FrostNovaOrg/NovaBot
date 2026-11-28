@@ -8,7 +8,7 @@ import org.frostnova.nova.bilibili.util.BilibiliApiUtil;
 import org.frostnova.nova.core.event.live.common.LiveOnEvent;
 import org.frostnova.nova.core.model.LiveStreamerInfo;
 import org.frostnova.nova.core.plugin.NovaComponent;
-import org.frostnova.nova.core.service.LiveDataService;
+import org.frostnova.nova.core.plugin.data.LiveDataService;
 import org.frostnova.nova.core.service.LiveRoomInfoHistory;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;

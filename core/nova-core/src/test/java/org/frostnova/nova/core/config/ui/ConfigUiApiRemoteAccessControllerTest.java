@@ -5,14 +5,14 @@ import jakarta.servlet.http.Cookie;
 import org.frostnova.nova.core.api.NovaApiFilter;
 import org.frostnova.nova.core.api.NovaApiOpenGroups;
 import org.frostnova.nova.core.api.NovaApiPage;
-import org.frostnova.nova.core.api.NovaApiProvider;
+import org.frostnova.nova.core.plugin.http.NovaApiProvider;
 import org.frostnova.nova.core.api.NovaApiRegistry;
-import org.frostnova.nova.core.api.NovaApiRoute;
-import org.frostnova.nova.core.api.NovaApiScope;
+import org.frostnova.nova.core.plugin.http.NovaApiRoute;
+import org.frostnova.nova.core.plugin.http.NovaApiScope;
 import org.frostnova.nova.core.api.NovaApiThrottle;
 import org.frostnova.nova.core.api.NovaApiTokenStore;
 import org.frostnova.nova.core.config.NovaCoreProperties;
-import org.frostnova.nova.core.config.ui.auth.ConfigUiAccount;
+import org.frostnova.nova.core.plugin.console.ConfigUiAccount;
 import org.frostnova.nova.core.config.ui.auth.ConfigUiAccountStore;
 import org.frostnova.nova.core.config.ui.auth.ConfigUiAuthService;
 import org.frostnova.nova.core.config.ui.auth.ConfigUiSession;
@@ -43,6 +43,8 @@ import java.util.List;
 import java.util.Map;
 import java.util.stream.Stream;
 
+import static org.frostnova.nova.core.config.ui.ConfigUiControllerFixture.runtimeApplier;
+import static org.frostnova.nova.core.config.ui.ConfigurationFileServiceFixture.configFiles;
 import static org.junit.jupiter.api.Assertions.*;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
@@ -118,8 +120,8 @@ class ConfigUiApiRemoteAccessControllerTest extends OidcTestSupport {
         auth.setOidcClient(client);
         tokens = new NovaApiTokenStore(state);
         NovaApiRegistry registry = new NovaApiRegistry(List.of(new ParcelApi()));
-        var files = new ConfigurationFileService(directory.resolve("application.yml"));
-        RuntimeConfigurationApplier applier = RuntimeConfigurationApplier.bench(properties).configFile(files).build();
+        var files = configFiles(directory.resolve("application.yml"));
+        RuntimeConfigurationApplier applier = runtimeApplier(properties).configFile(files).build();
         environment = new MockEnvironment().withProperty("server.address", "127.0.0.1").withProperty("server.port", "7827");
         var interceptor = new ConfigUiApiInterceptor(auth, properties, platforms);
         var security = new ConfigUiSecurityFilter("test-operator-token", new IpMatcher(List.of("127.0.0.0/8")), auth,
@@ -303,7 +305,7 @@ class ConfigUiApiRemoteAccessControllerTest extends OidcTestSupport {
     // 抓的故障：在设置页上把接口组加进清单，一句提醒也没有就对外开了；或者写错的组名被存下来，让人以为开了。
     @Test
     void settingsPageAsksBeforeOpeningAndRejectsMalformedNames() {
-        RuntimeConfigurationApplier applier = RuntimeConfigurationApplier.bench(properties).build();
+        RuntimeConfigurationApplier applier = runtimeApplier(properties).build();
         Map<String, String> questions = applier.confirmationsFor(Map.of(KEY, "outbox"));
         assertTrue(questions.get(KEY).contains("outbox") && questions.get(KEY).contains("全靠访问令牌把关"), questions.toString());
 

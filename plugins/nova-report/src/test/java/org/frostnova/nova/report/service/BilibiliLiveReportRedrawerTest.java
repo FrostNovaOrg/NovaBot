@@ -4,7 +4,7 @@ import com.alibaba.fastjson2.JSONObject;
 import org.frostnova.nova.bilibili.config.NovaBilibiliProperties;
 import org.frostnova.nova.bilibili.model.BilibiliLiveReportOptions;
 import org.frostnova.nova.bilibili.util.BilibiliApiUtil;
-import org.frostnova.nova.core.analytics.LiveDetail;
+import org.frostnova.nova.core.plugin.report.LiveDetail;
 import org.frostnova.nova.core.enums.PushTargetType;
 import org.frostnova.nova.core.model.*;
 import org.frostnova.nova.core.service.*;

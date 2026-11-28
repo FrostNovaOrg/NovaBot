@@ -1,6 +1,6 @@
 package org.frostnova.nova.adapter.qqbot;
 
-import org.frostnova.nova.core.command.GroupMessageCapability;
+import org.frostnova.nova.core.plugin.command.GroupMessageCapability;
 import org.frostnova.nova.core.plugin.NovaComponent;
 
 @NovaComponent

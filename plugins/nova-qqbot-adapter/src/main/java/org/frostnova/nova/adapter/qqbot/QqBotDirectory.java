@@ -5,12 +5,12 @@ import com.fasterxml.jackson.annotation.JsonProperty;
 import jakarta.annotation.PreDestroy;
 import lombok.With;
 import lombok.extern.slf4j.Slf4j;
-import org.frostnova.nova.core.config.ui.PushTargetDirectory;
-import org.frostnova.nova.core.config.ui.PushTargetLookup;
-import org.frostnova.nova.core.config.ui.auth.ConfigUiAccount;
+import org.frostnova.nova.core.plugin.console.PushTargetDirectory;
+import org.frostnova.nova.core.plugin.console.PushTargetLookup;
+import org.frostnova.nova.core.plugin.console.ConfigUiAccount;
 import org.frostnova.nova.core.enums.PushTargetType;
 import org.frostnova.nova.core.plugin.NovaComponent;
-import org.frostnova.nova.core.sender.AtAllPermissionResolver;
+import org.frostnova.nova.core.plugin.push.AtAllPermissionResolver;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.web.util.UriUtils;
 

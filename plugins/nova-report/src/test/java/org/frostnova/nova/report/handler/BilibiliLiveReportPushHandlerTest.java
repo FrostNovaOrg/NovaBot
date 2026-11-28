@@ -11,7 +11,7 @@ import org.frostnova.nova.core.model.PushMessage;
 import org.frostnova.nova.core.model.PushTarget;
 import org.frostnova.nova.core.sender.NovaMessageSender;
 import org.frostnova.nova.bilibili.model.BilibiliLiveReportOptions;
-import org.frostnova.nova.core.service.ReportDeliveryListener;
+import org.frostnova.nova.core.plugin.push.ReportDeliveryListener;
 import org.frostnova.nova.core.service.RevenueVisibilityService;
 import org.frostnova.nova.core.service.NovaStateStore;
 import org.frostnova.nova.core.config.NovaCoreProperties;
@@ -299,7 +299,7 @@ class BilibiliLiveReportPushHandlerTest {
     @Test
     void completedReportPopulatesCacheForTheSavedAppearance() {
         var cache = new org.frostnova.nova.report.painter.LiveReportRenderCache();
-        var data = mock(org.frostnova.nova.core.service.LiveDataService.class);
+        var data = mock(org.frostnova.nova.core.plugin.data.LiveDataService.class);
         when(data.getLiveStartTime("bilibili", 10001L)).thenReturn(Optional.of(100L));
         org.springframework.test.util.ReflectionTestUtils.setField(handler, "liveData", data);
         org.springframework.test.util.ReflectionTestUtils.setField(handler, "rendered", cache);

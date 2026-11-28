@@ -5,7 +5,7 @@ import org.frostnova.nova.core.command.CommandDispatcher;
 import org.frostnova.nova.core.command.CommandSettingsService;
 import org.frostnova.nova.core.config.NovaCoreProperties;
 import org.frostnova.nova.core.config.ui.*;
-import org.frostnova.nova.core.config.ui.auth.ConfigUiAccount;
+import org.frostnova.nova.core.plugin.console.ConfigUiAccount;
 import org.frostnova.nova.core.datasource.AbstractDataSource;
 import org.frostnova.nova.core.sender.PushGate;
 import org.frostnova.nova.core.service.*;

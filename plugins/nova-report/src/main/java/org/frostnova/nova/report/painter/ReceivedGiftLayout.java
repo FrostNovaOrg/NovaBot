@@ -1,6 +1,6 @@
 package org.frostnova.nova.report.painter;
 
-import org.frostnova.nova.core.analytics.LiveGiftTotal;
+import org.frostnova.nova.core.plugin.data.LiveGiftTotal;
 
 import java.util.ArrayList;
 import java.util.Comparator;

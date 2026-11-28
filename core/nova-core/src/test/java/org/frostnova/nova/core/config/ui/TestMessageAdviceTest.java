@@ -3,7 +3,7 @@ package org.frostnova.nova.core.config.ui;
 import com.alibaba.fastjson2.JSONObject;
 import org.frostnova.nova.core.config.NovaCoreProperties;
 import org.frostnova.nova.core.datasource.AbstractDataSource;
-import org.frostnova.nova.core.health.HealthProbe;
+import org.frostnova.nova.core.plugin.health.HealthProbe;
 import org.frostnova.nova.core.service.NovaSenderService;
 import org.frostnova.nova.core.sender.NovaMessageSender;
 import org.junit.jupiter.api.BeforeEach;
@@ -52,35 +52,12 @@ class TestMessageAdviceTest {
         ObjectProvider<HealthProbe> healthProbes = mock(ObjectProvider.class);
         when(healthProbes.orderedStream()).thenReturn(Stream.empty());
 
-        controller = new ConfigUiController(
-                mock(ConfigurationMetadataService.class),
-                mock(ConfigurationFileService.class),
-                properties,
-                dataSource,
-                healthProbes,
-                mock(ConfigurationValidator.class),
-                senderService,
-                messageSenderFailingWith("group not found"),
-                mock(ObjectProvider.class),
-                mock(org.frostnova.nova.core.health.PushActivityRecorder.class),
-                mock(org.frostnova.nova.core.service.NovaEventHandlerService.class),
-                mock(org.frostnova.nova.core.datasource.DataSourceServiceRegistry.class),
-                mock(ConfigurationLevelResolver.class),
-                new ConfigurationLabelResolver(mock(org.springframework.context.ApplicationContext.class)),
-                // 不 mock 这三个具体类：内联 mock 要改写字节码，clean 构建下实测会抛「could not instrument」。
-                // 空上下文即可，本组用例不看生效时机与危险标注
-                new ConfigurationEffectResolver(mock(org.springframework.context.ApplicationContext.class)),
-                new ConfigurationDangerResolver(mock(org.springframework.context.ApplicationContext.class)),
-                RuntimeConfigurationApplier.bench(properties).build(),
-                mock(ObjectProvider.class),
-                mock(ObjectProvider.class),
-                mock(ObjectProvider.class),
-                mock(org.frostnova.nova.core.sender.PushGate.class),
-                mock(org.frostnova.nova.core.service.LiveDataService.class),
-                mock(org.frostnova.nova.core.timeline.TimelineStore.class),
-                mock(org.frostnova.nova.core.config.ui.auth.ConfigUiAuthService.class),
-                new org.frostnova.nova.core.service.PushTemplateDefaults(new NovaCoreProperties()),
-                mock(UpdateCheckService.class));
+        controller = ConfigUiControllerFixture.builder(properties)
+                .dataSource(dataSource)
+                .healthProbes(healthProbes)
+                .senderService(senderService)
+                .messageSender(messageSenderFailingWith("group not found"))
+                .build();
     }
 
     /**

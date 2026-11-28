@@ -1,10 +1,11 @@
 package org.frostnova.nova.core.config.ui;
 
+import org.frostnova.nova.core.plugin.console.BotConnectionContributor;
 import ch.qos.logback.classic.Logger;
 import ch.qos.logback.classic.spi.ILoggingEvent;
 import ch.qos.logback.core.read.ListAppender;
-import org.frostnova.nova.core.timeline.TimelineEvent;
-import org.frostnova.nova.core.timeline.TimelineEventType;
+import org.frostnova.nova.core.plugin.data.TimelineEvent;
+import org.frostnova.nova.core.plugin.data.TimelineEventType;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -36,6 +37,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 
+import static org.frostnova.nova.core.config.ui.ConfigurationFileServiceFixture.configFiles;
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
@@ -94,7 +96,7 @@ class ConfigurationFileServiceTest {
     void setUp() throws IOException {
         config = dir.resolve("application.yml");
         Files.writeString(config, TEMPLATE, StandardCharsets.UTF_8);
-        service = new ConfigurationFileService(config);
+        service = configFiles(config);
     }
 
     @Test
@@ -117,7 +119,10 @@ class ConfigurationFileServiceTest {
                 server:
                   port: 1
                 """, StandardCharsets.UTF_8);
-        service = new ConfigurationFileService(config, () -> "x: 1\n", java.util.List.of(stub));
+        service = ConfigurationFileServiceFixture.builder(config)
+                .initialContent(() -> "x: 1\n")
+                .contributors(java.util.List.of(stub))
+                .build();
 
         service.write(java.util.Map.of("demo.secret", ""));
 
@@ -130,7 +135,9 @@ class ConfigurationFileServiceTest {
                 server:
                   port: 1
                 """, StandardCharsets.UTF_8);
-        ConfigurationFileService coreOnly = new ConfigurationFileService(config, () -> "x: 1\n");
+        ConfigurationFileService coreOnly = ConfigurationFileServiceFixture.builder(config)
+                .initialContent(() -> "x: 1\n")
+                .build();
         coreOnly.write(java.util.Map.of("demo.secret", ""));
         assertTrue(content().contains("secret:"), "去掉申报后空值应留在文件里:\n" + content());
     }
@@ -293,7 +300,9 @@ class ConfigurationFileServiceTest {
     @DisplayName("首次写出的配置文件是仅属主可读写")
     void firstWrittenConfigIsOwnerOnly(@TempDir Path fresh) throws IOException {
         Path newConfig = fresh.resolve("application.yml");
-        ConfigurationFileService first = new ConfigurationFileService(newConfig, () -> "server: 7827\n");
+        ConfigurationFileService first = ConfigurationFileServiceFixture.builder(newConfig)
+                .initialContent(() -> "server: 7827\n")
+                .build();
 
         assertTrue(first.createIfAbsent());
 
@@ -318,7 +327,10 @@ class ConfigurationFileServiceTest {
     @Test
     @DisplayName("保留份数取自配置而不是默认值：连写 5 次只留 3 份")
     void backupKeepComesFromConfiguration() throws IOException {
-        service = new ConfigurationFileService(config, () -> TEMPLATE, () -> 3);
+        service = ConfigurationFileServiceFixture.builder(config)
+                .initialContent(() -> TEMPLATE)
+                .backupKeep(3)
+                .build();
 
         for (int i = 0; i < 5; i++) {
             service.write(Map.of("server.port", String.valueOf(7000 + i)));
@@ -341,8 +353,11 @@ class ConfigurationFileServiceTest {
     @DisplayName("裁掉旧备份时记一条「清理旧备份」，没裁到东西的那几次一条不记")
     void prunedBackupsLandOnTheLogPage() throws IOException {
         List<TimelineEvent> recorded = new ArrayList<>();
-        service = new ConfigurationFileService(config, () -> TEMPLATE, () -> 2,
-                Clock.systemDefaultZone(), recorded::add);
+        service = ConfigurationFileServiceFixture.builder(config)
+                .initialContent(() -> TEMPLATE)
+                .backupKeep(2)
+                .timeline(recorded::add)
+                .build();
 
         // 前两次留在保留份数内，一份也裁不掉
         service.write(Map.of("server.port", "7000"));
@@ -362,8 +377,11 @@ class ConfigurationFileServiceTest {
     @Test
     @DisplayName("同一秒连存两次：两份备份都在，内容各是各的")
     void sameSecondSavesKeepBothBackups() throws IOException {
-        service = new ConfigurationFileService(config, () -> TEMPLATE, () -> 10,
-                Clock.fixed(Instant.parse("2026-09-05T10:00:00Z"), ZoneOffset.UTC));
+        service = ConfigurationFileServiceFixture.builder(config)
+                .initialContent(() -> TEMPLATE)
+                .backupKeep(10)
+                .backupClock(Clock.fixed(Instant.parse("2026-09-05T10:00:00Z"), ZoneOffset.UTC))
+                .build();
 
         service.write(Map.of("server.port", "7000"));
         String afterFirst = content();
@@ -466,7 +484,7 @@ class ConfigurationFileServiceTest {
                     onebot:
                       senders: []
                 """, StandardCharsets.UTF_8);
-        service = new ConfigurationFileService(config);
+        service = configFiles(config);
 
         Map<String, String> fields = new LinkedHashMap<>();
         fields.put("name", "qq-onebot");
@@ -1252,7 +1270,7 @@ class ConfigurationFileServiceTest {
                         """, StandardCharsets.UTF_8);
                 long backupsBefore = backupCount();
                 String naked = content();
-                ConfigurationFileService restarted = new ConfigurationFileService(config);
+                ConfigurationFileService restarted = configFiles(config);
                 assertEquals("127.0.0.1", restarted.read().get("server.address"));
                 assertEquals(naked, content(), "再起已是裸地址时不得写盘");
                 assertEquals(backupsBefore, backupCount(), "再起不得再留备份");
@@ -1273,7 +1291,7 @@ class ConfigurationFileServiceTest {
                   address: /127.0.0.1
                   port: 7827
                 """, StandardCharsets.UTF_8);
-        ConfigurationFileService started = new ConfigurationFileService(config);
+        ConfigurationFileService started = configFiles(config);
         started.healSlashAddressOnStart();
         String text = content();
         assertTrue(text.contains("address: 127.0.0.1"), "启动自愈后文件应是裸地址, 实有:\n" + text);
@@ -1301,7 +1319,7 @@ class ConfigurationFileServiceTest {
                         password: plain-text-secret-900
                 """, StandardCharsets.UTF_8);
         long backupsBefore = backupCount();
-        ConfigurationFileService started = new ConfigurationFileService(config);
+        ConfigurationFileService started = configFiles(config);
         started.healSlashAddressOnStart();
         try {
             assertFalse(content().contains("address: /127.0.0.1"), "斜杠形态应已消失, 实有:\n" + content());

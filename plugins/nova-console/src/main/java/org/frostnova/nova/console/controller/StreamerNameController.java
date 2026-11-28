@@ -1,7 +1,7 @@
 package org.frostnova.nova.console.controller;
 
+import org.frostnova.nova.core.plugin.console.ConsolePaths;
 import com.alibaba.fastjson2.JSONObject;
-import org.frostnova.nova.core.config.ui.ConfigUiController;
 import org.frostnova.nova.core.datasource.AbstractDataSource;
 import org.frostnova.nova.core.model.PushUser;
 import org.frostnova.nova.core.plugin.NovaComponent;
@@ -25,7 +25,7 @@ import org.springframework.web.bind.annotation.RestController;
  */
 @NovaComponent
 @RestController
-@RequestMapping(ConfigUiController.BASE_PATH)
+@RequestMapping(ConsolePaths.BASE_PATH)
 @ConditionalOnProperty(name = "novabot.core.config-ui.enabled", havingValue = "true", matchIfMissing = true)
 public class StreamerNameController {
     private final AbstractDataSource dataSource;

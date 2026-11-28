@@ -3,15 +3,11 @@ package org.frostnova.nova.core.config.ui;
 import com.alibaba.fastjson2.JSONObject;
 import org.frostnova.nova.core.config.NovaCoreProperties;
 import org.frostnova.nova.core.datasource.AbstractDataSource;
-import org.frostnova.nova.core.datasource.DataSourceServiceRegistry;
-import org.frostnova.nova.core.health.PushActivityRecorder;
 import org.frostnova.nova.core.model.PushUser;
-import org.frostnova.nova.core.service.LiveDataService;
-import org.frostnova.nova.core.service.NovaEventHandlerService;
+import org.frostnova.nova.core.plugin.data.LiveDataService;
 import org.frostnova.nova.core.service.NovaSenderService;
 import org.frostnova.nova.core.service.NovaStateStore;
 import org.frostnova.nova.core.sender.PushGate;
-import org.frostnova.nova.core.sender.NovaMessageSender;
 import org.frostnova.nova.core.timeline.TimelineStore;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
@@ -142,34 +138,18 @@ class UpdateStatusFieldsTest {
         TimelineStore timeline = mock(TimelineStore.class);
         when(timeline.countsOn(any())).thenReturn(Map.of());
 
-        return new ConfigUiController(
-                mock(ConfigurationMetadataService.class),
-                fileService,
-                properties,
-                dataSource,
-                healthProbes,
-                mock(ConfigurationValidator.class),
-                senders,
-                mock(NovaMessageSender.class),
-                mock(ObjectProvider.class),
-                mock(PushActivityRecorder.class),
-                mock(NovaEventHandlerService.class),
-                mock(DataSourceServiceRegistry.class),
-                mock(ConfigurationLevelResolver.class),
-                new ConfigurationLabelResolver(mock(org.springframework.context.ApplicationContext.class)),
-                // 不 mock 这个具体类：内联 mock 要改写它的字节码，clean 构建下实测会抛「could not instrument」
-                new ConfigurationEffectResolver(mock(org.springframework.context.ApplicationContext.class)),
-                new ConfigurationDangerResolver(mock(org.springframework.context.ApplicationContext.class)),
-                mock(RuntimeConfigurationApplier.class),
-                mock(ObjectProvider.class),
-                mock(ObjectProvider.class),
-                mock(ObjectProvider.class),
-                new PushGate(properties),
-                liveDataService,
-                timeline,
-                mock(org.frostnova.nova.core.config.ui.auth.ConfigUiAuthService.class),
-                new org.frostnova.nova.core.service.PushTemplateDefaults(properties),
-                updateCheck);
+        return ConfigUiControllerFixture.builder(properties)
+                .fileService(fileService)
+                .dataSource(dataSource)
+                .healthProbes(healthProbes)
+                .senderService(senders)
+                .runtimeApplier(mock(RuntimeConfigurationApplier.class))
+                .pushGate(new PushGate(properties))
+                .liveDataService(liveDataService)
+                .timeline(timeline)
+                .templateDefaults(new org.frostnova.nova.core.service.PushTemplateDefaults(properties))
+                .updateCheck(updateCheck)
+                .build();
     }
 
     @SuppressWarnings("unchecked")

@@ -1,5 +1,6 @@
 package org.frostnova.nova.core.config.ui;
 
+import org.frostnova.nova.core.plugin.console.ConfigUiAccount;
 import org.frostnova.nova.core.config.ui.auth.oidc.*;
 
 import ch.qos.logback.classic.Logger;
@@ -21,8 +22,6 @@ import org.junit.jupiter.api.io.TempDir;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.slf4j.LoggerFactory;
-import org.springframework.beans.factory.ObjectProvider;
-import org.springframework.context.ApplicationContext;
 import org.springframework.http.MediaType;
 import org.springframework.mock.web.MockHttpServletRequest;
 import org.springframework.test.web.servlet.MockMvc;
@@ -38,7 +37,8 @@ import java.time.Instant;
 import java.util.List;
 import java.util.Map;
 
-import static org.frostnova.nova.core.config.ui.auth.ConfigUiAccount.*;
+import static org.frostnova.nova.core.config.ui.ConfigurationFileServiceFixture.configFiles;
+import static org.frostnova.nova.core.plugin.console.ConfigUiAccount.*;
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.*;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
@@ -74,7 +74,7 @@ class ConsoleAccountsTest extends OidcTestSupport {
         auth.setOidcClient(client);
         configFile = directory.resolve("application.yml");
         Files.writeString(configFile, "novabot:\n  core:\n    config-ui:\n      oidc:\n        issuer: https://accounts.example.com/tenant\n");
-        var files = new ConfigurationFileService(configFile);
+        var files = configFiles(configFile);
         var interceptor = new ConfigUiApiInterceptor(auth, properties, platforms);
         var filter = new ConfigUiSecurityFilter("test-operator", new IpMatcher(List.of("127.0.0.0/8")), auth,
                 properties.getConfigUi().getAuth(), properties.getConfigUi().getAgreement(), interceptor::recordSessionCheckUse);
@@ -94,21 +94,12 @@ class ConsoleAccountsTest extends OidcTestSupport {
                 "novabot.core.config-ui.oidc.enabled", "java.lang.Boolean",
                 "novabot.core.config-ui.oidc.management-uri", "java.lang.String",
                 "novabot.core.push.enabled", "java.lang.Boolean"));
-        return new ConfigUiController(metadata, files, properties,
-                mock(org.frostnova.nova.core.datasource.AbstractDataSource.class), mock(ObjectProvider.class),
-                mock(ConfigurationValidator.class), mock(org.frostnova.nova.core.service.NovaSenderService.class),
-                mock(org.frostnova.nova.core.sender.NovaMessageSender.class), mock(ObjectProvider.class),
-                mock(org.frostnova.nova.core.health.PushActivityRecorder.class),
-                mock(org.frostnova.nova.core.service.NovaEventHandlerService.class),
-                mock(org.frostnova.nova.core.datasource.DataSourceServiceRegistry.class), mock(ConfigurationLevelResolver.class),
-                new ConfigurationLabelResolver(mock(ApplicationContext.class)),
-                new ConfigurationEffectResolver(mock(ApplicationContext.class)),
-                new ConfigurationDangerResolver(mock(ApplicationContext.class)),
-                RuntimeConfigurationApplier.bench(properties).build(), mock(ObjectProvider.class), mock(ObjectProvider.class),
-                mock(ObjectProvider.class),
-                mock(org.frostnova.nova.core.sender.PushGate.class), mock(org.frostnova.nova.core.service.LiveDataService.class),
-                mock(org.frostnova.nova.core.timeline.TimelineStore.class), auth, new PushTemplateDefaults(properties),
-                mock(UpdateCheckService.class));
+        return ConfigUiControllerFixture.builder(properties)
+                .metadataService(metadata)
+                .fileService(files)
+                .authService(auth)
+                .templateDefaults(new PushTemplateDefaults(properties))
+                .build();
     }
 
     // 管理地址少写一个 s 后，已登录管理员仍能取到登录态与成员列表，并且只警告一次。
@@ -162,9 +153,9 @@ class ConsoleAccountsTest extends OidcTestSupport {
 
     @Test
     void storedDiscoveryManagementUriIsEmptyAndWarnsOnce() throws Exception {
-        new ConfigurationFileService(configFile).write(Map.of("novabot.core.config-ui.oidc.management-uri",
+        configFiles(configFile).write(Map.of("novabot.core.config-ui.oidc.management-uri",
                 "https://accounts.example.com/.well-known/openid-configuration"));
-        config.setManagementUri(new ConfigurationFileService(configFile).read()
+        config.setManagementUri(configFiles(configFile).read()
                 .get("novabot.core.config-ui.oidc.management-uri"));
         Logger logger = (Logger) LoggerFactory.getLogger(OidcClient.class);
         var logs = new ListAppender<ILoggingEvent>();
@@ -216,7 +207,7 @@ class ConsoleAccountsTest extends OidcTestSupport {
             perform(post("/config/api/values").content(JSONObject.toJSONString(Map.of(
                             "novabot.core.configUI.oidc.management_uri", address))), local)
                     .andExpect(status().isOk()).andExpect(jsonPath("$.success").value(true));
-            assertEquals(address, new ConfigurationFileService(configFile).read()
+            assertEquals(address, configFiles(configFile).read()
                     .getOrDefault("novabot.core.config-ui.oidc.management-uri", ""));
         }
     }
@@ -427,18 +418,18 @@ class ConsoleAccountsTest extends OidcTestSupport {
     void agreementStoresChannelSeparatelyFromActor() throws Exception {
         var local = auth.issueForPassword("127.0.0.1");
         perform(post("/config/api/auth/agreement/accept"), local).andExpect(status().isOk());
-        var saved = new ConfigurationFileService(configFile).read();
+        var saved = configFiles(configFile).read();
         assertEquals("password", saved.get("novabot.core.config-ui.agreement.accepted-by"));
         assertEquals("本地管理员", saved.get("novabot.core.config-ui.agreement.accepted-actor"));
         var member = enabledMember();
         accounts.role(member.id(), Role.ADMIN);
         perform(post("/config/api/auth/agreement/accept"), oidcSession(accounts.require(member.id())))
                 .andExpect(status().isOk());
-        saved = new ConfigurationFileService(configFile).read();
+        saved = configFiles(configFile).read();
         assertEquals("oidc", saved.get("novabot.core.config-ui.agreement.accepted-by"));
         assertEquals("Example Member", saved.get("novabot.core.config-ui.agreement.accepted-actor"));
         perform(post("/config/api/auth/agreement/revoke"), local).andExpect(status().isOk());
-        assertNull(new ConfigurationFileService(configFile).read()
+        assertNull(configFiles(configFile).read()
                 .get("novabot.core.config-ui.agreement.accepted-actor"));
     }
 
@@ -743,7 +734,7 @@ class ConsoleAccountsTest extends OidcTestSupport {
         appender.start();
         logger.addAppender(appender);
         try {
-            var file = new ConfigurationFileService(configFile);
+            var file = configFiles(configFile);
             var request = new MockHttpServletRequest();
             request.setAttribute(ConfigUiAccess.ACCOUNT, accounts.require(member.id()));
             org.springframework.web.context.request.RequestContextHolder.setRequestAttributes(
@@ -856,7 +847,7 @@ class ConsoleAccountsTest extends OidcTestSupport {
         perform(post("/config/api/auth/agreement/accept"), local).andExpect(status().isOk());
         perform(get("/config/api/values"), local)
                 .andExpect(jsonPath("$.values['novabot.core.config-ui.agreement.accepted-actor']").value("本地管理员"));
-        new ConfigurationFileService(configFile).write(Map.of(
+        configFiles(configFile).write(Map.of(
                 "novabot.core.config-ui.agreement.accepted-at", "2026-10-20T12:00:00+08:00",
                 "novabot.core.config-ui.agreement.accepted-by", "operator-token"));
         perform(get("/config/api/values"), local)
@@ -985,7 +976,7 @@ class ConsoleAccountsTest extends OidcTestSupport {
                 mock(org.springframework.boot.web.server.context.WebServerApplicationContext.class));
         var filter = registrar.configUiSecurityFilterRegistration(auth, interceptor).getFilter();
         mvc = MockMvcBuilders.standaloneSetup(new ConfigUiAuthController(auth,
-                        new ConfigurationFileService(configFile), properties), values(new ConfigurationFileService(configFile)))
+                        configFiles(configFile), properties), values(configFiles(configFile)))
                 .addInterceptors(interceptor).addFilters(filter).build();
         var logger = (Logger) LoggerFactory.getLogger(ConfigUiApiInterceptor.class);
         var entries = new ListAppender<ILoggingEvent>();

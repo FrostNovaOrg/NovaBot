@@ -113,8 +113,8 @@ class BilibiliConnectorHarness {
      * 单房断线缺口的记录去处。用 mock 是为了能断言「到底记没记」——
      * 这一项一旦没接上，归档里的缺口就永远是 0，而 0 和「真的没断过」长得一模一样
      */
-    private final org.frostnova.nova.core.service.LiveDataService liveDataService =
-            org.mockito.Mockito.mock(org.frostnova.nova.core.service.LiveDataService.class);
+    private final org.frostnova.nova.core.plugin.data.LiveDataService liveDataService =
+            org.mockito.Mockito.mock(org.frostnova.nova.core.plugin.data.LiveDataService.class);
 
     /** 摘要收下的归因，按顺序。归因错的方向只有从这里才看得出来 */
     private final List<BilibiliDisconnectCause> recordedCauses = new ArrayList<>();
@@ -324,7 +324,7 @@ class BilibiliConnectorHarness {
     }
 
     /** 断线缺口记到哪儿去了，供断言 */
-    org.frostnova.nova.core.service.LiveDataService getLiveDataService() {
+    org.frostnova.nova.core.plugin.data.LiveDataService getLiveDataService() {
         return liveDataService;
     }
 

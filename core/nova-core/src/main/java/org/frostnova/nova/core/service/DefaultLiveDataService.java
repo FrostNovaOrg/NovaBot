@@ -1,5 +1,6 @@
 package org.frostnova.nova.core.service;
 
+import org.frostnova.nova.core.plugin.data.LiveDataService;
 import org.frostnova.nova.core.util.IntervalTask;
 import com.alibaba.fastjson2.JSONArray;
 import com.alibaba.fastjson2.JSONObject;
@@ -13,7 +14,7 @@ import org.frostnova.nova.core.event.datasource.other.NovaDataSourceLoadComplete
 import org.frostnova.nova.core.event.datasource.base.NovaDataSourceChangeEvent;
 import org.frostnova.nova.core.event.datasource.change.NovaDataSourceRemoveEvent;
 import org.frostnova.nova.core.event.datasource.change.NovaDataSourceUpdateEvent;
-import org.frostnova.nova.core.analytics.LiveGiftTotal;
+import org.frostnova.nova.core.plugin.data.LiveGiftTotal;
 import org.frostnova.nova.core.util.DurableFiles;
 import org.frostnova.nova.core.model.UserScore;
 import org.frostnova.nova.core.util.FaceUrlCodec;

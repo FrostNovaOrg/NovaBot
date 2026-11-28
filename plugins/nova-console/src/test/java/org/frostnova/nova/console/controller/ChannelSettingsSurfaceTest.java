@@ -2,11 +2,11 @@ package org.frostnova.nova.console.controller;
 
 import com.alibaba.fastjson2.JSONArray;
 import com.alibaba.fastjson2.JSONObject;
-import org.frostnova.nova.core.command.CommandContext;
+import org.frostnova.nova.core.plugin.command.CommandContext;
 import org.frostnova.nova.core.command.CommandDispatcher;
-import org.frostnova.nova.core.command.CommandReply;
+import org.frostnova.nova.core.plugin.command.CommandReply;
 import org.frostnova.nova.core.command.CommandSettingsService;
-import org.frostnova.nova.core.command.NovaCommand;
+import org.frostnova.nova.core.plugin.command.NovaCommand;
 import org.frostnova.nova.core.datasource.AbstractDataSource;
 import org.frostnova.nova.core.enums.PushTargetType;
 import org.frostnova.nova.core.model.PushTarget;

@@ -13,6 +13,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 
+import static org.frostnova.nova.core.config.ui.ConfigurationFileServiceFixture.configFiles;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
@@ -45,7 +46,7 @@ class LockedItemsWriteRejectionTest {
     @BeforeEach
     void setUp() {
         config = dir.resolve("application.yml");
-        service = new ConfigurationFileService(config);
+        service = configFiles(config);
     }
 
     private void write(String text) throws IOException {

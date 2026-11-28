@@ -1,5 +1,8 @@
 package org.frostnova.nova.core.analytics;
 
+import org.frostnova.nova.core.plugin.report.LiveMetricCatalog;
+import org.frostnova.nova.core.plugin.report.StreamerComposition;
+import org.frostnova.nova.core.plugin.report.StreamerCoverage;
 import org.frostnova.nova.core.enums.LiveEndReason;
 import org.frostnova.nova.core.model.LiveSession;
 import org.frostnova.nova.core.model.StreamerSnapshot;
@@ -68,7 +71,7 @@ class StreamerInsightsTest {
     void returningAudience() {
         var r = calculate(List.of(session(FROM.minusSeconds(600), Map.of("chat", List.of(99L)), Map.of()),
                 session(FROM, Map.of("enter", List.of(99L, 100L)), Map.of())));
-        assertEquals(new StreamerInsights.Composition(1, 1), r.composition(), "老观众不得算首次");
+        assertEquals(new StreamerComposition(1, 1), r.composition(), "老观众不得算首次");
     }
     @Test @DisplayName("没有历史名单时构成未知，注明最早记录时刻")
     void noHistory() {
@@ -108,7 +111,7 @@ class StreamerInsightsTest {
         var r = calculate(List.of(session(FROM, Map.of("chat", List.of()), Map.of()),
                 session(FROM, Map.of("chat", List.of()), Map.of("chat", 1L)),
                 session(FROM, Map.of("chat", List.of()), null), session(FROM, Map.of(), null)));
-        assertEquals(new StreamerInsights.Coverage(1, 1, 1, 1), r.coverage(), "完整性不得混淆");
+        assertEquals(new StreamerCoverage(1, 1, 1, 1), r.coverage(), "完整性不得混淆");
     }
     @Test @DisplayName("粉丝使用范围之前最近一次与结束之前最新一次")
     void fansBaseline() {

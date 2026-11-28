@@ -92,6 +92,8 @@ nova-example-plugin/
 
 ### 本仓库提供的扩展点
 
+nova-core 的扩展接口位于 `org.frostnova.nova.core.plugin` 的各功能包下。完整包名见[插件接口位置对照表](https://github.com/FrostNovaOrg/NovaBot/blob/main/docs/plugin-interface-locations.md)。
+
 除了监听事件，插件还可以实现下列接口来接入核心的能力。实现类同样用 `@NovaComponent` 注册，
 核心用 `ObjectProvider` 取——**没有实现时是空流而不是启动失败**，所以插件装不装都不影响核心启动。
 自 5.4.0 起旧名 `@StarBotComponent`、`StarBotEventHandler`、`StarBotCommand` 已删除，须改用下表新名并改 import 重新编译。
@@ -162,5 +164,8 @@ mvn clean package
 1. 找到 NovaBot 的插件目录（`plugins` 文件夹）
 2. 将插件 JAR 文件复制到该目录
 3. 启动 NovaBot
+
+如果插件引用了当前版本已删除的核心接口或类型，NovaBot 启动时会跳过该插件，并在启动日志和控制台首页「健康自检」提示。
+请按当前版本的接口修改插件并重新编译，再部署新版 jar。
 
 构建只把依赖清单写进插件里的 `dependency.json`，不会把第三方 jar 放进 `plugins-lib/`。运行期要用的 jar 请自己放进 NovaBot 的 `plugins-lib/`。

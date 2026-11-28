@@ -12,7 +12,7 @@ import org.frostnova.nova.core.assistant.AssistantKeyStore;
 import org.frostnova.nova.core.assistant.AssistantProperties;
 import org.frostnova.nova.core.assistant.AssistantUsageStore;
 import org.frostnova.nova.core.config.NovaCoreProperties;
-import org.frostnova.nova.core.config.ui.auth.ConfigUiAccount;
+import org.frostnova.nova.core.plugin.console.ConfigUiAccount;
 import org.frostnova.nova.core.datasource.AbstractDataSource;
 import org.frostnova.nova.core.service.StreamerNames;
 import org.junit.jupiter.api.AfterEach;
@@ -54,6 +54,7 @@ import java.util.concurrent.TimeUnit;
 import java.util.function.Consumer;
 import java.util.stream.Collectors;
 
+import static org.frostnova.nova.core.config.ui.ConfigurationFileServiceFixture.configFiles;
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.mock;
 import static org.springframework.test.web.client.response.MockRestResponseCreators.withStatus;
@@ -307,7 +308,7 @@ class AssistantSettingsSaveTest {
     }
 
     private AssistantProperties readSavedProperties() throws IOException {
-        var source = new MapConfigurationPropertySource(new ConfigurationFileService(config).readAsLoaded());
+        var source = new MapConfigurationPropertySource(configFiles(config).readAsLoaded());
         return new Binder(source).bind("novabot.assistant", AssistantProperties.class).get();
     }
 
@@ -322,7 +323,7 @@ class AssistantSettingsSaveTest {
                 """.formatted(baseUrl));
         context = new AnnotationConfigApplicationContext();
         context.getEnvironment().getPropertySources().addFirst(new MapPropertySource(
-                "assistant", new ConfigurationFileService(config).readAsLoaded()));
+                "assistant", configFiles(config).readAsLoaded()));
         context.registerBean(NovaCoreProperties.class, () -> {
             var properties = new NovaCoreProperties();
             properties.getLive().setLiveDataPath(directory.resolve("data.json").toString());

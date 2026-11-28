@@ -1,5 +1,6 @@
 package org.frostnova.nova.core.config.ui;
 
+import org.frostnova.nova.core.plugin.console.ConsolePaths;
 import com.alibaba.fastjson2.JSONArray;
 import com.alibaba.fastjson2.JSONObject;
 import com.alibaba.fastjson2.JSONWriter;
@@ -49,7 +50,7 @@ import java.util.regex.Pattern;
  */
 @Slf4j
 @RestController
-@RequestMapping(ConfigUiController.BASE_PATH + "/api/api-tokens/remote-access")
+@RequestMapping(ConsolePaths.BASE_PATH + "/api/api-tokens/remote-access")
 @ConditionalOnProperty(name = "novabot.core.config-ui.enabled", havingValue = "true", matchIfMissing = true)
 public class ConfigUiApiRemoteAccessController {
     /** 内网地址最多列几个：一台机器挂着一串虚拟网卡时，页面不该被它们撑满 */

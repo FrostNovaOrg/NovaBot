@@ -4,7 +4,7 @@ import org.frostnova.nova.core.config.ui.ConfigUiAccess;
 import org.frostnova.nova.core.config.ui.ConfigUiApiInterceptor;
 import org.frostnova.nova.core.config.ui.ConfigUiPermissions;
 import org.frostnova.nova.core.config.ui.auth.ConfigUiAuthService;
-import org.frostnova.nova.core.config.ui.auth.ConfigUiAccount;
+import org.frostnova.nova.core.plugin.console.ConfigUiAccount;
 import org.frostnova.nova.core.enums.PushTargetType;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;

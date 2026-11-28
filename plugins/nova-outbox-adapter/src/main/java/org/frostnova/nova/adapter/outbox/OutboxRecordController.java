@@ -1,10 +1,10 @@
 package org.frostnova.nova.adapter.outbox;
 
+import org.frostnova.nova.core.plugin.console.ConsolePaths;
 import org.frostnova.nova.adapter.outbox.OutboxRecord.Status;
 import org.frostnova.nova.adapter.outbox.OutboxRecord.Streamer;
 import org.frostnova.nova.core.config.ui.ConfigUiAccess;
-import org.frostnova.nova.core.config.ui.ConfigUiController;
-import org.frostnova.nova.core.config.ui.ConfigUiOperationProvider;
+import org.frostnova.nova.core.plugin.console.ConfigUiOperationProvider;
 import org.frostnova.nova.core.plugin.NovaComponent;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.http.MediaType;
@@ -18,7 +18,7 @@ import java.util.Map;
 @RestController
 @NovaComponent
 @ConditionalOnProperty(name = "novabot.core.config-ui.enabled", havingValue = "true", matchIfMissing = true)
-@RequestMapping(ConfigUiController.BASE_PATH + "/api/outbox")
+@RequestMapping(ConsolePaths.BASE_PATH + "/api/outbox")
 public class OutboxRecordController implements ConfigUiOperationProvider {
     private final OutboxService service;
 

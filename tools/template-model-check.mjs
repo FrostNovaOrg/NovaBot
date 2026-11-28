@@ -64,11 +64,12 @@ console.log('跑了 ' + checks + ' 格，红 ' + failures.length + ' 格');
 for (const line of failures) console.log('  红：' + line);
 if (failures.length) process.exit(1);
 
-// ── terms 三档：有词＝适配器七键／无词＝{}／只缺 bot.impl ────────────────
+// ── terms 三档：有词／无词／只缺 bot.impl ────────────────
 // 三问各自 try/catch，末尾汇总，不得短路。
 const ADAPTER_TERMS = {
   'bot.platform': 'QQ',
-  'bot.impl': 'NapCat',
+  'bot.impl': 'NapCat 机器人',
+  'bot.program': 'NapCat',
   'bot.family': 'OneBot 实现',
   'bot.impl.hint': 'NapCat、Lagrange 等 OneBot 实现',
   'bot.target.group': '群号',

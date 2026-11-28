@@ -14,7 +14,7 @@ import org.frostnova.nova.adapter.onebot.dto.MessageDTO;
 import org.frostnova.nova.adapter.onebot.model.OneBotSender;
 import org.frostnova.nova.core.enums.PushTargetType;
 import org.frostnova.nova.core.model.Sender;
-import org.frostnova.nova.core.sender.PlatformDeliveryGate;
+import org.frostnova.nova.core.plugin.push.PlatformDeliveryGate;
 import org.frostnova.nova.core.plugin.NovaComponent;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;

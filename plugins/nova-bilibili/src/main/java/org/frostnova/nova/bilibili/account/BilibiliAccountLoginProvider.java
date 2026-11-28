@@ -5,7 +5,7 @@ import org.frostnova.nova.bilibili.exception.RiskCooldownException;
 import org.frostnova.nova.bilibili.model.Up;
 import org.frostnova.nova.bilibili.service.BilibiliAccountService;
 import org.frostnova.nova.bilibili.util.BilibiliApiUtil;
-import org.frostnova.nova.core.account.AccountLoginProvider;
+import org.frostnova.nova.core.plugin.account.AccountLoginProvider;
 import org.frostnova.nova.core.plugin.NovaComponent;
 import org.frostnova.nova.core.lang.StringUtil;
 import org.springframework.beans.factory.annotation.Autowired;

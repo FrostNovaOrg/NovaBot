@@ -1,9 +1,10 @@
 package org.frostnova.nova.core.config.ui;
 
+import org.frostnova.nova.core.plugin.console.ConfigUiOperationProvider;
 import com.alibaba.fastjson2.JSONObject;
 import jakarta.servlet.*;
 import jakarta.servlet.http.*;
-import org.frostnova.nova.core.config.ui.auth.ConfigUiAccount;
+import org.frostnova.nova.core.plugin.console.ConfigUiAccount;
 import org.springframework.web.filter.OncePerRequestFilter;
 import java.io.IOException;
 import java.util.*;

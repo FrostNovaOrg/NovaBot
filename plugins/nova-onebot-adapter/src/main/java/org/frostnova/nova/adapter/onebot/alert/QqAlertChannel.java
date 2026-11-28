@@ -4,8 +4,8 @@ import org.frostnova.nova.core.model.MessagePlaceholders;
 import org.frostnova.nova.adapter.onebot.config.OneBotAdapterPluginProperties;
 import org.frostnova.nova.adapter.onebot.health.OneBotConnectionState;
 import org.frostnova.nova.core.alert.AlertBlockedException;
-import org.frostnova.nova.core.alert.AlertChannel;
-import org.frostnova.nova.core.alert.AlertRecipientField;
+import org.frostnova.nova.core.plugin.health.AlertChannel;
+import org.frostnova.nova.core.plugin.health.AlertRecipientField;
 import org.frostnova.nova.core.enums.PushTargetType;
 import org.frostnova.nova.core.properties.NovaBotPrefixes;
 import org.frostnova.nova.core.model.Message;
@@ -118,9 +118,9 @@ public class QqAlertChannel implements AlertChannel {
     public void send(String subject, String content) {
         if (disabled()) throw new AlertBlockedException(OneBotAdapterPluginProperties.NapCat.DISABLED_REASON);
         String platform = properties.getAlert().getPlatform();
-        String cannotSend = validateCanSend(platform);
+        SendResult cannotSend = validateCanSend(platform);
         if (cannotSend != null) {
-            throw new IllegalStateException(cannotSend);
+            throw new IllegalStateException(cannotSend.reason());
         }
 
         // 走队列而非同步发送：告警不应阻塞探测线程，也不该与正常推送抢占顺序。
@@ -153,9 +153,9 @@ public class QqAlertChannel implements AlertChannel {
             callback.accept(SendResult.blocked(OneBotAdapterPluginProperties.NapCat.DISABLED_REASON));
             return;
         }
-        String cannotSend = validateCanSend(platform);
+        SendResult cannotSend = validateCanSend(platform);
         if (cannotSend != null) {
-            callback.accept(SendResult.failed(cannotSend));
+            callback.accept(cannotSend);
             return;
         }
 
@@ -237,12 +237,24 @@ public class QqAlertChannel implements AlertChannel {
      * 先把原因说出来：否则「发一条测试」会说已经发出，日志页也会记成已报出。
      * @return 送不出去时给使用者看的原因；送得出去时为空
      */
-    private String validateCanSend(String platform) {
+    private SendResult validateCanSend(String platform) {
         if (senderService.getSender(platform).isEmpty()) {
-            return "没有找到推送平台「" + platform
-                    + "」。请先到「连接」页添加这个机器人，再到「设置 → 告警」里把「发给谁」重新选一次。";
+            String target = properties.ownsPlatform(platform) ? " " + robotLabel(platform) : "推送平台「" + platform + "」";
+            String advice = "。请先到「连接」页添加这个机器人，再到「设置 → 告警」里把「发给谁」重新选一次。";
+            return SendResult.failed("没有找到" + target + advice);
         }
         return whyThisRobotCannotSend(platform);
+    }
+
+    private String robotLabel(String platform) {
+        return OneBotAdapterPluginProperties.robotLabel(platform, properties.getSenders().size() > 1);
+    }
+
+    private SendResult robotFailure(String platform, String subject, String detail) {
+        if (properties.ownsPlatform(platform)) {
+            return SendResult.failed(robotLabel(platform) + subject + detail);
+        }
+        return SendResult.failed("推送平台「" + platform + "」" + (subject.isEmpty() ? "的机器人" : subject) + detail);
     }
 
     private List<Message> messagesOf(String platform, String subject, String content) {
@@ -262,16 +274,16 @@ public class QqAlertChannel implements AlertChannel {
      * @param platform 告警要发往的推送平台
      * @return 送不出去时给使用者看的原因；送得出去时为空
      */
-    private String whyThisRobotCannotSend(String platform) {
+    private SendResult whyThisRobotCannotSend(String platform) {
         OneBotConnectionState.Entry entry = connectionState.all().get(platform);
         if (entry == null) {
-            return "推送平台「" + platform + "」的机器人还没连上。请到「连接」页确认地址和端口，并确认机器人程序已启动、QQ 已登录。";
+            return robotFailure(platform, "", "还没连上。请到「连接」页确认地址和端口，并确认机器人程序已启动、QQ 已登录。");
         }
         if (entry.getHttp().kind() != OneBotConnectionState.Kind.OK) {
             return httpCannotSend(platform, entry.getHttp().kind());
         }
         if (entry.getAccount().kind() == OneBotConnectionState.Kind.SERVICE_ABNORMAL) {
-            return "推送平台「" + platform + "」的 QQ 已经掉线。请到机器人程序里重新扫码登录。";
+            return robotFailure(platform, "的 QQ", " 已经掉线。请到机器人程序里重新扫码登录。");
         }
         return null;
     }
@@ -279,14 +291,13 @@ public class QqAlertChannel implements AlertChannel {
     /**
      * 机器人程序这一侧连不上时，按具体原因告诉人下一步改哪里
      */
-    private static String httpCannotSend(String platform, OneBotConnectionState.Kind kind) {
-        String name = "推送平台「" + platform + "」";
+    private SendResult httpCannotSend(String platform, OneBotConnectionState.Kind kind) {
         return switch (kind) {
-            case TOKEN_INVALID -> name + "的 Token 不对。请把「连接」页的 Token 改成和机器人程序里一样。";
-            case UNREACHABLE -> name + "的机器人连不上。请确认机器人程序已启动，地址和端口与「连接」页一致；停在扫码页时端口是关的，要先登录。";
-            case SERVICE_ABNORMAL -> name + "的机器人状态不正常。请看机器人程序是否在运行。";
-            case UNKNOWN -> name + "的连接还没检查完。请稍等再试；若一直这样，到「连接」页看这一路是否填好。";
-            case DISABLED -> name + "的连接没有启用。请到「连接」页把它打开。";
+            case TOKEN_INVALID -> robotFailure(platform, "的 Token", " 不对。请把「连接」页的 Token 改成和机器人程序里一样。");
+            case UNREACHABLE -> robotFailure(platform, "", "连不上。请确认机器人程序已启动，地址和端口与「连接」页一致；停在扫码页时端口是关的，要先登录。");
+            case SERVICE_ABNORMAL -> robotFailure(platform, "", "状态不正常。请看机器人程序是否在运行。");
+            case UNKNOWN -> robotFailure(platform, "的连接", "还没检查完。请稍等再试；若一直这样，到「连接」页看这一路是否填好。");
+            case DISABLED -> robotFailure(platform, "的连接", "没有启用。请到「连接」页把它打开。");
             case OK -> null;
         };
     }

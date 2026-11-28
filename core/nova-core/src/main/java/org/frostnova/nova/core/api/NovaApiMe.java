@@ -1,5 +1,7 @@
 package org.frostnova.nova.core.api;
 
+import org.frostnova.nova.core.plugin.http.NovaApiCaller;
+import org.frostnova.nova.core.plugin.http.NovaApiRequest;
 import com.alibaba.fastjson2.JSONArray;
 import com.alibaba.fastjson2.JSONObject;
 import org.frostnova.nova.core.model.PushUser;

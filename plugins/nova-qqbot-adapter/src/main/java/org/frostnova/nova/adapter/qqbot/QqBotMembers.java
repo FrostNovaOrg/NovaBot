@@ -1,10 +1,10 @@
 package org.frostnova.nova.adapter.qqbot;
 
 import lombok.extern.slf4j.Slf4j;
-import org.frostnova.nova.core.command.SuperAdministratorResolver;
+import org.frostnova.nova.core.plugin.command.SuperAdministratorResolver;
 import org.frostnova.nova.core.enums.PushTargetType;
 import org.frostnova.nova.core.plugin.NovaComponent;
-import org.frostnova.nova.core.service.SessionMemberNames;
+import org.frostnova.nova.core.plugin.push.SessionMemberNames;
 import org.springframework.beans.factory.ObjectProvider;
 
 import java.io.IOException;

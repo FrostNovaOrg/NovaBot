@@ -1,5 +1,6 @@
 package org.frostnova.nova.core.config.ui;
 
+import org.frostnova.nova.core.plugin.console.ConsolePaths;
 import org.frostnova.nova.core.config.NovaCoreProperties;
 import org.frostnova.nova.core.config.ui.auth.ConfigUiAuthService;
 import org.frostnova.nova.core.config.ui.auth.ConfigUiSession;
@@ -69,7 +70,7 @@ class ConfigUiRejectPageTest {
         ConfigUiSecurityFilter filter = tokenFormFilter();
         MockHttpServletResponse response = new MockHttpServletResponse();
         MockFilterChain chain = new MockFilterChain();
-        filter.doFilter(request("GET", ConfigUiController.BASE_PATH + "/", "wrong-token"), response, chain);
+        filter.doFilter(request("GET", ConsolePaths.BASE_PATH + "/", "wrong-token"), response, chain);
 
         assertEquals(HttpStatus.UNAUTHORIZED.value(), response.getStatus(), "令牌不对应当是 401");
         String html = response.getContentAsString();
@@ -89,7 +90,7 @@ class ConfigUiRejectPageTest {
         ConfigUiSecurityFilter filter = tokenFormFilter();
         MockHttpServletResponse response = new MockHttpServletResponse();
         MockFilterChain chain = new MockFilterChain();
-        filter.doFilter(request("GET", ConfigUiController.BASE_PATH + "/api/timeline", "wrong-token"),
+        filter.doFilter(request("GET", ConsolePaths.BASE_PATH + "/api/timeline", "wrong-token"),
                 response, chain);
 
         assertEquals(HttpStatus.UNAUTHORIZED.value(), response.getStatus());
@@ -125,7 +126,7 @@ class ConfigUiRejectPageTest {
     @Test
     @DisplayName("拒绝页把消息嵌进 HTML 之前先转义")
     void escapesMessageBeforeWritingHtml() throws Exception {
-        String html = reject(ConfigUiController.BASE_PATH + "/", "有人把请求里的 <script>alert(1)</script> 传进来了");
+        String html = reject(ConsolePaths.BASE_PATH + "/", "有人把请求里的 <script>alert(1)</script> 传进来了");
 
         assertFalse(html.contains("<script>alert(1)</script>"),
                 "原样带出的话，这一段会在看的人浏览器里跑起来；得到：" + html);
@@ -135,7 +136,7 @@ class ConfigUiRejectPageTest {
     @Test
     @DisplayName("接口回的 JSON 里消息仍是原文")
     void jsonMessageStaysVerbatim() throws Exception {
-        String body = reject(ConfigUiController.BASE_PATH + "/api/timeline", "有人把 <script> 传进来了");
+        String body = reject(ConsolePaths.BASE_PATH + "/api/timeline", "有人把 <script> 传进来了");
 
         assertTrue(body.contains("<script>"), "JSON 交给前端自己处理，不该替它转义；得到：" + body);
     }

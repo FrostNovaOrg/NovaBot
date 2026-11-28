@@ -110,6 +110,11 @@
             <groupId>com.google.zxing</groupId>
             <artifactId>javase</artifactId>
         </dependency>
+        <dependency>
+            <groupId>org.ow2.asm</groupId>
+            <artifactId>asm-commons</artifactId>
+            <version>9.7</version>
+        </dependency>
 
         <!--
             只在判据里用：把 config-ui 下那段续登逻辑真的跑一遍。
@@ -123,6 +128,34 @@
             <scope>test</scope>
         </dependency>
     </dependencies>
+
+    <build>
+        <plugins>
+            <!-- 插件测试共用控制台搭建和回环端口探测夹具。只打包下面列出的类。 -->
+            <plugin>
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-jar-plugin</artifactId>
+                <executions>
+                    <execution>
+                        <id>test-fixtures</id>
+                        <phase>process-test-classes</phase>
+                        <goals>
+                            <goal>test-jar</goal>
+                        </goals>
+                        <configuration>
+                            <includes>
+                                <include>org/frostnova/nova/core/config/ui/ConfigUiControllerFixture.class</include>
+                                <include>org/frostnova/nova/core/config/ui/ConfigUiControllerFixture$*.class</include>
+                                <include>org/frostnova/nova/core/config/ui/ConfigurationFileServiceFixture.class</include>
+                                <include>org/frostnova/nova/core/alert/LoopbackPort.class</include>
+                                <include>org/frostnova/nova/core/alert/LoopbackPort$*.class</include>
+                            </includes>
+                        </configuration>
+                    </execution>
+                </executions>
+            </plugin>
+        </plugins>
+    </build>
 
     <profiles>
         <!-- package：构建可直接运行的发行产物，依赖输出至 target/lib -->
@@ -164,10 +197,6 @@
                                 </goals>
                             </execution>
                         </executions>
-                    </plugin>
-                    <plugin>
-                        <groupId>org.apache.maven.plugins</groupId>
-                        <artifactId>maven-jar-plugin</artifactId>
                     </plugin>
                     <plugin>
                         <groupId>org.apache.maven.plugins</groupId>

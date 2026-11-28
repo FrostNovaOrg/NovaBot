@@ -3,7 +3,7 @@ package org.frostnova.nova.console.controller;
 import com.alibaba.fastjson2.JSONObject;
 import org.frostnova.nova.core.config.NovaCoreProperties;
 import org.frostnova.nova.core.event.NovaExternalBaseEvent;
-import org.frostnova.nova.core.handler.NovaEventHandler;
+import org.frostnova.nova.core.plugin.push.NovaEventHandler;
 import org.frostnova.nova.core.model.HandlerOption;
 import org.frostnova.nova.core.model.PushMessage;
 import org.frostnova.nova.core.service.PushTemplateDefaults;

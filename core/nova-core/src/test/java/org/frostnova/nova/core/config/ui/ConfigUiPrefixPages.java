@@ -1,10 +1,8 @@
 package org.frostnova.nova.core.config.ui;
 
+import org.frostnova.nova.core.plugin.console.ConsolePaths;
 import org.frostnova.nova.core.config.NovaCoreProperties;
 import org.frostnova.nova.core.config.ui.auth.ConfigUiSession;
-import org.frostnova.nova.core.datasource.AbstractDataSource;
-import org.frostnova.nova.core.service.NovaSenderService;
-import org.frostnova.nova.core.service.PushTemplateDefaults;
 import org.frostnova.nova.core.util.IpMatcher;
 import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.boot.info.BuildProperties;
@@ -43,10 +41,10 @@ final class ConfigUiPrefixPages {
      */
     static String index(String configured, String onRequest) throws Exception {
         MockMvc mvc = MockMvcBuilders.standaloneSetup(controller()).build();
-        return mvc.perform(get(ConfigUiController.BASE_PATH).with(request -> {
+        return mvc.perform(get(ConsolePaths.BASE_PATH).with(request -> {
                     ((MockServletContext) request.getServletContext()).setContextPath(configured);
                     request.setContextPath(onRequest);
-                    request.setRequestURI(onRequest + ConfigUiController.BASE_PATH);
+                    request.setRequestURI(onRequest + ConsolePaths.BASE_PATH);
                     return request;
                 }))
                 .andReturn().getResponse().getContentAsString(StandardCharsets.UTF_8);
@@ -60,10 +58,10 @@ final class ConfigUiPrefixPages {
                 new NovaCoreProperties.ConfigUi.Auth(),
                 ConfigUiPrefixCookieTest.accepted(ConfigUiSession.Channel.PASSWORD));
         MockMvc mvc = MockMvcBuilders.standaloneSetup(controller()).addFilters(filter).build();
-        return mvc.perform(get(ConfigUiController.BASE_PATH + "/").with(request -> {
+        return mvc.perform(get(ConsolePaths.BASE_PATH + "/").with(request -> {
                     ((MockServletContext) request.getServletContext()).setContextPath(configured);
                     request.setContextPath(onRequest);
-                    request.setRequestURI(onRequest + ConfigUiController.BASE_PATH + "/");
+                    request.setRequestURI(onRequest + ConsolePaths.BASE_PATH + "/");
                     if (loggedIn) {
                         request.setCookies(new jakarta.servlet.http.Cookie(ConfigUiSecurityFilter.SESSION_COOKIE,
                                 authService.issueForPassword(request.getRemoteAddr()).getId()));
@@ -83,7 +81,7 @@ final class ConfigUiPrefixPages {
                 ConfigUiPrefixCookieTest.accepted(ConfigUiSession.Channel.PASSWORD));
 
         MockHttpServletRequest request = ConfigUiPrefixCookieTest.request("GET", configured, onRequest,
-                ConfigUiController.BASE_PATH);
+                ConsolePaths.BASE_PATH);
         MockHttpServletResponse response = new MockHttpServletResponse();
         MockFilterChain chain = new MockFilterChain();
         filter.doFilter(request, response, chain);
@@ -123,32 +121,8 @@ final class ConfigUiPrefixPages {
         build.setProperty("time", ASSET_VERSION);
         ObjectProvider<BuildProperties> builds = mock(ObjectProvider.class);
         when(builds.getIfAvailable()).thenReturn(new BuildProperties(build));
-        return new ConfigUiController(
-                mock(ConfigurationMetadataService.class),
-                mock(ConfigurationFileService.class),
-                properties,
-                mock(AbstractDataSource.class),
-                mock(ObjectProvider.class),
-                mock(ConfigurationValidator.class),
-                mock(NovaSenderService.class),
-                mock(org.frostnova.nova.core.sender.NovaMessageSender.class),
-                mock(ObjectProvider.class),
-                mock(org.frostnova.nova.core.health.PushActivityRecorder.class),
-                mock(org.frostnova.nova.core.service.NovaEventHandlerService.class),
-                mock(org.frostnova.nova.core.datasource.DataSourceServiceRegistry.class),
-                mock(ConfigurationLevelResolver.class),
-                new ConfigurationLabelResolver(mock(org.springframework.context.ApplicationContext.class)),
-                new ConfigurationEffectResolver(mock(org.springframework.context.ApplicationContext.class)),
-                new ConfigurationDangerResolver(mock(org.springframework.context.ApplicationContext.class)),
-                RuntimeConfigurationApplier.bench(properties).build(),
-                mock(ObjectProvider.class),
-                mock(ObjectProvider.class),
-                builds,
-                mock(org.frostnova.nova.core.sender.PushGate.class),
-                mock(org.frostnova.nova.core.service.LiveDataService.class),
-                mock(org.frostnova.nova.core.timeline.TimelineStore.class),
-                mock(org.frostnova.nova.core.config.ui.auth.ConfigUiAuthService.class),
-                new PushTemplateDefaults(new NovaCoreProperties()),
-                mock(UpdateCheckService.class));
+        return ConfigUiControllerFixture.builder(properties)
+                .buildProperties(builds)
+                .build();
     }
 }

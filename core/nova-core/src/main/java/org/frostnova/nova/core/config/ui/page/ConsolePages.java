@@ -1,5 +1,7 @@
 package org.frostnova.nova.core.config.ui.page;
 
+import org.frostnova.nova.core.plugin.console.ConsolePageProvider;
+import org.frostnova.nova.core.plugin.console.ConsolePageSlot;
 import lombok.extern.slf4j.Slf4j;
 
 import java.util.ArrayList;

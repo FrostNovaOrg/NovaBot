@@ -1,5 +1,12 @@
 package org.frostnova.nova.console.controller;
 
+import org.frostnova.nova.core.plugin.command.CommandContext;
+import org.frostnova.nova.core.plugin.command.CommandFollowUp;
+import org.frostnova.nova.core.plugin.command.CommandReply;
+import org.frostnova.nova.core.plugin.command.NovaCommand;
+import org.frostnova.nova.core.plugin.console.BotConnectionContributor;
+import org.frostnova.nova.core.plugin.data.LiveDataService;
+import org.frostnova.nova.core.plugin.push.SessionMemberNames;
 import com.alibaba.fastjson2.*;
 import org.frostnova.nova.bilibili.command.BilibiliStreamerChoice;
 import org.frostnova.nova.bilibili.event.live.BilibiliLiveOffEvent;
@@ -15,7 +22,7 @@ import org.frostnova.nova.core.event.remote.NovaRemoteMessageEvent;
 import org.frostnova.nova.core.model.*;
 import org.frostnova.nova.core.sender.*;
 import org.frostnova.nova.core.service.*;
-import org.frostnova.nova.core.timeline.TimelineWriter;
+import org.frostnova.nova.core.plugin.data.TimelineWriter;
 import org.frostnova.nova.report.command.*;
 import org.frostnova.nova.report.handler.BilibiliLiveReportPushHandler;
 import org.frostnova.nova.report.painter.*;
@@ -111,14 +118,10 @@ class ChannelSettingsIntegrationTest {
                     public Instant instant() { time = time.plusSeconds(5); return time; }
                 });
         when(provider.getIfAvailable()).thenReturn(dispatcher);
-        var constructor = Arrays.stream(ConfigUiController.class.getConstructors()).min(Comparator.comparingInt(java.lang.reflect.Constructor::getParameterCount)).orElseThrow();
-        Object[] args = Arrays.stream(constructor.getParameterTypes()).map(type -> {
-            if (type == NovaCoreProperties.class) return props;
-            if (type == AbstractDataSource.class) return source;
-            if (type == ConfigurationValidator.class) return validator;
-            return mock(type);
-        }).toArray();
-        config = (ConfigUiController) constructor.newInstance(args);
+        config = ConfigUiControllerFixture.builder(props)
+                .dataSource(source)
+                .validator(validator)
+                .build();
     }
 
     // 多人管理时，每次保存、删除、静音、删订阅和签发口令都要查得到操作者，且不能泄露凭据。
@@ -129,9 +132,9 @@ class ChannelSettingsIntegrationTest {
         request.addHeader("Authorization", "Bearer console-token-secret");
         String actor = "本地管理员";
         if (oidc) {
-            var account = new org.frostnova.nova.core.config.ui.auth.ConfigUiAccount("admin-42",
-                    org.frostnova.nova.core.config.ui.auth.ConfigUiAccount.Role.ADMIN,
-                    org.frostnova.nova.core.config.ui.auth.ConfigUiAccount.Status.ENABLED,
+            var account = new org.frostnova.nova.core.plugin.console.ConfigUiAccount("admin-42",
+                    org.frostnova.nova.core.plugin.console.ConfigUiAccount.Role.ADMIN,
+                    org.frostnova.nova.core.plugin.console.ConfigUiAccount.Status.ENABLED,
                     "管理员甲", null, "https://id.example", "subject", List.of(), Instant.now(), null, true);
             request.setAttribute(ConfigUiAccess.ACCOUNT, account);
             actor = account.actor();
@@ -259,10 +262,10 @@ class ChannelSettingsIntegrationTest {
             assertTrue(config.save(Map.of(key, "true")).getBody().getBooleanValue("success"));
             assertAudit(logs, "本地管理员", key, "设置");
 
-            var tester = mock(org.frostnova.nova.core.account.BotConnectionTester.class);
+            var tester = mock(org.frostnova.nova.core.plugin.account.BotConnectionTester.class);
             when(tester.apply(anyString(), anyInt(), anyInt(), anyString(), anyString())).thenReturn(
-                    new org.frostnova.nova.core.account.BotConnectionTester.Applied(true, "已连接", Map.of("name", "qq")));
-            ObjectProvider<org.frostnova.nova.core.account.BotConnectionTester> testers = mock(ObjectProvider.class);
+                    new org.frostnova.nova.core.plugin.account.BotConnectionTester.Applied(true, "已连接", Map.of("name", "qq")));
+            ObjectProvider<org.frostnova.nova.core.plugin.account.BotConnectionTester> testers = mock(ObjectProvider.class);
             when(testers.orderedStream()).thenAnswer(call -> java.util.stream.Stream.of(tester));
             ReflectionTestUtils.setField(config, "connectionTesters", testers);
             ObjectProvider<BotConnectionContributor> connections = mock(ObjectProvider.class);
@@ -272,9 +275,9 @@ class ChannelSettingsIntegrationTest {
                     .getBooleanValue("success"));
             assertAudit(logs, "本地管理员", "机器人连接", "存了");
 
-            var login = mock(org.frostnova.nova.core.account.AccountLoginProvider.class);
+            var login = mock(org.frostnova.nova.core.plugin.account.AccountLoginProvider.class);
             when(login.platform()).thenReturn("bilibili");
-            ObjectProvider<org.frostnova.nova.core.account.AccountLoginProvider> providers = mock(ObjectProvider.class);
+            ObjectProvider<org.frostnova.nova.core.plugin.account.AccountLoginProvider> providers = mock(ObjectProvider.class);
             when(providers.orderedStream()).thenAnswer(call -> java.util.stream.Stream.of(login));
             ReflectionTestUtils.setField(config, "loginProviders", providers);
             assertTrue(config.logout(JSONObject.of("platform", "bilibili")).getBooleanValue("success"));
@@ -291,7 +294,7 @@ class ChannelSettingsIntegrationTest {
             assertAudit(logs, "本地管理员", "全局推送", "暂停");
             assertAudit(logs, "本地管理员", "全局推送", "恢复");
             var handlers = (NovaEventHandlerService) ReflectionTestUtils.getField(push, "handlerService");
-            when(handlers.getHandler("example.Handler")).thenReturn(Optional.of(mock(org.frostnova.nova.core.handler.NovaEventHandler.class)));
+            when(handlers.getHandler("example.Handler")).thenReturn(Optional.of(mock(org.frostnova.nova.core.plugin.push.NovaEventHandler.class)));
             assertTrue(push.saveTemplate(JSONObject.of("className", "example.Handler", "params", JSONObject.of("message", "message-secret")))
                     .getBody().getBooleanValue("success"));
             assertAudit(logs, "本地管理员", "example.Handler", "默认模板");
@@ -306,12 +309,12 @@ class ChannelSettingsIntegrationTest {
             new org.frostnova.nova.adapter.onebot.napcat.NapCatBootstrapController(credentials).credential(true);
             assertAudit(logs, "本地管理员", "NapCat", "凭据");
 
-            var alert = mock(org.frostnova.nova.core.alert.AlertChannel.class);
+            var alert = mock(org.frostnova.nova.core.plugin.health.AlertChannel.class);
             when(alert.id()).thenReturn("qq"); when(alert.isAvailable()).thenReturn(true);
             when(alert.auditDestination()).thenReturn("会话 qq:1:100");
-            doAnswer(call -> { ((java.util.function.Consumer<org.frostnova.nova.core.alert.AlertChannel.SendResult>) call.getArgument(2))
-                    .accept(org.frostnova.nova.core.alert.AlertChannel.SendResult.sent()); return null; }).when(alert).sendReporting(anyString(), anyString(), any());
-            ObjectProvider<org.frostnova.nova.core.alert.AlertChannel> alerts = mock(ObjectProvider.class);
+            doAnswer(call -> { ((java.util.function.Consumer<org.frostnova.nova.core.plugin.health.AlertChannel.SendResult>) call.getArgument(2))
+                    .accept(org.frostnova.nova.core.plugin.health.AlertChannel.SendResult.sent()); return null; }).when(alert).sendReporting(anyString(), anyString(), any());
+            ObjectProvider<org.frostnova.nova.core.plugin.health.AlertChannel> alerts = mock(ObjectProvider.class);
             when(alerts.orderedStream()).thenAnswer(call -> java.util.stream.Stream.of(alert));
             new AlertTestController(new org.frostnova.nova.core.alert.AlertService(props, alerts, TimelineWriter.NONE)).test("qq");
             assertAudit(logs, "本地管理员", "qq:1:100", "告警");

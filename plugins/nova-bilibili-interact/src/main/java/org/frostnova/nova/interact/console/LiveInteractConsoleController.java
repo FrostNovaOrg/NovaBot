@@ -1,8 +1,8 @@
 package org.frostnova.nova.interact.console;
 
+import org.frostnova.nova.core.plugin.console.ConsolePaths;
 import com.alibaba.fastjson2.JSONArray;
 import com.alibaba.fastjson2.JSONObject;
-import org.frostnova.nova.core.config.ui.ConfigUiController;
 import org.frostnova.nova.core.config.ui.auth.ConfigUiStreamerId;
 import org.frostnova.nova.core.plugin.NovaComponent;
 import org.frostnova.nova.interact.auto.AutoDanmakuQueue;
@@ -41,7 +41,7 @@ import java.util.Optional;
 @RestController
 @NovaComponent
 @ConditionalOnProperty(name = "novabot.core.config-ui.enabled", havingValue = "true", matchIfMissing = true)
-@RequestMapping(value = ConfigUiController.BASE_PATH + "/api/interact/danmaku", produces = MediaType.APPLICATION_JSON_VALUE)
+@RequestMapping(value = ConsolePaths.BASE_PATH + "/api/interact/danmaku", produces = MediaType.APPLICATION_JSON_VALUE)
 public class LiveInteractConsoleController {
     private final LiveDanmakuService danmaku;
 

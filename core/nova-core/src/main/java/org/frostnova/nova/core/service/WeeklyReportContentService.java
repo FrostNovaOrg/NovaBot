@@ -1,8 +1,11 @@
 package org.frostnova.nova.core.service;
 
-import org.frostnova.nova.core.analytics.LiveMetricCatalog;
+import org.frostnova.nova.core.plugin.data.LiveDataService;
+import org.frostnova.nova.core.plugin.report.WeeklyReportLayout;
+import org.frostnova.nova.core.plugin.report.WeeklyReportRenderer;
+import org.frostnova.nova.core.plugin.report.LiveMetricCatalog;
 import org.frostnova.nova.core.analytics.StatisticsDay;
-import org.frostnova.nova.core.analytics.WeeklyReport;
+import org.frostnova.nova.core.plugin.report.WeeklyReport;
 import org.frostnova.nova.core.datasource.AbstractDataSource;
 import org.frostnova.nova.core.model.LiveStreamerInfo;
 import org.springframework.beans.factory.ObjectProvider;

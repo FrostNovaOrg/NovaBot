@@ -342,7 +342,7 @@ public class ConsoleDemoRecorderTest {
 
         Clock clock = recordingClock();
         Instant instant = clock.instant();
-        new ByteBuddy().redefine(org.frostnova.nova.core.timeline.TimelineEvent.Builder.class)
+        new ByteBuddy().redefine(org.frostnova.nova.core.plugin.data.TimelineEvent.Builder.class)
                 .visit(MemberSubstitution.relaxed()
                         .method(isDeclaredBy(System.class).and(named("currentTimeMillis")))
                         .replaceWith(ConsoleDemoRecorderTest.class.getMethod("recordingMillis"))
@@ -507,7 +507,7 @@ public class ConsoleDemoRecorderTest {
                 if (user.getBooleanValue("enabled")) for (boolean visible : new boolean[]{false, true}) {
                     var body = JSONObject.of("platform", target.get("platform"), "type", target.get("type"),
                             "num", target.get("num"), "revenueVisible", visible);
-                    var draft = org.frostnova.nova.core.service.WeeklyReportLayout.defaults();
+                    var draft = org.frostnova.nova.core.plugin.report.WeeklyReportLayout.defaults();
                     draft.putAll(body);
                     draft.put("streamerPlatform", platform); draft.put("streamerUid", user.get("uid"));
                     draft.put("reportPalette", target.get("reportPalette"));

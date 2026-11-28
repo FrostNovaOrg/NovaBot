@@ -2,7 +2,7 @@ package org.frostnova.nova.report.analytics;
 
 import org.frostnova.nova.bilibili.model.BilibiliLiveMetric;
 import org.frostnova.nova.bilibili.model.BilibiliStreamerMetric;
-import org.frostnova.nova.core.analytics.LiveMetricCatalog;
+import org.frostnova.nova.core.plugin.report.LiveMetricCatalog;
 import org.frostnova.nova.core.plugin.NovaComponent;
 
 import java.util.List;

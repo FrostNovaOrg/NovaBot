@@ -1,9 +1,10 @@
 package org.frostnova.nova.adapter.outbox;
 
+import org.frostnova.nova.core.plugin.console.ConfigurationGroup;
 import org.frostnova.nova.core.config.NovaCoreProperties;
-import org.frostnova.nova.core.config.ui.ConfigurationGroupContributor;
+import org.frostnova.nova.core.plugin.console.ConfigurationGroupContributor;
 import org.frostnova.nova.core.config.ui.ConfigurationGroups;
-import org.frostnova.nova.core.timeline.TimelineWriter;
+import org.frostnova.nova.core.plugin.data.TimelineWriter;
 import org.frostnova.nova.core.util.MessageImageAddressPolicy;
 import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.boot.autoconfigure.AutoConfiguration;
@@ -27,7 +28,7 @@ public class OutboxPluginAutoConfiguration implements ConfigurationGroupContribu
     public static final String PLATFORM = "outbox";
 
     @Override
-    public Map<String, ConfigurationGroups.Group> prefixes() {
+    public Map<String, ConfigurationGroup> prefixes() {
         return Map.of(OutboxSettings.PREFIX, ConfigurationGroups.PUSH);
     }
 

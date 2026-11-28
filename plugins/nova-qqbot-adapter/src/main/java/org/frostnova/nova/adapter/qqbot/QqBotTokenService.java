@@ -1,7 +1,7 @@
 package org.frostnova.nova.adapter.qqbot;
 
 import com.alibaba.fastjson2.JSONObject;
-import org.frostnova.nova.core.health.HealthStatus;
+import org.frostnova.nova.core.plugin.health.HealthStatus;
 import org.frostnova.nova.core.plugin.NovaComponent;
 import org.frostnova.nova.core.secret.SecretLogMask;
 import org.springframework.beans.factory.annotation.Autowired;

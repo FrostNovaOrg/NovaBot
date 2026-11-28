@@ -4,12 +4,10 @@ import com.alibaba.fastjson2.JSONObject;
 import org.frostnova.nova.core.config.NovaCoreProperties;
 import org.frostnova.nova.core.config.ui.auth.ConfigUiAuthService;
 import org.frostnova.nova.core.datasource.AbstractDataSource;
-import org.frostnova.nova.core.health.HealthProbe;
+import org.frostnova.nova.core.plugin.health.HealthProbe;
 import org.frostnova.nova.core.sender.PushGate;
-import org.frostnova.nova.core.sender.NovaMessageSender;
-import org.frostnova.nova.core.service.LiveDataService;
+import org.frostnova.nova.core.plugin.data.LiveDataService;
 import org.frostnova.nova.core.service.NovaSenderService;
-import org.frostnova.nova.core.service.PushTemplateDefaults;
 import org.frostnova.nova.core.timeline.TimelineStore;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
@@ -26,7 +24,9 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.doReturn;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.spy;
 import static org.mockito.Mockito.when;
 
 /**
@@ -80,8 +80,6 @@ class RuntimeDiskSpaceTest {
      * 量真盘的那一位与读数用捏造值的那一位
      * <p>
      * 真盘还剩多少不归测试管，两档阈值要喂捏造的读数才量得全。
-     * 子类里那个方法<b>不写 {@code @Override}</b>：这一组用例要在还没有它的旧代码上
-     * 先跑红——加了注解，红的就是「缺符号」的编译错，而不是「回包里缺字段」。
      * @param usableBytes 捏造的磁盘可用字节数；null 表示量真盘，负数表示量不到
      */
     @SuppressWarnings("unchecked")
@@ -92,69 +90,23 @@ class RuntimeDiskSpaceTest {
         NovaSenderService senders = mock(NovaSenderService.class);
         when(senders.getSenderNames()).thenReturn(Set.of("默认"));
 
+        ConfigUiController controller = ConfigUiControllerFixture.builder(properties)
+                .fileService(fileService)
+                .dataSource(dataSource)
+                .healthProbes(healthProbes)
+                .senderService(senders)
+                .runtimeApplier(mock(RuntimeConfigurationApplier.class))
+                .pushGate(new PushGate(properties))
+                .liveDataService(liveDataService)
+                .timeline(timeline)
+                .authService(authService)
+                .build();
         if (usableBytes == null) {
-            return new ConfigUiController(
-                    mock(ConfigurationMetadataService.class),
-                    fileService,
-                    properties,
-                    dataSource,
-                    healthProbes,
-                    mock(ConfigurationValidator.class),
-                    senders,
-                    mock(NovaMessageSender.class),
-                    mock(ObjectProvider.class),
-                    mock(org.frostnova.nova.core.health.PushActivityRecorder.class),
-                    mock(org.frostnova.nova.core.service.NovaEventHandlerService.class),
-                    mock(org.frostnova.nova.core.datasource.DataSourceServiceRegistry.class),
-                    mock(ConfigurationLevelResolver.class),
-                    new ConfigurationLabelResolver(mock(org.springframework.context.ApplicationContext.class)),
-                    // 不 mock 这个具体类：内联 mock 要改写它的字节码，clean 构建下实测会抛「could not instrument」
-                    new ConfigurationEffectResolver(mock(org.springframework.context.ApplicationContext.class)),
-                    new ConfigurationDangerResolver(mock(org.springframework.context.ApplicationContext.class)),
-                    mock(RuntimeConfigurationApplier.class),
-                    mock(ObjectProvider.class),
-                    mock(ObjectProvider.class),
-                    mock(ObjectProvider.class),
-                    new PushGate(properties),
-                    liveDataService,
-                    timeline,
-                    authService,
-                    new PushTemplateDefaults(new NovaCoreProperties()),
-                    mock(UpdateCheckService.class));
+            return controller;
         }
-
-        long bytes = usableBytes;
-        return new ConfigUiController(
-                mock(ConfigurationMetadataService.class),
-                fileService,
-                properties,
-                dataSource,
-                healthProbes,
-                mock(ConfigurationValidator.class),
-                senders,
-                mock(NovaMessageSender.class),
-                mock(ObjectProvider.class),
-                mock(org.frostnova.nova.core.health.PushActivityRecorder.class),
-                mock(org.frostnova.nova.core.service.NovaEventHandlerService.class),
-                mock(org.frostnova.nova.core.datasource.DataSourceServiceRegistry.class),
-                mock(ConfigurationLevelResolver.class),
-                new ConfigurationLabelResolver(mock(org.springframework.context.ApplicationContext.class)),
-                new ConfigurationEffectResolver(mock(org.springframework.context.ApplicationContext.class)),
-                new ConfigurationDangerResolver(mock(org.springframework.context.ApplicationContext.class)),
-                mock(RuntimeConfigurationApplier.class),
-                mock(ObjectProvider.class),
-                mock(ObjectProvider.class),
-                mock(ObjectProvider.class),
-                new PushGate(properties),
-                liveDataService,
-                timeline,
-                authService,
-                new PushTemplateDefaults(new NovaCoreProperties()),
-                mock(UpdateCheckService.class)) {
-            long usableSpaceBytes() {
-                return bytes;
-            }
-        };
+        ConfigUiController stubbed = spy(controller);
+        doReturn(usableBytes.longValue()).when(stubbed).usableSpaceBytes();
+        return stubbed;
     }
 
     /**

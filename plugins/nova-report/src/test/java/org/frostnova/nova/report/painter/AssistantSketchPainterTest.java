@@ -1,7 +1,7 @@
 package org.frostnova.nova.report.painter;
 
-import org.frostnova.nova.core.assistant.AssistantChartRenderer.Sketch;
-import org.frostnova.nova.core.assistant.AssistantChartRenderer.SketchRejected;
+import org.frostnova.nova.core.plugin.report.AssistantChartRenderer.Sketch;
+import org.frostnova.nova.core.plugin.report.AssistantChartRenderer.SketchRejected;
 import org.frostnova.nova.core.config.NovaCoreProperties;
 import org.frostnova.nova.report.util.FontUtil;
 import org.junit.jupiter.api.DisplayName;
