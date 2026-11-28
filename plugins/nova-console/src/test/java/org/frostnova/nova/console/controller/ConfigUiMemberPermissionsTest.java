@@ -264,9 +264,10 @@ class ConfigUiMemberPermissionsTest {
     }
 
     // 成员能到达自己的主播各口，别人的主播和不存在的主播回相同的内容。
+    // 发往通道、清理订阅名单还要求通道是这位主播配着的，这里没有推送配置，另见各自的测试。
     @Test void everyScopedHandlerAllowsOwnerAndConcealsOtherStreamers() throws Exception {
         for (String route : SCOPED) {
-            if (route.endsWith("/trial") || route.endsWith("/send-latest")) continue;
+            if (route.endsWith("/trial") || route.endsWith("/send-latest") || route.endsWith("state/subscription")) continue;
             mvc.perform(request(route, "1", MEMBER)).andExpect(status().isOk());
             var b = mvc.perform(request(route, "2", MEMBER)).andExpect(status().isNotFound()).andReturn();
             var c = mvc.perform(request(route, "3", MEMBER)).andExpect(status().isNotFound()).andReturn();

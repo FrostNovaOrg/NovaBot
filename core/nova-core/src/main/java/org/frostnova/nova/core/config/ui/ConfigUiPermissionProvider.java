@@ -37,7 +37,8 @@ import java.util.Set;
  *   <li>{@link Subject#QUERY QUERY}：查询参数 {@code platform} 与 {@code uid}。</li>
  *   <li>{@link Subject#LOOKUP LOOKUP}、{@link Subject#SUBSCRIPTION SUBSCRIPTION}、{@link Subject#PREVIEW PREVIEW}：
  *       主播在请求体里（依次读 {@code platform}+{@code uid}、{@code streamerUid}、{@code streamerPlatform}+{@code streamerUid}；
- *       PREVIEW 两项都不带时视为不针对任何主播，放行）。请求体由 {@link ConfigUiMemberBodyAdvice} 核，
+ *       PREVIEW 两项都不带时视为不针对任何主播，放行；SUBSCRIPTION 还要 {@code platform}+{@code num}
+ *       是这位主播现在配着的群，不是的与主播不是本人的一样回 404）。请求体由 {@link ConfigUiMemberBodyAdvice} 核，
  *       它只认类型恰为 {@code JSONObject} 的 {@code @RequestBody} 参数，LOOKUP 与 SUBSCRIPTION 还要求这个参数必填。
  *       接口的请求体不是这样时启动失败——不许有「登记了按主播限制、实际没人核」的接口。</li>
  * </ul>

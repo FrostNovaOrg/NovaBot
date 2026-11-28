@@ -870,12 +870,18 @@ public class RuntimeStateController {
 
     /**
      * 订阅名单，附上主播昵称
+     * <p>
+     * 成员只看自己主播现在配着的群里的那几份，与会话行同一口径：通道移除后名单还留着，
+     * 那个群却已不是这位主播的通道了。
      */
     private JSONArray subscriptionList() {
         JSONArray items = new JSONArray();
 
+        Set<String> channels = ConfigUiAccess.memberAccount() == null ? null : memberChannels();
         for (AtSubscriptionService.Subscription item : subscriptions.all()) {
             if (!ConfigUiAccess.visible("bilibili", item.streamerUid())) continue;
+            if (channels != null && !channels.contains(channelKey("bilibili", item.streamerUid(),
+                    item.platform(), PushTargetType.GROUP, item.num()))) continue;
             JSONObject json = new JSONObject();
             json.put("platform", item.platform());
             json.put("num", item.num());
@@ -888,6 +894,30 @@ public class RuntimeStateController {
         }
 
         return items;
+    }
+
+    /**
+     * 成员名下主播现在配着的通道
+     * <p>
+     * 取法与会话行相同：推送配置里的主播（含停用的主播与通道），只算这位成员看得到的。
+     * @return 各通道的 {@link #channelKey}
+     */
+    private Set<String> memberChannels() {
+        Set<String> channels = new LinkedHashSet<>();
+        for (PushUser user : configuredUsers()) {
+            if (!ConfigUiAccess.visible(user.getPlatform(), user.getUid())) continue;
+            for (PushTarget target : user.getTargets()) {
+                channels.add(channelKey(user.getPlatform(), user.getUid(), target.getPlatform(), target.getType(), target.getNum()));
+            }
+        }
+        return channels;
+    }
+
+    /**
+     * 「哪位主播的哪个通道」的键：「主播平台:uid|推送平台:类型码:号」
+     */
+    private static String channelKey(String streamerPlatform, Long streamerUid, String platform, PushTargetType type, Long num) {
+        return streamerPlatform + ":" + streamerUid + "|" + rowKey(platform, type, num);
     }
 
     /**

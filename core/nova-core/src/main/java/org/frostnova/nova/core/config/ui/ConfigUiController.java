@@ -1677,7 +1677,11 @@ public class ConfigUiController {
         if (changed == null && requested != null) {
             changed = ConfigurationValidator.changedUsers(previous, requested);
         }
-        List<String> issues = validator.validateDatasource(content, senderService.getSenderNames(), changed);
+        // 成员只管自己的主播：别人的条目在第几位、uid 是多少，整台机器启用了几位，都不在他的报错里
+        boolean member = ConfigUiAccess.memberAccount() != null;
+        List<String> issues = member
+                ? validator.validateMemberDatasource(content, senderService.getSenderNames(), changed)
+                : validator.validateDatasource(content, senderService.getSenderNames(), changed);
         if (issues.isEmpty() && requested != null) {
             issues = ConfigurationValidator.validateAssistantRevenue(requested, submitted);
         }
@@ -1693,7 +1697,9 @@ public class ConfigUiController {
         int enabledStreamers = countEnabledStreamers(content);
         if (enabledStreamers > MonitorLimit.MAX_STREAMERS) {
             result.put("success", false);
-            result.put("message", "最多同时监控 " + MonitorLimit.MAX_STREAMERS + " 位主播（本次提交 " + enabledStreamers + " 位）");
+            result.put("message", member
+                    ? "最多同时监控 " + MonitorLimit.MAX_STREAMERS + " 位主播，保存后会超出上限，请联系管理员"
+                    : "最多同时监控 " + MonitorLimit.MAX_STREAMERS + " 位主播（本次提交 " + enabledStreamers + " 位）");
             return ResponseEntity.badRequest().body(result);
         }
 

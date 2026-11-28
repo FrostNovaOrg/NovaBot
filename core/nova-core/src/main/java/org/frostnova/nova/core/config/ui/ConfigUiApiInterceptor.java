@@ -137,23 +137,10 @@ public class ConfigUiApiInterceptor implements HandlerInterceptor, WebMvcConfigu
                 Long num = mvcParameter(request, "num", Long.class);
                 Integer code = mvcParameter(request, "type", Integer.class);
                 PushTargetType type = code == null ? null : PushTargetType.fromCode(code);
-                if (pushPlatform == null || num == null || type == null || users == null) return false;
-                for (Object entry : users) {
-                    var user = (JSONObject) entry;
-                    if (!Objects.equals(platform, user.getString("platform")) || !Objects.equals(uid, user.getLong("uid"))) continue;
-                    JSONArray targets = user.getJSONArray("targets");
-                    if (targets == null) continue;
-                    for (Object value : targets) {
-                        var target = (JSONObject) value;
-                        if (Objects.equals(pushPlatform, target.getString("platform"))
-                                && Objects.equals(type.getCode(), target.getInteger("type"))
-                                && Objects.equals(num, target.getLong("num"))) return true;
-                    }
-                }
+                return ConfigUiConfiguredUsers.hasTarget(users, platform, uid, pushPlatform, type, num);
             } catch (java.io.IOException | RuntimeException malformed) {
                 return false;
             }
-            return false;
         }
     }
 
