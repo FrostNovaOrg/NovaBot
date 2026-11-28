@@ -1,5 +1,6 @@
 package org.frostnova.nova.core.config.ui;
 
+import org.frostnova.nova.core.plugin.console.ConfigUiOperationProvider;
 import jakarta.servlet.http.HttpServletRequest;
 import java.util.*;
 import java.util.regex.Pattern;

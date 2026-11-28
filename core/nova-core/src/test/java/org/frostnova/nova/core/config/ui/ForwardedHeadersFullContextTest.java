@@ -3,7 +3,7 @@ package org.frostnova.nova.core.config.ui;
 import com.alibaba.fastjson2.JSONObject;
 import org.frostnova.nova.core.NovaCoreApplication;
 import org.frostnova.nova.core.api.NovaApiTokenStore;
-import org.frostnova.nova.core.config.ui.auth.ConfigUiAccount;
+import org.frostnova.nova.core.plugin.console.ConfigUiAccount;
 import org.frostnova.nova.core.web.TrustedProxyForwardedHeaderFilter;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;

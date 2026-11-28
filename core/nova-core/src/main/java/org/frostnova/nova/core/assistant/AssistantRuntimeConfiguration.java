@@ -1,6 +1,6 @@
 package org.frostnova.nova.core.assistant;
 
-import org.frostnova.nova.core.config.ui.RuntimeConfigurationApplierContributor;
+import org.frostnova.nova.core.plugin.console.RuntimeConfigurationApplierContributor;
 
 import java.math.BigDecimal;
 import java.util.ArrayList;

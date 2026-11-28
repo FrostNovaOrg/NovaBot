@@ -1,5 +1,7 @@
 package org.frostnova.nova.core.timeline;
 
+import org.frostnova.nova.core.plugin.data.TimelineCategory;
+import org.frostnova.nova.core.plugin.data.TimelineEventType;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 

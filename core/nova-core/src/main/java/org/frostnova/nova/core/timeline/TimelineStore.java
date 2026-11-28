@@ -1,5 +1,9 @@
 package org.frostnova.nova.core.timeline;
 
+import org.frostnova.nova.core.plugin.data.TimelineCategory;
+import org.frostnova.nova.core.plugin.data.TimelineEvent;
+import org.frostnova.nova.core.plugin.data.TimelineEventType;
+import org.frostnova.nova.core.plugin.data.TimelineWriter;
 import com.alibaba.fastjson2.JSON;
 import com.alibaba.fastjson2.JSONObject;
 import org.frostnova.nova.core.protocol.StandbyPhases;

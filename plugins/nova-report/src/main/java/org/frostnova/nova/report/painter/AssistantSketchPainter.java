@@ -1,8 +1,8 @@
 package org.frostnova.nova.report.painter;
 
 import com.github.weisj.jsvg.parser.SVGLoader;
-import org.frostnova.nova.core.assistant.AssistantChartRenderer.Sketch;
-import org.frostnova.nova.core.assistant.AssistantChartRenderer.SketchRejected;
+import org.frostnova.nova.core.plugin.report.AssistantChartRenderer.Sketch;
+import org.frostnova.nova.core.plugin.report.AssistantChartRenderer.SketchRejected;
 import org.frostnova.nova.report.util.FontUtil;
 
 import java.io.DataOutputStream;

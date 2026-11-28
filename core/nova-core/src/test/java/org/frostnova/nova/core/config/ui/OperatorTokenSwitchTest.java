@@ -1,5 +1,6 @@
 package org.frostnova.nova.core.config.ui;
 
+import org.frostnova.nova.core.plugin.console.ConsolePaths;
 import org.frostnova.nova.core.config.NovaCoreProperties;
 import org.frostnova.nova.core.config.ui.auth.ConfigUiAuthService;
 import org.frostnova.nova.core.config.ui.auth.ConfigUiSession;
@@ -71,7 +72,7 @@ class OperatorTokenSwitchTest {
      */
     private MockHttpServletResponse visitWithToken(boolean operatorToken) throws Exception {
         ConfigUiAuthService auth = authService();
-        MockHttpServletRequest request = new MockHttpServletRequest("GET", ConfigUiController.BASE_PATH + "/api/session-check");
+        MockHttpServletRequest request = new MockHttpServletRequest("GET", ConsolePaths.BASE_PATH + "/api/session-check");
         request.setParameter("token", TOKEN);
         request.setRemoteAddr("127.0.0.1");
 
@@ -107,7 +108,7 @@ class OperatorTokenSwitchTest {
         // 直接签一个会话，模拟已经用口令登录过的浏览器
         ConfigUiSession session = auth.issueForOperator("127.0.0.1");
 
-        MockHttpServletRequest request = new MockHttpServletRequest("GET", ConfigUiController.BASE_PATH + "/api/session-check");
+        MockHttpServletRequest request = new MockHttpServletRequest("GET", ConsolePaths.BASE_PATH + "/api/session-check");
         request.setCookies(new jakarta.servlet.http.Cookie(ConfigUiSecurityFilter.SESSION_COOKIE, session.getId()));
         request.setRemoteAddr("127.0.0.1");
 

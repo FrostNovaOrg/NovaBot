@@ -1,5 +1,6 @@
 package org.frostnova.nova.core.config.ui;
 
+import org.frostnova.nova.core.plugin.console.ConsolePaths;
 import org.frostnova.nova.core.config.NovaCoreProperties;
 import org.frostnova.nova.core.config.ui.auth.ConfigUiAuthService;
 import org.frostnova.nova.core.config.ui.auth.ConfigUiSession;
@@ -47,10 +48,10 @@ class ConfigUiPublicApiTest {
      * 多一条或少一条，功能上常常看不出来。
      */
     private static final List<String> PUBLIC_PATHS = List.of(
-            ConfigUiController.BASE_PATH + "/api/auth/state",
-            ConfigUiController.BASE_PATH + "/api/auth/login",
-            ConfigUiController.BASE_PATH + "/api/auth/passkey/login/options",
-            ConfigUiController.BASE_PATH + "/api/auth/passkey/login/verify");
+            ConsolePaths.BASE_PATH + "/api/auth/state",
+            ConsolePaths.BASE_PATH + "/api/auth/login",
+            ConsolePaths.BASE_PATH + "/api/auth/passkey/login/options",
+            ConsolePaths.BASE_PATH + "/api/auth/passkey/login/verify");
 
     private ConfigUiSecurityFilter passwordFormFilter() {
         NovaCoreProperties.ConfigUi.Auth auth = new NovaCoreProperties.ConfigUi.Auth();

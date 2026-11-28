@@ -1,5 +1,7 @@
 package org.frostnova.nova.core.sender;
 
+import org.frostnova.nova.core.plugin.push.AtAllPermissionResolver;
+import org.frostnova.nova.core.plugin.push.PlatformDeliveryGate;
 import com.alibaba.fastjson2.JSON;
 import com.alibaba.fastjson2.JSONObject;
 import org.frostnova.nova.core.alert.AlertBlockedException;
@@ -10,9 +12,9 @@ import org.frostnova.nova.core.model.MessagePlaceholders;
 import org.frostnova.nova.core.model.Sender;
 import org.frostnova.nova.core.service.AtAllQuotaService;
 import org.frostnova.nova.core.service.NovaSenderService;
-import org.frostnova.nova.core.timeline.TimelineEvent;
-import org.frostnova.nova.core.timeline.TimelineEventType;
-import org.frostnova.nova.core.timeline.TimelineWriter;
+import org.frostnova.nova.core.plugin.data.TimelineEvent;
+import org.frostnova.nova.core.plugin.data.TimelineEventType;
+import org.frostnova.nova.core.plugin.data.TimelineWriter;
 import org.frostnova.nova.core.util.HttpUtil;
 import org.frostnova.nova.core.lang.StringUtil;
 import lombok.extern.slf4j.Slf4j;

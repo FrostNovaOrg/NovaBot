@@ -1,7 +1,8 @@
 package org.frostnova.nova.core.service;
 
+import org.frostnova.nova.core.plugin.report.LiveReportRedrawer;
 import com.alibaba.fastjson2.JSONObject;
-import org.frostnova.nova.core.analytics.LiveDetail;
+import org.frostnova.nova.core.plugin.report.LiveDetail;
 import org.frostnova.nova.core.datasource.AbstractDataSource;
 import org.frostnova.nova.core.model.ChannelSettings;
 import org.frostnova.nova.core.model.Message;

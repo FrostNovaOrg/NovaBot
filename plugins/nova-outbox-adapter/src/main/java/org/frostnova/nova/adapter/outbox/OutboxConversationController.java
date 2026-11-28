@@ -1,7 +1,7 @@
 package org.frostnova.nova.adapter.outbox;
 
-import org.frostnova.nova.core.config.ui.ConfigUiController;
-import org.frostnova.nova.core.config.ui.ConfigUiOperationProvider;
+import org.frostnova.nova.core.plugin.console.ConsolePaths;
+import org.frostnova.nova.core.plugin.console.ConfigUiOperationProvider;
 import org.frostnova.nova.core.plugin.NovaComponent;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.http.ResponseEntity;
@@ -14,7 +14,7 @@ import java.util.Map;
 @RestController
 @NovaComponent
 @ConditionalOnProperty(name = "novabot.core.config-ui.enabled", havingValue = "true", matchIfMissing = true)
-@RequestMapping(ConfigUiController.BASE_PATH + "/api/outbox/conversations")
+@RequestMapping(ConsolePaths.BASE_PATH + "/api/outbox/conversations")
 public class OutboxConversationController implements ConfigUiOperationProvider {
     public record Edit(String name, String remark, BigDecimal minIntervalSeconds, BigDecimal dailyLimit) {}
     private final OutboxConversations conversations;

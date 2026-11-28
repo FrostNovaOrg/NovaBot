@@ -1,14 +1,14 @@
 package org.frostnova.nova.bilibili.command;
 
-import org.frostnova.nova.core.command.CommandContext;
-import org.frostnova.nova.core.command.CommandReply;
+import org.frostnova.nova.core.plugin.command.CommandContext;
+import org.frostnova.nova.core.plugin.command.CommandReply;
 import org.frostnova.nova.core.command.CommandSettingsService;
 import org.frostnova.nova.core.datasource.AbstractDataSource;
 import org.frostnova.nova.core.enums.PushTargetType;
 import org.frostnova.nova.core.model.PushTarget;
 import org.frostnova.nova.core.model.PushUser;
 import org.frostnova.nova.core.service.AtSubscriptionService;
-import org.frostnova.nova.core.service.SessionMemberNames;
+import org.frostnova.nova.core.plugin.push.SessionMemberNames;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.ObjectProvider;

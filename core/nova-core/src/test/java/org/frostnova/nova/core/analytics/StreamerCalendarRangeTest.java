@@ -1,5 +1,6 @@
 package org.frostnova.nova.core.analytics;
 
+import org.frostnova.nova.core.plugin.report.StreamerCalendarDay;
 import org.frostnova.nova.core.model.LiveGap;
 import org.frostnova.nova.core.model.LiveSession;
 import org.junit.jupiter.api.DisplayName;
@@ -24,8 +25,8 @@ class StreamerCalendarRangeTest {
         var sessions = List.of(new LiveSession("sample", 1L, "示例", 2L,
                 StatisticsDay.startOf(today).toEpochMilli(), end.toEpochMilli(), 3 * 86400, Map.of(), Map.of()));
         var result = new StreamerCalendar().calculate(sessions, watched, List.of(), List.of(), today.plusDays(1), 4, clock);
-        assertEquals(List.of(false, false, true, false), result.items().stream().map(StreamerCalendar.Day::current).toList());
-        assertEquals(List.of("off", "off", "recorded", "unknown"), result.items().stream().map(StreamerCalendar.Day::status).toList());
+        assertEquals(List.of(false, false, true, false), result.items().stream().map(StreamerCalendarDay::current).toList());
+        assertEquals(List.of("off", "off", "recorded", "unknown"), result.items().stream().map(StreamerCalendarDay::status).toList());
         assertEquals(3600, result.items().get(2).durationSeconds(), "未来的场次部分不能提前计入");
         assertEquals(0, result.items().get(3).durationSeconds());
         assertEquals(new StreamerCalendar().calculate(sessions, watched, List.of(), List.of(), 3, clock),
@@ -39,7 +40,7 @@ class StreamerCalendarRangeTest {
         var result = new StreamerCalendar().calculate(List.of(), List.of(), List.of(), List.of(), sunday, 35,
                 Clock.fixed(at, StatisticsDay.ZONE));
         assertEquals(35, result.items().size());
-        assertTrue(result.items().stream().noneMatch(StreamerCalendar.Day::current));
+        assertTrue(result.items().stream().noneMatch(StreamerCalendarDay::current));
         assertEquals(at.toEpochMilli(), result.items().get(34).end());
     }
 }

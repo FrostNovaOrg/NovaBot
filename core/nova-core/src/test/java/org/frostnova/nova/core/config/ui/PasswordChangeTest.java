@@ -1,5 +1,6 @@
 package org.frostnova.nova.core.config.ui;
 
+import org.frostnova.nova.core.plugin.console.ConsolePaths;
 import com.alibaba.fastjson2.JSONObject;
 import org.frostnova.nova.core.config.NovaCoreProperties;
 import org.frostnova.nova.core.config.ui.auth.ConfigUiAuthService;
@@ -114,7 +115,7 @@ class PasswordChangeTest {
      */
     private MockHttpServletRequest request(ConfigUiSession.Channel channel) {
         MockHttpServletRequest request = new MockHttpServletRequest("POST",
-                ConfigUiController.BASE_PATH + "/api/auth/password/change");
+                ConsolePaths.BASE_PATH + "/api/auth/password/change");
         request.setRemoteAddr("127.0.0.1");
 
         if (channel == ConfigUiSession.Channel.OPERATOR_TOKEN) {
@@ -144,7 +145,7 @@ class PasswordChangeTest {
      */
     private MockHttpServletRequest withCookie(String sessionId) {
         MockHttpServletRequest request = new MockHttpServletRequest("POST",
-                ConfigUiController.BASE_PATH + "/api/auth/password/change");
+                ConsolePaths.BASE_PATH + "/api/auth/password/change");
         request.setRemoteAddr("127.0.0.1");
         request.setCookies(new Cookie(ConfigUiSecurityFilter.SESSION_COOKIE, sessionId));
         return request;
@@ -180,7 +181,7 @@ class PasswordChangeTest {
         ConfigUiSecurityFilter filter = new ConfigUiSecurityFilter(TOKEN,
                 new IpMatcher(List.of("0.0.0.0/0", "::/0")), authService, new NovaCoreProperties.ConfigUi.Auth(), agreement);
 
-        MockHttpServletRequest request = new MockHttpServletRequest(method, ConfigUiController.BASE_PATH + "/api/values");
+        MockHttpServletRequest request = new MockHttpServletRequest(method, ConsolePaths.BASE_PATH + "/api/values");
         request.setRemoteAddr("198.51.100.66");
         request.setCookies(new Cookie(ConfigUiSecurityFilter.SESSION_COOKIE, sessionId));
         if (csrf != null) {

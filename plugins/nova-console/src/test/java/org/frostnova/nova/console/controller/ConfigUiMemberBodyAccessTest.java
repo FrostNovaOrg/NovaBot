@@ -1,5 +1,6 @@
 package org.frostnova.nova.console.controller;
 
+import org.frostnova.nova.core.plugin.console.ConfigUiAccount;
 import com.alibaba.fastjson2.JSONObject;
 import org.frostnova.nova.core.config.ui.*;
 import org.frostnova.nova.core.config.ui.auth.*;

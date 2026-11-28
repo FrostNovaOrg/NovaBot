@@ -1,5 +1,6 @@
 package org.frostnova.nova.core.config.ui;
 
+import org.frostnova.nova.core.plugin.console.ConsolePaths;
 import com.alibaba.fastjson2.JSONArray;
 import com.alibaba.fastjson2.JSONObject;
 import com.alibaba.fastjson2.JSONWriter;
@@ -8,10 +9,10 @@ import lombok.extern.slf4j.Slf4j;
 import org.frostnova.nova.core.api.NovaApiFilter;
 import org.frostnova.nova.core.api.NovaApiMemberSignIn;
 import org.frostnova.nova.core.api.NovaApiRegistry;
-import org.frostnova.nova.core.api.NovaApiScope;
-import org.frostnova.nova.core.api.NovaApiToken;
+import org.frostnova.nova.core.plugin.http.NovaApiScope;
+import org.frostnova.nova.core.plugin.http.NovaApiToken;
 import org.frostnova.nova.core.api.NovaApiTokenStore;
-import org.frostnova.nova.core.config.ui.auth.ConfigUiAccount;
+import org.frostnova.nova.core.plugin.console.ConfigUiAccount;
 import org.frostnova.nova.core.config.ui.auth.ConfigUiAccountStore;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.http.HttpStatus;
@@ -47,7 +48,7 @@ import java.util.Set;
  */
 @Slf4j
 @RestController
-@RequestMapping(ConfigUiController.BASE_PATH + "/api/api-tokens")
+@RequestMapping(ConsolePaths.BASE_PATH + "/api/api-tokens")
 @ConditionalOnProperty(name = "novabot.core.config-ui.enabled", havingValue = "true", matchIfMissing = true)
 public class ConfigUiApiTokenController {
     /** 有效期可选的天数；null 是不过期 */

@@ -3,11 +3,11 @@ package org.frostnova.nova.console.assistant;
 import com.alibaba.fastjson2.JSONArray;
 import com.alibaba.fastjson2.JSONObject;
 import lombok.extern.slf4j.Slf4j;
-import org.frostnova.nova.core.analytics.LiveDetail;
+import org.frostnova.nova.core.plugin.report.LiveDetail;
 import org.frostnova.nova.core.analytics.StatisticsDay;
 import org.frostnova.nova.core.model.LiveSession;
 import org.frostnova.nova.core.model.PushTarget;
-import org.frostnova.nova.core.service.LiveReportRedrawer;
+import org.frostnova.nova.core.plugin.report.LiveReportRedrawer;
 
 import java.time.Instant;
 import java.time.LocalDate;

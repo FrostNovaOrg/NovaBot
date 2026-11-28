@@ -1,7 +1,7 @@
 package org.frostnova.nova.bilibili.command;
 
 import com.alibaba.fastjson2.JSONObject;
-import org.frostnova.nova.core.command.CommandContext;
+import org.frostnova.nova.core.plugin.command.CommandContext;
 import org.frostnova.nova.core.command.CommandSettingsService;
 import org.frostnova.nova.core.datasource.AbstractDataSource;
 import org.frostnova.nova.core.enums.PushTargetType;

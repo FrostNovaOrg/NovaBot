@@ -1,6 +1,6 @@
 package org.frostnova.nova.adapter.onebot.config;
 
-import org.frostnova.nova.core.config.ui.BotConnectionContributor;
+import org.frostnova.nova.core.plugin.console.BotConnectionContributor;
 import org.frostnova.nova.core.plugin.NovaComponent;
 import org.frostnova.nova.core.properties.NovaBotPrefixes;
 

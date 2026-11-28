@@ -4,7 +4,7 @@ package org.frostnova.nova.bilibili.model;
  * 哔哩哔哩本场直播统计指标名
  * <p>
  * 指标由 {@code BilibiliLiveStatsAggregator} 在直播期间累计，
- * 存放于 {@link org.frostnova.nova.core.service.LiveDataService}，开播时清零。
+ * 存放于 {@link org.frostnova.nova.core.plugin.data.LiveDataService}，开播时清零。
  */
 public final class BilibiliLiveMetric {
     // 带 _USERS 后缀的指标是「按用户计分」表：表的大小即独立人数，

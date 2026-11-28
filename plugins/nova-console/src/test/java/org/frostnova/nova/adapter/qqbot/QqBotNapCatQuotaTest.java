@@ -10,7 +10,7 @@ import org.frostnova.nova.core.enums.PushTargetType;
 import org.frostnova.nova.core.health.PushActivityRecorder;
 import org.frostnova.nova.core.model.Message;
 import org.frostnova.nova.core.model.Sender;
-import org.frostnova.nova.core.sender.AtAllPermissionResolver;
+import org.frostnova.nova.core.plugin.push.AtAllPermissionResolver;
 import org.frostnova.nova.core.sender.NovaMessageSender;
 import org.frostnova.nova.core.service.AtAllQuotaService;
 import org.frostnova.nova.core.service.NovaSenderService;

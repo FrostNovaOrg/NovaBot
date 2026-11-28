@@ -1,7 +1,10 @@
 package org.frostnova.nova.console.controller;
 
+import org.frostnova.nova.core.plugin.data.LiveDataService;
+import org.frostnova.nova.core.plugin.report.WeeklyReportLayout;
+import org.frostnova.nova.core.plugin.report.WeeklyReportRenderer;
 import com.alibaba.fastjson2.JSON;
-import org.frostnova.nova.core.analytics.LiveMetricCatalog;
+import org.frostnova.nova.core.plugin.report.LiveMetricCatalog;
 import org.frostnova.nova.core.config.NovaCoreProperties;
 import org.frostnova.nova.core.datasource.AbstractDataSource;
 import org.frostnova.nova.core.enums.LiveEndReason;
@@ -135,7 +138,7 @@ class WeeklyReportApiTest {
     @Test @DisplayName("周报取数保留前周场次与边界快照，比较与概况一致")
     void previewLoadsBothWeeks() {
         var now = Instant.parse("2026-10-12T02:00:00Z");
-        var range = org.frostnova.nova.core.analytics.WeeklyReport.previousWeek(now);
+        var range = org.frostnova.nova.core.plugin.report.WeeklyReport.previousWeek(now);
         var previousFrom = range.from().minusSeconds(7 * 86400);
         for (var at : List.of(previousFrom.minusSeconds(86400), previousFrom, range.from().minusSeconds(1),
                 range.from(), range.to().minusSeconds(1), range.to())) archive(at);

@@ -1,10 +1,11 @@
 package org.frostnova.nova.core.alert;
 
+import org.frostnova.nova.core.plugin.health.AlertChannel;
 import org.frostnova.nova.core.config.NovaCoreProperties;
-import org.frostnova.nova.core.health.HealthProbe;
-import org.frostnova.nova.core.health.HealthStatus;
-import org.frostnova.nova.core.timeline.TimelineWriter;
-import org.frostnova.nova.core.timeline.TimelineEvent;
+import org.frostnova.nova.core.plugin.health.HealthProbe;
+import org.frostnova.nova.core.plugin.health.HealthStatus;
+import org.frostnova.nova.core.plugin.data.TimelineWriter;
+import org.frostnova.nova.core.plugin.data.TimelineEvent;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;

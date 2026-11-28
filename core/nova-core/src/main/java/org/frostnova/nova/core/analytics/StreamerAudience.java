@@ -1,5 +1,8 @@
 package org.frostnova.nova.core.analytics;
 
+import org.frostnova.nova.core.plugin.report.LiveDetail;
+import org.frostnova.nova.core.plugin.report.LiveMetricCatalog;
+import org.frostnova.nova.core.plugin.report.StreamerCoverage;
 import org.frostnova.nova.core.model.LiveSession;
 import java.time.Instant;
 import java.util.ArrayList;
@@ -22,7 +25,7 @@ public final class StreamerAudience {
     public record Person(String name, int attendance, long firstSeen, long lastSeen,
                          Double revenue, boolean interaction, List<Visit> visits) {}
     public record Counts(Integer all, Integer first, Integer returning, Integer interaction) {}
-    public record Page(long from, long to, Counts counts, StreamerInsights.Coverage coverage,
+    public record Page(long from, long to, Counts counts, StreamerCoverage coverage,
                        String group, String sort, int page, int pages, int total, List<Person> items) {}
     public Page calculate(Collection<LiveSession> sessions, Instant from, Instant to,
                           LiveMetricCatalog.Insights rules, String revenueRanking,

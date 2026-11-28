@@ -1,13 +1,13 @@
 package org.frostnova.nova.bilibili.command;
 
-import org.frostnova.nova.core.command.CommandContext;
-import org.frostnova.nova.core.command.CommandReply;
+import org.frostnova.nova.core.plugin.command.CommandContext;
+import org.frostnova.nova.core.plugin.command.CommandReply;
 import org.frostnova.nova.core.config.NovaCoreProperties;
 import org.frostnova.nova.core.datasource.AbstractDataSource;
 import org.frostnova.nova.core.enums.PushTargetType;
 import org.frostnova.nova.core.model.PushTarget;
 import org.frostnova.nova.core.model.PushUser;
-import org.frostnova.nova.core.service.LiveDataService;
+import org.frostnova.nova.core.plugin.data.LiveDataService;
 import org.frostnova.nova.core.service.LiveSessionArchive;
 import org.frostnova.nova.core.service.NovaStateStore;
 import org.junit.jupiter.api.DisplayName;

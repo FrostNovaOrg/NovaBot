@@ -1,13 +1,13 @@
 package org.frostnova.nova.report.painter;
 
+import org.frostnova.nova.core.plugin.report.LiveHighlight;
 import com.alibaba.fastjson2.JSONObject;
 import org.frostnova.nova.bilibili.config.NovaBilibiliProperties;
 import org.frostnova.nova.bilibili.model.BilibiliLiveMetric;
 import org.frostnova.nova.bilibili.model.BilibiliLiveReportOptions;
 import org.frostnova.nova.bilibili.model.Room;
 import org.frostnova.nova.bilibili.util.BilibiliApiUtil;
-import org.frostnova.nova.core.analytics.LiveDetail;
-import org.frostnova.nova.core.analytics.LiveHighlightFinder;
+import org.frostnova.nova.core.plugin.report.LiveDetail;
 import org.frostnova.nova.core.config.NovaCoreProperties;
 import org.frostnova.nova.core.model.LiveGap;
 import org.frostnova.nova.core.model.LiveStreamerInfo;
@@ -15,7 +15,7 @@ import org.frostnova.nova.core.model.RoomInfoSnapshot;
 import org.frostnova.nova.core.model.SeriesPeak;
 import org.frostnova.nova.core.model.UserScore;
 import org.frostnova.nova.core.service.DefaultLiveDataService;
-import org.frostnova.nova.core.service.LiveDataService;
+import org.frostnova.nova.core.plugin.data.LiveDataService;
 import org.frostnova.nova.core.service.LiveRoomInfoHistory;
 import org.frostnova.nova.report.factory.NovaCommonPainterFactory;
 import org.frostnova.nova.report.util.FontUtil;
@@ -362,7 +362,7 @@ class BilibiliLiveReportReplayPainterTest {
         return new LiveDetail(LiveDetail.VERSION, PLATFORM, UID, "主播甲", ROOM_ID,
                 START, START + DURATION, DURATION / 1000,
                 metrics(), userCounts, series, rankings(), words(),
-                List.of(new LiveHighlightFinder.Highlight(START + 42 * MINUTE, 34, 4.25)),
+                List.of(new LiveHighlight(START + 42 * MINUTE, 34, 4.25)),
                 titles(), gaps(), peaks, List.of());
     }
 

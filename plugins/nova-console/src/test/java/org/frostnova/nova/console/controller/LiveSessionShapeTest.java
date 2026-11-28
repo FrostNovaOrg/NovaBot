@@ -1,16 +1,16 @@
 package org.frostnova.nova.console.controller;
 
 import com.alibaba.fastjson2.JSONObject;
-import org.frostnova.nova.core.analytics.LiveMetricCatalog;
+import org.frostnova.nova.core.plugin.report.LiveMetricCatalog;
 import org.frostnova.nova.core.config.NovaCoreProperties;
 import org.frostnova.nova.core.datasource.AbstractDataSource;
 import org.frostnova.nova.core.enums.LiveEndReason;
 import org.frostnova.nova.core.model.LiveSession;
 import org.frostnova.nova.core.model.RoomInfoSnapshot;
 import org.frostnova.nova.core.model.SeriesPeak;
-import org.frostnova.nova.core.service.LiveDataService;
+import org.frostnova.nova.core.plugin.data.LiveDataService;
 import org.frostnova.nova.core.service.LiveDetailArchive;
-import org.frostnova.nova.core.service.LiveReportRedrawer;
+import org.frostnova.nova.core.plugin.report.LiveReportRedrawer;
 import org.frostnova.nova.core.service.LiveSessionArchive;
 import org.frostnova.nova.core.service.StreamerDirectory;
 import org.frostnova.nova.core.service.StreamerSnapshotArchive;

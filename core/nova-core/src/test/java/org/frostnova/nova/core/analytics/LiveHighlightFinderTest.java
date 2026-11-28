@@ -1,5 +1,6 @@
 package org.frostnova.nova.core.analytics;
 
+import org.frostnova.nova.core.plugin.report.LiveHighlight;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -25,7 +26,7 @@ class LiveHighlightFinderTest {
     /**
      * 默认参数：最多 3 个、至少隔 5 分钟、至少 3 倍于基线、每分钟至少 10 条
      */
-    private List<LiveHighlightFinder.Highlight> find(Map<Long, Double> series, long durationMinutes) {
+    private List<LiveHighlight> find(Map<Long, Double> series, long durationMinutes) {
         return LiveHighlightFinder.find(series, MINUTE, START, START + durationMinutes * MINUTE,
                 3, 5 * MINUTE, 3.0, 10);
     }
@@ -49,11 +50,11 @@ class LiveHighlightFinderTest {
         series.put(START + 30 * MINUTE, 200.0);
         series.put(START + 50 * MINUTE, 150.0);
 
-        List<LiveHighlightFinder.Highlight> highlights = find(series, 60);
+        List<LiveHighlight> highlights = find(series, 60);
 
         assertEquals(3, highlights.size());
         assertEquals(List.of(START + 30 * MINUTE, START + 50 * MINUTE, START + 10 * MINUTE),
-                highlights.stream().map(LiveHighlightFinder.Highlight::at).toList());
+                highlights.stream().map(LiveHighlight::at).toList());
     }
 
     @Test
@@ -64,7 +65,7 @@ class LiveHighlightFinderTest {
         series.put(START + 31 * MINUTE, 200.0);
         series.put(START + 32 * MINUTE, 190.0);
 
-        List<LiveHighlightFinder.Highlight> highlights = find(series, 60);
+        List<LiveHighlight> highlights = find(series, 60);
 
         assertEquals(1, highlights.size());
         assertEquals(START + 31 * MINUTE, highlights.get(0).at());
@@ -79,7 +80,7 @@ class LiveHighlightFinderTest {
         series.put(START + 31 * MINUTE, 50.0);
         series.put(START + 32 * MINUTE, 190.0);
 
-        List<LiveHighlightFinder.Highlight> highlights = find(series, 60);
+        List<LiveHighlight> highlights = find(series, 60);
 
         assertEquals(1, highlights.size());
         assertEquals(START + 30 * MINUTE, highlights.get(0).at());
@@ -105,7 +106,7 @@ class LiveHighlightFinderTest {
         series.put(START + 30 * MINUTE, 60.0);
         series.put(START + 50 * MINUTE, 20.0);
 
-        List<LiveHighlightFinder.Highlight> highlights = find(series, 60);
+        List<LiveHighlight> highlights = find(series, 60);
 
         assertEquals(3, highlights.size());
         assertEquals(START + 30 * MINUTE, highlights.get(0).at());
@@ -119,7 +120,7 @@ class LiveHighlightFinderTest {
         series.put(START + 30 * MINUTE, 100.0);
         series.put(START + 50 * MINUTE, 200.0);
 
-        List<Double> values = find(series, 60).stream().map(LiveHighlightFinder.Highlight::value).toList();
+        List<Double> values = find(series, 60).stream().map(LiveHighlight::value).toList();
 
         assertEquals(List.of(300.0, 200.0, 100.0), values);
     }
@@ -131,7 +132,7 @@ class LiveHighlightFinderTest {
         series.put(START + 30 * MINUTE, 200.0);
         series.put(START + 31 * MINUTE, 200.0);
 
-        List<LiveHighlightFinder.Highlight> highlights = find(series, 60);
+        List<LiveHighlight> highlights = find(series, 60);
 
         assertEquals(1, highlights.size());
         assertEquals(200.0, highlights.get(0).value());
@@ -143,7 +144,7 @@ class LiveHighlightFinderTest {
         Map<Long, Double> series = flat(60, 10);
         series.put(START + 30 * MINUTE, 100.0);
 
-        List<LiveHighlightFinder.Highlight> highlights = find(series, 60);
+        List<LiveHighlight> highlights = find(series, 60);
 
         assertEquals(1, highlights.size());
         assertEquals(10.0, highlights.get(0).ratio(), 0.001);
@@ -176,7 +177,7 @@ class LiveHighlightFinderTest {
         series.put(START + 120 * MINUTE, 999.0);
         series.put(START + 30 * MINUTE, 200.0);
 
-        List<LiveHighlightFinder.Highlight> highlights = find(series, 60);
+        List<LiveHighlight> highlights = find(series, 60);
 
         assertEquals(1, highlights.size());
         assertEquals(START + 30 * MINUTE, highlights.get(0).at());

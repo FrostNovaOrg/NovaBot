@@ -1,6 +1,7 @@
 package org.frostnova.nova.adapter.onebot.config;
 
-import org.frostnova.nova.core.config.ui.ConfigurationGroupContributor;
+import org.frostnova.nova.core.plugin.console.ConfigurationGroup;
+import org.frostnova.nova.core.plugin.console.ConfigurationGroupContributor;
 import org.frostnova.nova.core.config.ui.ConfigurationGroups;
 import org.frostnova.nova.core.plugin.NovaComponent;
 import org.frostnova.nova.core.properties.NovaBotPrefixes;
@@ -17,8 +18,8 @@ import java.util.Map;
 @NovaComponent
 public class OneBotConfigurationGroups implements ConfigurationGroupContributor {
     @Override
-    public Map<String, ConfigurationGroups.Group> prefixes() {
-        Map<String, ConfigurationGroups.Group> prefixes = new LinkedHashMap<>();
+    public Map<String, ConfigurationGroup> prefixes() {
+        Map<String, ConfigurationGroup> prefixes = new LinkedHashMap<>();
         // 备用的全体提醒方案属于「怎么发」，不属于适配器的工程参数
         prefixes.put(NovaBotPrefixes.NAPCAT_EXT + ".enable-backup-at-all", ConfigurationGroups.PUSH);
         prefixes.put(NovaBotPrefixes.ADAPTER_ALERT, ConfigurationGroups.ALERT);

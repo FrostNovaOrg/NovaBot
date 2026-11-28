@@ -1,5 +1,6 @@
 package org.frostnova.nova.core.config.ui;
 
+import org.frostnova.nova.core.plugin.console.ConsolePaths;
 import com.alibaba.fastjson2.JSONObject;
 import org.frostnova.nova.core.config.NovaCoreProperties;
 import org.frostnova.nova.core.config.ui.auth.ConfigUiAuthService;
@@ -103,7 +104,7 @@ class SetupBootstrapTest {
      */
     private int visitWithToken() throws Exception {
         MockHttpServletRequest request = new MockHttpServletRequest("GET",
-                ConfigUiController.BASE_PATH + "/api/status");
+                ConsolePaths.BASE_PATH + "/api/status");
         request.setRemoteAddr("127.0.0.1");
         request.setParameter("token", TOKEN);
 
@@ -116,7 +117,7 @@ class SetupBootstrapTest {
 
     private MockHttpServletRequest post(String path) {
         MockHttpServletRequest request = new MockHttpServletRequest("POST",
-                ConfigUiController.BASE_PATH + path);
+                ConsolePaths.BASE_PATH + path);
         request.setRemoteAddr("127.0.0.1");
         return request;
     }
@@ -223,7 +224,7 @@ class SetupBootstrapTest {
                 "同一响应里要带 CSRF，否则第 2 步的写请求会被挡");
 
         MockHttpServletRequest status = new MockHttpServletRequest("GET",
-                ConfigUiController.BASE_PATH + "/api/status");
+                ConsolePaths.BASE_PATH + "/api/status");
         status.setRemoteAddr("127.0.0.1");
         status.setCookies(new Cookie(ConfigUiSecurityFilter.SESSION_COOKIE, sessionId));
         MockHttpServletResponse out = new MockHttpServletResponse();
@@ -232,7 +233,7 @@ class SetupBootstrapTest {
                 "拿上锁响应里那把会话调 /api/status 必须 200，实际=" + out.getStatus());
 
         MockHttpServletRequest naked = new MockHttpServletRequest("GET",
-                ConfigUiController.BASE_PATH + "/api/status");
+                ConsolePaths.BASE_PATH + "/api/status");
         naked.setRemoteAddr("127.0.0.1");
         MockHttpServletResponse denied = new MockHttpServletResponse();
         filter().doFilter(naked, denied, new MockFilterChain());

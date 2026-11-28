@@ -5,7 +5,7 @@ import org.frostnova.nova.core.config.EventConfig;
 import org.frostnova.nova.core.config.NovaCoreProperties;
 import org.frostnova.nova.core.datasource.AbstractDataSource;
 import org.frostnova.nova.core.enums.PushTargetType;
-import org.frostnova.nova.core.handler.NovaEventHandler;
+import org.frostnova.nova.core.plugin.push.NovaEventHandler;
 import org.frostnova.nova.core.listener.NovaDefaultLiveOffEventListener;
 import org.frostnova.nova.core.listener.NovaHandlerListener;
 import org.frostnova.nova.core.model.LiveStreamerInfo;
@@ -14,8 +14,8 @@ import org.frostnova.nova.core.model.PushTarget;
 import org.frostnova.nova.core.model.PushUser;
 import org.frostnova.nova.core.sender.PushGate;
 import org.frostnova.nova.core.service.*;
-import org.frostnova.nova.core.timeline.TimelineEventType;
-import org.frostnova.nova.core.timeline.TimelineWriter;
+import org.frostnova.nova.core.plugin.data.TimelineEventType;
+import org.frostnova.nova.core.plugin.data.TimelineWriter;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import org.springframework.context.annotation.AnnotationConfigApplicationContext;
@@ -42,7 +42,7 @@ class LiveOffDispatchTest {
             assertThrows(IllegalStateException.class, () -> context.publishEvent(off()));
             assertThrows(IllegalStateException.class, () -> context.publishEvent(off()));
             context.publishEvent(off());
-            var events = org.mockito.ArgumentCaptor.forClass(org.frostnova.nova.core.timeline.TimelineEvent.class);
+            var events = org.mockito.ArgumentCaptor.forClass(org.frostnova.nova.core.plugin.data.TimelineEvent.class);
             verify(timeline, atLeastOnce()).record(events.capture());
             assertEquals(1, events.getAllValues().stream().filter(e -> e.type() == TimelineEventType.LIVE_OFF).count(),
                     "one session must leave one live-off timeline entry");
@@ -73,7 +73,7 @@ class LiveOffDispatchTest {
             assertDoesNotThrow(() -> context.publishEvent(off()), "archive write failure must allow live-off dispatch");
             verify(notification, times(1)).handle(any(BilibiliLiveOffEvent.class), any());
             verify(report, times(1)).handle(any(BilibiliLiveOffEvent.class), any());
-            var events = org.mockito.ArgumentCaptor.forClass(org.frostnova.nova.core.timeline.TimelineEvent.class);
+            var events = org.mockito.ArgumentCaptor.forClass(org.frostnova.nova.core.plugin.data.TimelineEvent.class);
             verify(timeline, atLeastOnce()).record(events.capture());
             assertEquals(1, events.getAllValues().stream().filter(e -> e.type() == TimelineEventType.LIVE_OFF).count());
         }

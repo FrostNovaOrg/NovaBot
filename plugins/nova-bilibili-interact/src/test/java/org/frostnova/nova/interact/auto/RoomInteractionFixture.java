@@ -13,7 +13,7 @@ import org.frostnova.nova.core.model.GiftInfo;
 import org.frostnova.nova.core.model.LiveStreamerInfo;
 import org.frostnova.nova.core.model.PushUser;
 import org.frostnova.nova.core.model.UserInfo;
-import org.frostnova.nova.core.service.LiveDataService;
+import org.frostnova.nova.core.plugin.data.LiveDataService;
 import org.frostnova.nova.core.service.NovaStateStore;
 import org.frostnova.nova.interact.config.InteractProperties;
 import org.frostnova.nova.interact.danmaku.LiveDanmakuService;

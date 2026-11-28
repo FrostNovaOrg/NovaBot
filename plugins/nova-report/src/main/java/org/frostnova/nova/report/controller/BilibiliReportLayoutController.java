@@ -1,5 +1,6 @@
 package org.frostnova.nova.report.controller;
 
+import org.frostnova.nova.core.plugin.console.ConsolePaths;
 import com.alibaba.fastjson2.JSONArray;
 import com.alibaba.fastjson2.JSONObject;
 import org.frostnova.nova.bilibili.model.BilibiliLiveReportOptions;
@@ -56,11 +57,11 @@ import java.util.Optional;
 @NovaComponent
 @ConditionalOnProperty(name = "novabot.core.config-ui.enabled", havingValue = "true", matchIfMissing = true)
 public class BilibiliReportLayoutController {
-    static final String LAYOUT_OPTIONS_PATH = ConfigUiController.BASE_PATH + "/api/report/layout-options";
+    static final String LAYOUT_OPTIONS_PATH = ConsolePaths.BASE_PATH + "/api/report/layout-options";
 
-    static final String PREVIEW_PATH = ConfigUiController.BASE_PATH + "/api/report/preview";
+    static final String PREVIEW_PATH = ConsolePaths.BASE_PATH + "/api/report/preview";
 
-    static final String PALETTES_PATH = ConfigUiController.BASE_PATH + "/api/report/palettes";
+    static final String PALETTES_PATH = ConsolePaths.BASE_PATH + "/api/report/palettes";
 
     static final String DEFAULT_PALETTE_PATH = PALETTES_PATH + "/default";
 

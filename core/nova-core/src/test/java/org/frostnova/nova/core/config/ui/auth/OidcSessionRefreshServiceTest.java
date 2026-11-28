@@ -1,5 +1,6 @@
 package org.frostnova.nova.core.config.ui.auth;
 
+import org.frostnova.nova.core.plugin.console.ConfigUiAccount;
 import ch.qos.logback.classic.Logger;
 import ch.qos.logback.classic.spi.ILoggingEvent;
 import ch.qos.logback.core.read.ListAppender;

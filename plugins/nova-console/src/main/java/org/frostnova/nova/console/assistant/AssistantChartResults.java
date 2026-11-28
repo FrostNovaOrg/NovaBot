@@ -3,7 +3,7 @@ package org.frostnova.nova.console.assistant;
 import com.alibaba.fastjson2.JSONArray;
 import com.alibaba.fastjson2.JSONObject;
 import org.frostnova.nova.core.analytics.StatisticsDay;
-import org.frostnova.nova.core.assistant.AssistantChartRenderer.*;
+import org.frostnova.nova.core.plugin.report.AssistantChartRenderer.*;
 
 import java.math.BigDecimal;
 import java.math.RoundingMode;

@@ -1,6 +1,6 @@
 package org.frostnova.nova.core.service;
 
-import org.frostnova.nova.core.handler.NovaEventHandler;
+import org.frostnova.nova.core.plugin.push.NovaEventHandler;
 import lombok.NonNull;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;

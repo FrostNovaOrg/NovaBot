@@ -2,8 +2,8 @@ package org.frostnova.nova.adapter.qqbot;
 
 import org.frostnova.nova.core.datasource.AbstractDataSource;
 import org.frostnova.nova.core.enums.PushTargetType;
-import org.frostnova.nova.core.health.HealthProbe;
-import org.frostnova.nova.core.health.HealthStatus;
+import org.frostnova.nova.core.plugin.health.HealthProbe;
+import org.frostnova.nova.core.plugin.health.HealthStatus;
 import org.frostnova.nova.core.plugin.NovaComponent;
 
 import java.util.LinkedHashSet;

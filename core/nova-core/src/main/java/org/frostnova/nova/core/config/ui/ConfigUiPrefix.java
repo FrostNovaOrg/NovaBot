@@ -1,5 +1,6 @@
 package org.frostnova.nova.core.config.ui;
 
+import org.frostnova.nova.core.plugin.console.ConsolePaths;
 import jakarta.servlet.ServletContext;
 import jakarta.servlet.http.HttpServletRequest;
 
@@ -63,7 +64,7 @@ public final class ConfigUiPrefix {
      * @return 形如 {@code /novabot/config}
      */
     public static String consolePath(HttpServletRequest request) {
-        return of(request) + ConfigUiController.BASE_PATH;
+        return of(request) + ConsolePaths.BASE_PATH;
     }
 
     /**

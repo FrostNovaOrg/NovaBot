@@ -1,5 +1,8 @@
 package org.frostnova.nova.core.config.ui;
 
+import org.frostnova.nova.core.plugin.console.Access;
+import org.frostnova.nova.core.plugin.console.ConfigUiPermissionProvider;
+import org.frostnova.nova.core.plugin.console.Subject;
 import jakarta.servlet.http.HttpServletRequest;
 import org.springframework.util.ClassUtils;
 import org.springframework.web.servlet.HandlerMapping;
@@ -17,8 +20,6 @@ import java.util.Map;
  * 各档的含义见 {@link ConfigUiPermissionProvider}。
  */
 public final class ConfigUiPermissions {
-    public enum Access { EVERYONE, STREAMER, FILTERED, ADMIN }
-    public enum Subject { NONE, PATH, QUERY, LOOKUP, SUBSCRIPTION, PREVIEW }
     public record Rule(Access access, Subject subject) { }
     private static final Rule DEFAULT = new Rule(Access.ADMIN, Subject.NONE);
     private static final Map<String, Rule> CORE;

@@ -1,5 +1,6 @@
 package org.frostnova.nova.core.command;
 
+import org.frostnova.nova.core.plugin.command.CommandContext;
 import com.alibaba.fastjson2.JSONObject;
 import org.frostnova.nova.core.enums.PushTargetType;
 import org.frostnova.nova.core.service.NovaStateStore;

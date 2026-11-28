@@ -1,5 +1,6 @@
 package org.frostnova.nova.core.config.ui;
 
+import org.frostnova.nova.core.plugin.console.ConsolePaths;
 import org.frostnova.nova.core.alert.AlertService;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
@@ -70,7 +71,7 @@ class ConfigUiClosedGateTest {
      */
     @RestController
     static class UnmarkedProbe {
-        static final String PATH = ConfigUiController.BASE_PATH + "/api/closed-gate-probe";
+        static final String PATH = ConsolePaths.BASE_PATH + "/api/closed-gate-probe";
 
         @GetMapping(PATH)
         String leak() {
@@ -310,9 +311,9 @@ class ConfigUiClosedGateTest {
         @Test
         @DisplayName("告警测试接口的路径仍挂在控制台根路径之下，开着时落在安全过滤器射程内")
         void alertPathsStayUnderConsoleRoot() {
-            assertTrue(AlertTestController.TEST_PATH.startsWith(ConfigUiController.BASE_PATH + "/"),
+            assertTrue(AlertTestController.TEST_PATH.startsWith(ConsolePaths.BASE_PATH + "/"),
                     "路径一旦离开 /config，开着时就不在安全过滤器射程内了");
-            assertTrue(AlertTestController.CHANNELS_PATH.startsWith(ConfigUiController.BASE_PATH + "/"));
+            assertTrue(AlertTestController.CHANNELS_PATH.startsWith(ConsolePaths.BASE_PATH + "/"));
         }
     }
 }

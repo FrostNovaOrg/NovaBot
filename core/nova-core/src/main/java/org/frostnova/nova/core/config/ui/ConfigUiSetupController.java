@@ -1,5 +1,6 @@
 package org.frostnova.nova.core.config.ui;
 
+import org.frostnova.nova.core.plugin.console.ConsolePaths;
 import com.alibaba.fastjson2.JSONObject;
 import org.frostnova.nova.core.service.NovaStateStore;
 import lombok.extern.slf4j.Slf4j;
@@ -28,7 +29,7 @@ import java.time.temporal.ChronoUnit;
  */
 @Slf4j
 @RestController
-@RequestMapping(ConfigUiController.BASE_PATH + "/api/setup")
+@RequestMapping(ConsolePaths.BASE_PATH + "/api/setup")
 @ConditionalOnProperty(name = "novabot.core.config-ui.enabled", havingValue = "true", matchIfMissing = true)
 public class ConfigUiSetupController {
     /**

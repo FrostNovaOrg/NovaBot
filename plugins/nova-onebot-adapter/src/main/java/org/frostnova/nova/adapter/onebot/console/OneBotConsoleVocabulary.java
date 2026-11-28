@@ -1,6 +1,6 @@
 package org.frostnova.nova.adapter.onebot.console;
 
-import org.frostnova.nova.core.config.ui.vocab.ConsoleVocabulary;
+import org.frostnova.nova.core.plugin.console.ConsoleVocabulary;
 import org.frostnova.nova.core.plugin.NovaComponent;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;

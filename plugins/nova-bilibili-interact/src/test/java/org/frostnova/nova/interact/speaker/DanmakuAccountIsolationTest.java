@@ -14,7 +14,7 @@ import org.frostnova.nova.bilibili.service.BilibiliCredentialStore;
 import org.frostnova.nova.bilibili.util.BilibiliApiUtil;
 import org.frostnova.nova.core.datasource.AbstractDataSource;
 import org.frostnova.nova.core.model.PushUser;
-import org.frostnova.nova.core.timeline.TimelineEvent;
+import org.frostnova.nova.core.plugin.data.TimelineEvent;
 import org.frostnova.nova.core.util.HttpUtil;
 import org.frostnova.nova.interact.config.InteractProperties;
 import org.frostnova.nova.interact.config.InteractRuntimeAppliers;

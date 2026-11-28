@@ -1,5 +1,6 @@
 package org.frostnova.nova.core.config.ui;
 
+import org.frostnova.nova.core.plugin.console.ConsolePaths;
 import org.frostnova.nova.core.config.NovaCoreProperties;
 import org.frostnova.nova.core.config.ui.auth.ConfigUiAuthService;
 import org.frostnova.nova.core.config.ui.auth.ConfigUiAccountStore;
@@ -145,7 +146,7 @@ public class ConfigUiRegistrar {
         FilterRegistrationBean<ConfigUiSecurityFilter> registration = new FilterRegistrationBean<>();
         registration.setFilter(new ConfigUiSecurityFilter(token, allowList, authService,
                 properties.getConfigUi().getAuth(), properties.getConfigUi().getAgreement(), interceptor::recordSessionCheckUse));
-        registration.addUrlPatterns(ConfigUiController.BASE_PATH, ConfigUiController.BASE_PATH + "/*");
+        registration.addUrlPatterns(ConsolePaths.BASE_PATH, ConsolePaths.BASE_PATH + "/*");
         registration.setOrder(FILTER_ORDER);
         registration.setName("configUiSecurityFilter");
 
@@ -167,7 +168,7 @@ public class ConfigUiRegistrar {
 
         // 启动时没有请求，部署前缀从 servlet 上下文自己的配置取，见 ConfigUiPrefix
         ServletContext servletContext = webContext instanceof WebApplicationContext web ? web.getServletContext() : null;
-        String console = ConfigUiPrefix.of(servletContext) + ConfigUiController.BASE_PATH;
+        String console = ConfigUiPrefix.of(servletContext) + ConsolePaths.BASE_PATH;
 
         NovaCoreProperties.ConfigUi.Auth auth = properties.getConfigUi().getAuth();
         if (!StringUtil.isBlank(auth.getPassword())) {

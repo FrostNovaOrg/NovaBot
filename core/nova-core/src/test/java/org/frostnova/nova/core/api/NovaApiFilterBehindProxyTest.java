@@ -1,10 +1,13 @@
 package org.frostnova.nova.core.api;
 
+import org.frostnova.nova.core.plugin.http.NovaApiProvider;
+import org.frostnova.nova.core.plugin.http.NovaApiRoute;
+import org.frostnova.nova.core.plugin.http.NovaApiScope;
 import com.alibaba.fastjson2.JSONObject;
 import org.frostnova.nova.core.config.NovaCoreProperties;
 import org.frostnova.nova.core.config.ui.ConfigUiSecurityFilter;
 import org.frostnova.nova.core.config.ui.ConsoleAllowList;
-import org.frostnova.nova.core.config.ui.auth.ConfigUiAccount;
+import org.frostnova.nova.core.plugin.console.ConfigUiAccount;
 import org.frostnova.nova.core.config.ui.auth.ConfigUiAccountStore;
 import org.frostnova.nova.core.service.NovaStateStore;
 import org.junit.jupiter.api.BeforeEach;

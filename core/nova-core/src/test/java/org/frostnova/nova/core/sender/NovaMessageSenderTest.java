@@ -1,5 +1,6 @@
 package org.frostnova.nova.core.sender;
 
+import org.frostnova.nova.core.plugin.push.AtAllPermissionResolver;
 import com.alibaba.fastjson2.JSONObject;
 import org.frostnova.nova.core.config.NovaCoreProperties;
 import org.frostnova.nova.core.enums.PushTargetType;
@@ -7,8 +8,8 @@ import org.frostnova.nova.core.health.PushActivityRecorder;
 import org.frostnova.nova.core.model.Message;
 import org.frostnova.nova.core.model.Sender;
 import org.frostnova.nova.core.service.NovaSenderService;
-import org.frostnova.nova.core.timeline.TimelineEvent;
-import org.frostnova.nova.core.timeline.TimelineWriter;
+import org.frostnova.nova.core.plugin.data.TimelineEvent;
+import org.frostnova.nova.core.plugin.data.TimelineWriter;
 import org.frostnova.nova.core.util.HttpUtil;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -429,7 +430,7 @@ class NovaMessageSenderTest {
         JSONObject response = JSONObject.of("code", outcome.equals("success") ? 0 : -1, "message", "delivery");
         if (outcome.equals("uncertain")) response.put(Sender.LocalDelivery.DELIVERY_UNKNOWN, true);
         when(http.postJson(anyString(), anyMap(), anyMap())).thenReturn(response);
-        java.util.List<org.frostnova.nova.core.timeline.TimelineEvent> events = new java.util.ArrayList<>();
+        java.util.List<org.frostnova.nova.core.plugin.data.TimelineEvent> events = new java.util.ArrayList<>();
         var recorder = new PushActivityRecorder(events::add);
         var user = new org.frostnova.nova.core.model.PushUser(); user.setPlatform("bilibili"); user.setUid(71001L); user.setUname("Owner A");
         var channel = new org.frostnova.nova.core.model.PushTarget(); channel.setUser(user);

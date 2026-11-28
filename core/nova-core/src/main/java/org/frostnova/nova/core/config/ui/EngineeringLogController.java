@@ -1,5 +1,6 @@
 package org.frostnova.nova.core.config.ui;
 
+import org.frostnova.nova.core.plugin.console.ConsolePaths;
 import com.alibaba.fastjson2.JSONArray;
 import com.alibaba.fastjson2.JSONObject;
 import lombok.extern.slf4j.Slf4j;
@@ -33,7 +34,7 @@ import java.util.Set;
  */
 @Slf4j
 @RestController
-@RequestMapping(ConfigUiController.BASE_PATH + "/api/engineering-log")
+@RequestMapping(ConsolePaths.BASE_PATH + "/api/engineering-log")
 @ConditionalOnProperty(name = "novabot.core.config-ui.enabled", havingValue = "true", matchIfMissing = true)
 public class EngineeringLogController {
     /**

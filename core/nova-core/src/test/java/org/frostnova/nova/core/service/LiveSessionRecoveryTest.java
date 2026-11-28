@@ -1,7 +1,7 @@
 package org.frostnova.nova.core.service;
 
-import org.frostnova.nova.core.analytics.LiveDetail;
-import org.frostnova.nova.core.analytics.LiveHighlightFinder;
+import org.frostnova.nova.core.plugin.report.LiveHighlight;
+import org.frostnova.nova.core.plugin.report.LiveDetail;
 import org.frostnova.nova.core.config.EventConfig;
 import org.frostnova.nova.core.config.NovaCoreProperties;
 import org.frostnova.nova.core.enums.LiveEndReason;
@@ -794,7 +794,7 @@ class LiveSessionRecoveryTest {
 
             LiveDetail detail = details.read(PLATFORM, STREAMER.getUid(), start)
                     .orElseThrow(() -> new NoSuchElementException("补档没存明细，这一场以后重画不出来"));
-            List<LiveHighlightFinder.Highlight> highlights = detail.highlights();
+            List<LiveHighlight> highlights = detail.highlights();
             assertEquals(1, highlights.size(), "结束之后的弹幕不该算出高能: " + highlights);
             assertEquals(bucket(start + 30 * 60_000L), highlights.get(0).at(), "唯一的高能是场内那一分钟");
         }

@@ -1,5 +1,6 @@
 package org.frostnova.nova.core.config.ui.auth;
 
+import org.frostnova.nova.core.plugin.console.ConfigUiAccount;
 import com.alibaba.fastjson2.JSONObject;
 import org.frostnova.nova.core.config.ui.auth.oidc.OidcClient;
 import org.frostnova.nova.core.service.NovaStateStore;
@@ -11,7 +12,7 @@ import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 
-import static org.frostnova.nova.core.config.ui.auth.ConfigUiAccount.*;
+import static org.frostnova.nova.core.plugin.console.ConfigUiAccount.*;
 
 /** Account updates, identity uniqueness and pending-account merges share one lock. */
 @lombok.extern.slf4j.Slf4j

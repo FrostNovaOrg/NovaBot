@@ -1,10 +1,11 @@
 package org.frostnova.nova.core.config.ui;
 
+import org.frostnova.nova.core.plugin.console.ConsolePaths;
 import com.alibaba.fastjson2.JSONObject;
 import org.frostnova.nova.core.config.NovaCoreProperties;
 import org.frostnova.nova.core.config.ui.auth.ConfigUiAuthService;
 import org.frostnova.nova.core.config.ui.auth.ConfigUiSession;
-import org.frostnova.nova.core.config.ui.auth.ConfigUiAccount;
+import org.frostnova.nova.core.plugin.console.ConfigUiAccount;
 import org.frostnova.nova.core.util.IpMatcher;
 import org.frostnova.nova.core.lang.SecureToken;
 import jakarta.servlet.FilterChain;
@@ -86,16 +87,16 @@ public class ConfigUiSecurityFilter extends OncePerRequestFilter {
      * 认出人之前。令牌形态没有登录页，公开它们等于把进门钥匙从地址栏里拿掉。
      */
     static final Set<String> PUBLIC_API = Set.of(
-            ConfigUiController.BASE_PATH + "/api/oidc/login",
-            ConfigUiController.BASE_PATH + "/api/oidc/callback",
-            ConfigUiController.BASE_PATH + "/api/oidc/backchannel-logout",
-            ConfigUiController.BASE_PATH + "/api/auth/state",
-            ConfigUiController.BASE_PATH + "/api/auth/login",
+            ConsolePaths.BASE_PATH + "/api/oidc/login",
+            ConsolePaths.BASE_PATH + "/api/oidc/callback",
+            ConsolePaths.BASE_PATH + "/api/oidc/backchannel-logout",
+            ConsolePaths.BASE_PATH + "/api/auth/state",
+            ConsolePaths.BASE_PATH + "/api/auth/login",
             // 通行密钥登录那两条与口令登录并列：它们本身就是进门的那一步，
             // 要求先登录才能调用等于把这条路整个封死。
             // 🔴 <b>只有 login 那两条</b>——登记那两条不在此列，理由见 ConfigUiPasskeyController
-            ConfigUiController.BASE_PATH + "/api/auth/passkey/login/options",
-            ConfigUiController.BASE_PATH + "/api/auth/passkey/login/verify");
+            ConsolePaths.BASE_PATH + "/api/auth/passkey/login/options",
+            ConsolePaths.BASE_PATH + "/api/auth/passkey/login/verify");
 
     /**
      * 身份已经认出来、但协议还没同意时仍然放行的接口
@@ -104,11 +105,11 @@ public class ConfigUiSecurityFilter extends OncePerRequestFilter {
      * 控制台里的东西一条也不在此列——这道闸关的正是控制台。
      */
     private static final Set<String> AGREEMENT_API = Set.of(
-            ConfigUiController.BASE_PATH + "/api/auth/state",
-            ConfigUiController.BASE_PATH + "/api/auth/agreement",
-            ConfigUiController.BASE_PATH + "/api/auth/agreement/accept",
+            ConsolePaths.BASE_PATH + "/api/auth/state",
+            ConsolePaths.BASE_PATH + "/api/auth/agreement",
+            ConsolePaths.BASE_PATH + "/api/auth/agreement/accept",
             // 退出登录不是控制台里的东西：登了却不想同意的人要能走，否则只能等会话过期
-            ConfigUiController.BASE_PATH + "/api/auth/logout");
+            ConsolePaths.BASE_PATH + "/api/auth/logout");
 
     /**
      * 不改变状态、因而不要求 CSRF 令牌的方法
@@ -188,18 +189,18 @@ public class ConfigUiSecurityFilter extends OncePerRequestFilter {
             return;
         }
 
-        if (path(request).equals(ConfigUiController.BASE_PATH + "/api/session-check")) {
+        if (path(request).equals(ConsolePaths.BASE_PATH + "/api/session-check")) {
             sessionCheckUsed.run();
         }
 
-        if ((path(request).equals(ConfigUiController.BASE_PATH + "/api/oidc/login")
-                || path(request).equals(ConfigUiController.BASE_PATH + "/api/oidc/callback")
-                || path(request).equals(ConfigUiController.BASE_PATH + "/api/oidc/backchannel-logout")) && !authService.oidcEnabled()) {
+        if ((path(request).equals(ConsolePaths.BASE_PATH + "/api/oidc/login")
+                || path(request).equals(ConsolePaths.BASE_PATH + "/api/oidc/callback")
+                || path(request).equals(ConsolePaths.BASE_PATH + "/api/oidc/backchannel-logout")) && !authService.oidcEnabled()) {
             response.setStatus(HttpStatus.NOT_FOUND.value());
             return;
         }
 
-        if (path(request).equals(ConfigUiController.BASE_PATH + "/api/oidc/backchannel-logout")) {
+        if (path(request).equals(ConsolePaths.BASE_PATH + "/api/oidc/backchannel-logout")) {
             chain.doFilter(request, response);
             return;
         }
@@ -470,7 +471,7 @@ public class ConfigUiSecurityFilter extends OncePerRequestFilter {
      */
     private boolean isHome(HttpServletRequest request) {
         String path = path(request);
-        return ConfigUiController.BASE_PATH.equals(path) || (ConfigUiController.BASE_PATH + "/").equals(path);
+        return ConsolePaths.BASE_PATH.equals(path) || (ConsolePaths.BASE_PATH + "/").equals(path);
     }
 
     /**

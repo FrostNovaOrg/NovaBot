@@ -1,5 +1,6 @@
 package org.frostnova.nova.core.config.ui;
 
+import org.frostnova.nova.core.plugin.console.ConfigurationGroup;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -27,7 +28,7 @@ class ConfigurationGroupsTest {
     @DisplayName("常用七组在前，顺序是 推送→告警→命令与权限→采集→报告外观→登录与安全→智能助手")
     void commonGroupsComeFirstInOrder() {
         List<String> common = new ArrayList<>();
-        for (ConfigurationGroups.Group group : ConfigurationGroups.all()) {
+        for (ConfigurationGroup group : ConfigurationGroups.all()) {
             if (!group.advanced()) {
                 common.add(group.id());
             }
@@ -40,7 +41,7 @@ class ConfigurationGroupsTest {
     @Test
     @DisplayName("高级两组排在最后，且只有这两组是高级")
     void advancedGroupsComeLast() {
-        List<ConfigurationGroups.Group> all = ConfigurationGroups.all();
+        List<ConfigurationGroup> all = ConfigurationGroups.all();
         List<String> advanced = new ArrayList<>();
         int firstAdvanced = -1;
 
@@ -65,7 +66,7 @@ class ConfigurationGroupsTest {
     void everyGroupIsWellFormed() {
         List<String> ids = new ArrayList<>();
 
-        for (ConfigurationGroups.Group group : ConfigurationGroups.all()) {
+        for (ConfigurationGroup group : ConfigurationGroups.all()) {
             assertTrue(group.id().matches("[a-z-]+"), "组标识要是 ASCII 小写，它会进地址与锚点: " + group.id());
             assertTrue(group.title() != null && !group.title().isBlank(), group.id() + " 没有标题");
             assertTrue(group.description() != null && !group.description().isBlank(),
@@ -80,7 +81,7 @@ class ConfigurationGroupsTest {
     @Test
     @DisplayName("取最长前缀：整段归一组时，其中单独指名的那一项归它自己那一组")
     void longestPrefixWins() {
-        Map<String, ConfigurationGroups.Group> contributed = new LinkedHashMap<>();
+        Map<String, ConfigurationGroup> contributed = new LinkedHashMap<>();
         contributed.put("starbot.test.foo", ConfigurationGroups.COLLECT);
         contributed.put("starbot.test.foo.logo", ConfigurationGroups.REPORT);
         ConfigurationGroups groups = ConfigurationGroups.of(List.of(() -> contributed));
@@ -97,9 +98,9 @@ class ConfigurationGroupsTest {
     @Test
     @DisplayName("两方申报同一前缀须抛 IllegalStateException")
     void duplicatePrefixAcrossPartiesIsRejected() {
-        Map<String, ConfigurationGroups.Group> first = new LinkedHashMap<>();
+        Map<String, ConfigurationGroup> first = new LinkedHashMap<>();
         first.put("starbot.test.dup", ConfigurationGroups.COLLECT);
-        Map<String, ConfigurationGroups.Group> second = new LinkedHashMap<>();
+        Map<String, ConfigurationGroup> second = new LinkedHashMap<>();
         second.put("starbot.test.dup", ConfigurationGroups.REPORT);
 
         IllegalStateException ex = assertThrows(IllegalStateException.class,
@@ -133,7 +134,7 @@ class ConfigurationGroupsTest {
     @Test
     @DisplayName("组的序号就是它在表里的位次")
     void orderMatchesPosition() {
-        List<ConfigurationGroups.Group> all = ConfigurationGroups.all();
+        List<ConfigurationGroup> all = ConfigurationGroups.all();
         for (int i = 0; i < all.size(); i++) {
             assertEquals(i, ConfigurationGroups.orderOf(all.get(i)), all.get(i).id() + " 的序号不对");
         }

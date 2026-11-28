@@ -1,5 +1,7 @@
 package org.frostnova.nova.core.analytics;
 
+import org.frostnova.nova.core.plugin.report.LiveDetail;
+import org.frostnova.nova.core.plugin.report.LiveMetricCatalog;
 import org.frostnova.nova.core.enums.LiveEndReason;
 import org.frostnova.nova.core.model.*;
 import org.junit.jupiter.api.*;

@@ -3,7 +3,7 @@ package org.frostnova.nova.adapter.outbox;
 import com.alibaba.fastjson2.JSONObject;
 import org.frostnova.nova.adapter.outbox.OutboxRecord.Streamer;
 import org.frostnova.nova.core.config.ui.*;
-import org.frostnova.nova.core.config.ui.auth.ConfigUiAccount;
+import org.frostnova.nova.core.plugin.console.ConfigUiAccount;
 import org.frostnova.nova.core.config.ui.auth.ConfigUiAuthService;
 import org.frostnova.nova.core.datasource.DataSourceServiceRegistry;
 import org.frostnova.nova.core.model.Message.PushKind;

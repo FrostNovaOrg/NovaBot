@@ -1,6 +1,6 @@
 package org.frostnova.nova.report;
 
-import org.frostnova.nova.core.service.LiveReportRedrawer;
+import org.frostnova.nova.core.plugin.report.LiveReportRedrawer;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 

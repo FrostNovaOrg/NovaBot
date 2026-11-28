@@ -3,7 +3,7 @@ package org.frostnova.nova.core.sender;
 import org.frostnova.nova.core.config.NovaCoreProperties;
 import org.frostnova.nova.core.enums.PushTargetType;
 import org.frostnova.nova.core.service.SessionQuietHoursService;
-import org.frostnova.nova.core.timeline.TimelineEventType;
+import org.frostnova.nova.core.plugin.data.TimelineEventType;
 import org.frostnova.nova.core.lang.StringUtil;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;

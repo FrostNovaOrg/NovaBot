@@ -1,6 +1,6 @@
 package org.frostnova.nova.console.assistant;
 
-import org.frostnova.nova.core.assistant.AssistantChartRenderer;
+import org.frostnova.nova.core.plugin.report.AssistantChartRenderer;
 
 import javax.xml.XMLConstants;
 import javax.xml.stream.XMLInputFactory;

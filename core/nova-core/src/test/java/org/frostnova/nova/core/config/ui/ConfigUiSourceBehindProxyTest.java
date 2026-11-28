@@ -1,5 +1,6 @@
 package org.frostnova.nova.core.config.ui;
 
+import org.frostnova.nova.core.plugin.console.ConsolePaths;
 import jakarta.servlet.Filter;
 import jakarta.servlet.http.HttpServletRequest;
 import org.frostnova.nova.core.config.ui.auth.LoginThrottle;
@@ -38,7 +39,7 @@ class ConfigUiSourceBehindProxyTest {
 
     private static final String OUTSIDER = "203.0.113.9";
 
-    private static final String PATH = ConfigUiController.BASE_PATH + "/api/status";
+    private static final String PATH = ConsolePaths.BASE_PATH + "/api/status";
 
     private static Filter framework;
 

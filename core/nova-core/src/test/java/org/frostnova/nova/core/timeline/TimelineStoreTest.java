@@ -1,5 +1,7 @@
 package org.frostnova.nova.core.timeline;
 
+import org.frostnova.nova.core.plugin.data.TimelineEvent;
+import org.frostnova.nova.core.plugin.data.TimelineEventType;
 import org.frostnova.nova.core.config.NovaCoreProperties;
 import org.frostnova.nova.core.lang.JsonlFiles;
 import org.junit.jupiter.api.BeforeEach;

@@ -7,7 +7,7 @@ import java.math.BigDecimal;
 import java.nio.file.Files;
 import java.nio.file.Path;
 
-import static org.frostnova.nova.core.service.LiveDataService.SERIES_BUCKET_MILLIS;
+import static org.frostnova.nova.core.plugin.data.LiveDataService.SERIES_BUCKET_MILLIS;
 
 /** 明细还有排行榜、词频等内容。只解码请求窗口内的两条人数序列。 */
 record AssistantMinuteSeries(BigDecimal[] online, BigDecimal[] watched) {

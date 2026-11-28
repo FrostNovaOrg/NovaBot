@@ -1,6 +1,8 @@
 package org.frostnova.nova.core.service;
 
-import org.frostnova.nova.core.analytics.LiveDetail;
+import org.frostnova.nova.core.plugin.data.LiveDataService;
+import org.frostnova.nova.core.plugin.report.LiveHighlight;
+import org.frostnova.nova.core.plugin.report.LiveDetail;
 import org.frostnova.nova.core.analytics.LiveHighlightFinder;
 import org.frostnova.nova.core.event.live.common.LiveOffEvent;
 import org.frostnova.nova.core.model.DanmuRecord;
@@ -121,7 +123,7 @@ public class LiveSessionDetailArchiver {
         // 高能时刻按**弹幕原文**的分钟密度算，而不是问某个指标名要序列：
         // 核心并不知道哪个指标是弹幕（指标名由各平台自行定义），
         // 而弹幕原文本身就是弹幕，这条路平台无关且与原文同源
-        List<LiveHighlightFinder.Highlight> highlights = LiveHighlightFinder.find(
+        List<LiveHighlight> highlights = LiveHighlightFinder.find(
                 danmuSeries(platform, uid, start, upTo), LiveDataService.SERIES_BUCKET_MILLIS, start, endTime);
 
         details.store(new LiveDetail(

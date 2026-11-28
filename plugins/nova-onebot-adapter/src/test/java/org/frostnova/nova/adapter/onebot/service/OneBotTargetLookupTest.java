@@ -1,6 +1,6 @@
 package org.frostnova.nova.adapter.onebot.service;
 
-import org.frostnova.nova.core.config.ui.auth.ConfigUiAccount;
+import org.frostnova.nova.core.plugin.console.ConfigUiAccount;
 import org.frostnova.nova.core.enums.PushTargetType;
 import org.junit.jupiter.api.*;
 import java.time.*;

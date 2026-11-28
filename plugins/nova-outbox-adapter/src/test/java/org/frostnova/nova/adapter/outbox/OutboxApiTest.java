@@ -1,26 +1,28 @@
 package org.frostnova.nova.adapter.outbox;
 
+import org.frostnova.nova.core.plugin.http.NovaApiProvider;
+import org.frostnova.nova.core.plugin.http.NovaApiScope;
 import com.alibaba.fastjson2.JSONObject;
 import jakarta.servlet.ServletContext;
 import org.frostnova.nova.adapter.outbox.OutboxRecord.Streamer;
 import org.frostnova.nova.core.api.*;
-import org.frostnova.nova.core.alert.AlertChannel;
+import org.frostnova.nova.core.plugin.health.AlertChannel;
 import org.frostnova.nova.core.alert.AlertService;
 import org.frostnova.nova.core.alert.HealthAlertMonitor;
 import org.frostnova.nova.core.config.NovaCoreProperties;
 import org.frostnova.nova.core.config.ui.RuntimeConfigurationApplier;
-import org.frostnova.nova.core.config.ui.RuntimeConfigurationApplierContributor;
-import org.frostnova.nova.core.config.ui.auth.ConfigUiAccount;
+import org.frostnova.nova.core.plugin.console.RuntimeConfigurationApplierContributor;
+import org.frostnova.nova.core.plugin.console.ConfigUiAccount;
 import org.frostnova.nova.core.config.ui.auth.ConfigUiAccountStore;
 import org.frostnova.nova.core.config.ui.auth.oidc.OidcClient;
 import org.frostnova.nova.core.model.Message.PushKind;
-import org.frostnova.nova.core.health.HealthProbe;
-import org.frostnova.nova.core.health.HealthStatus;
+import org.frostnova.nova.core.plugin.health.HealthProbe;
+import org.frostnova.nova.core.plugin.health.HealthStatus;
 import org.frostnova.nova.core.service.NovaSenderService;
 import org.frostnova.nova.core.service.NovaStateStore;
-import org.frostnova.nova.core.timeline.TimelineWriter;
-import org.frostnova.nova.core.timeline.TimelineEvent;
-import org.frostnova.nova.core.timeline.TimelineEventType;
+import org.frostnova.nova.core.plugin.data.TimelineWriter;
+import org.frostnova.nova.core.plugin.data.TimelineEvent;
+import org.frostnova.nova.core.plugin.data.TimelineEventType;
 import org.frostnova.nova.core.util.MessageImageAddressPolicy;
 import org.frostnova.nova.core.web.SecurityHeadersFilter;
 import org.junit.jupiter.api.*;
@@ -170,7 +172,7 @@ class OutboxApiTest {
                 new org.frostnova.nova.core.health.PushActivityRecorder(TimelineWriter.NONE),
                 new org.frostnova.nova.core.sender.PushGate(properties), TimelineWriter.NONE,
                 new org.frostnova.nova.core.service.AtAllQuotaService(properties),
-                beans.getBeanProvider(org.frostnova.nova.core.sender.AtAllPermissionResolver.class),
+                beans.getBeanProvider(org.frostnova.nova.core.plugin.push.AtAllPermissionResolver.class),
                 new org.frostnova.nova.core.sender.FirstPushTipService(new NovaStateStore(properties))));
         var push = new org.frostnova.nova.core.api.push.PushApiProvider(beans.getBeanProvider(NovaSenderService.class),
                 beans.getBeanProvider(org.frostnova.nova.core.sender.NovaMessageSender.class),

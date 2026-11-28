@@ -20,8 +20,8 @@ import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Path;
 
-import static org.frostnova.nova.core.assistant.AssistantChartRenderer.PLOT_HEIGHT;
-import static org.frostnova.nova.core.assistant.AssistantChartRenderer.PLOT_WIDTH;
+import static org.frostnova.nova.core.plugin.report.AssistantChartRenderer.PLOT_HEIGHT;
+import static org.frostnova.nova.core.plugin.report.AssistantChartRenderer.PLOT_WIDTH;
 
 /** 手绘转图子进程的入口。字体就绪后通知父进程，再通过管道收 SVG、发 PNG。 */
 public final class AssistantSketchRaster {

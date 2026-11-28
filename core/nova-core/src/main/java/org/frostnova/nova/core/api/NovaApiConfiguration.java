@@ -1,5 +1,6 @@
 package org.frostnova.nova.core.api;
 
+import org.frostnova.nova.core.plugin.http.NovaApiProvider;
 import org.frostnova.nova.core.config.NovaCoreProperties;
 import org.frostnova.nova.core.config.ui.ConfigUiRegistrar;
 import org.frostnova.nova.core.config.ui.auth.ConfigUiAccountStore;

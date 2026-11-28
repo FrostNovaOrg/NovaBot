@@ -1,7 +1,7 @@
 package org.frostnova.nova.core.config.ui;
 
-import org.frostnova.nova.core.timeline.TimelineEvent;
-import org.frostnova.nova.core.timeline.TimelineEventType;
+import org.frostnova.nova.core.plugin.data.TimelineEvent;
+import org.frostnova.nova.core.plugin.data.TimelineEventType;
 import org.frostnova.nova.core.util.DurableFiles;
 import lombok.extern.slf4j.Slf4j;
 

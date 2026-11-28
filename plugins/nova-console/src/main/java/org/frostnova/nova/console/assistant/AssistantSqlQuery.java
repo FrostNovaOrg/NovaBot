@@ -3,7 +3,7 @@ package org.frostnova.nova.console.assistant;
 import com.alibaba.fastjson2.JSONFactory;
 import com.alibaba.fastjson2.JSONObject;
 import com.alibaba.fastjson2.JSONReader;
-import org.frostnova.nova.core.analytics.LiveMetricCatalog;
+import org.frostnova.nova.core.plugin.report.LiveMetricCatalog;
 import org.frostnova.nova.core.analytics.StatisticsDay;
 import org.frostnova.nova.core.analytics.StreamerStartSlots;
 import org.frostnova.nova.core.lang.JsonlFiles;
@@ -39,7 +39,7 @@ import static org.frostnova.nova.console.assistant.AssistantAudienceHistory.MAX_
 import static org.frostnova.nova.console.assistant.AssistantAudienceIndex.NO_DAY;
 import static org.frostnova.nova.console.assistant.AssistantSqlRequest.Table;
 import static org.frostnova.nova.console.assistant.AssistantSqlRequest.rejected;
-import static org.frostnova.nova.core.service.LiveDataService.SERIES_BUCKET_MILLIS;
+import static org.frostnova.nova.core.plugin.data.LiveDataService.SERIES_BUCKET_MILLIS;
 
 /** 将请求窗口内选中的归档行流式写入一次性的数据库。 */
 final class AssistantSqlQuery {

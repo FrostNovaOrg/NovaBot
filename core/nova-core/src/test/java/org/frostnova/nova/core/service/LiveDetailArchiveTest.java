@@ -1,9 +1,9 @@
 package org.frostnova.nova.core.service;
 
+import org.frostnova.nova.core.plugin.report.LiveHighlight;
 import com.alibaba.fastjson2.JSON;
 import com.alibaba.fastjson2.JSONObject;
-import org.frostnova.nova.core.analytics.LiveDetail;
-import org.frostnova.nova.core.analytics.LiveHighlightFinder;
+import org.frostnova.nova.core.plugin.report.LiveDetail;
 import org.frostnova.nova.core.config.NovaCoreProperties;
 import org.frostnova.nova.core.model.DanmuRecord;
 import org.frostnova.nova.core.model.LiveGap;
@@ -667,7 +667,7 @@ class LiveDetailArchiveTest {
         return new LiveDetail(LiveDetail.VERSION, PLATFORM, UID, "主播甲", 20002L,
                 START, START + 240 * MINUTE, 14400,
                 Map.of("danmu_count", 20000.0), userCounts, series, rankings, words,
-                List.of(new LiveHighlightFinder.Highlight(START + 42 * MINUTE, 211, 4.25)),
+                List.of(new LiveHighlight(START + 42 * MINUTE, 211, 4.25)),
                 List.of(new RoomInfoSnapshot(START, "开播时的标题", "虚拟主播")),
                 List.of(), peaks, List.of());
     }
@@ -728,7 +728,7 @@ class LiveDetailArchiveTest {
                 Map.of("danmu_count", danmuSeries),
                 Map.of("danmu_users", ranking),
                 words,
-                List.of(new LiveHighlightFinder.Highlight(start + 42 * MINUTE, 34, 4.25)),
+                List.of(new LiveHighlight(start + 42 * MINUTE, 34, 4.25)),
                 List.of(new RoomInfoSnapshot(start, "开播时的标题", "虚拟主播"),
                         new RoomInfoSnapshot(start + 42 * MINUTE, "改过一次的标题", "虚拟主播")),
                 List.of(new LiveGap(start + 10 * MINUTE, start + 12 * MINUTE, LiveGap.Reason.RESTART)),

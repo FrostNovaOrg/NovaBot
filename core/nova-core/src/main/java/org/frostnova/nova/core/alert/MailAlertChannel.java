@@ -1,5 +1,6 @@
 package org.frostnova.nova.core.alert;
 
+import org.frostnova.nova.core.plugin.health.AlertChannel;
 import org.frostnova.nova.core.config.NovaCoreProperties;
 import org.frostnova.nova.core.config.ui.AlertReadiness;
 import org.frostnova.nova.core.service.NovaMailService;

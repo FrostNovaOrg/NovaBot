@@ -2,8 +2,8 @@ package org.frostnova.nova.adapter.onebot.health;
 
 import org.frostnova.nova.adapter.onebot.config.OneBotAdapterPluginProperties;
 import org.frostnova.nova.core.config.NovaCoreProperties;
-import org.frostnova.nova.core.health.HealthProbe;
-import org.frostnova.nova.core.health.HealthStatus;
+import org.frostnova.nova.core.plugin.health.HealthProbe;
+import org.frostnova.nova.core.plugin.health.HealthStatus;
 import org.frostnova.nova.core.model.Sender;
 import org.frostnova.nova.core.service.NovaSenderService;
 import org.junit.jupiter.api.DisplayName;

@@ -2,7 +2,7 @@ package org.frostnova.nova.bilibili.command;
 
 import org.frostnova.nova.core.model.LiveSession;
 import org.frostnova.nova.core.model.PushUser;
-import org.frostnova.nova.core.service.LiveDataService;
+import org.frostnova.nova.core.plugin.data.LiveDataService;
 import org.frostnova.nova.core.service.LiveSessionArchive;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.params.ParameterizedTest;

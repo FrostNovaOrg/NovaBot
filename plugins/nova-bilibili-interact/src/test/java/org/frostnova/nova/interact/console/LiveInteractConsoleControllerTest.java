@@ -6,7 +6,7 @@ import org.frostnova.nova.bilibili.service.BilibiliPkOpponentService;
 import org.frostnova.nova.core.config.NovaCoreProperties;
 import org.frostnova.nova.core.event.datasource.change.NovaDataSourceAddEvent;
 import org.frostnova.nova.core.model.PushUser;
-import org.frostnova.nova.core.service.LiveDataService;
+import org.frostnova.nova.core.plugin.data.LiveDataService;
 import org.frostnova.nova.core.service.NovaStateStore;
 import org.frostnova.nova.interact.auto.AutoDanmakuQueue;
 import org.frostnova.nova.interact.auto.InteractStore;

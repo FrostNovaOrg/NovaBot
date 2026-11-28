@@ -8,7 +8,7 @@ import org.frostnova.nova.core.event.datasource.change.NovaDataSourceAddEvent;
 import org.frostnova.nova.core.event.datasource.change.NovaDataSourceRemoveEvent;
 import org.frostnova.nova.core.event.datasource.change.NovaDataSourceUpdateEvent;
 import org.frostnova.nova.core.exception.DataSourceException;
-import org.frostnova.nova.core.handler.NovaEventHandler;
+import org.frostnova.nova.core.plugin.push.NovaEventHandler;
 import org.frostnova.nova.core.model.PushMessage;
 import org.frostnova.nova.core.model.PushTarget;
 import org.frostnova.nova.core.model.PushUser;

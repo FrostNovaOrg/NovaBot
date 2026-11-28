@@ -2,7 +2,7 @@ package org.frostnova.nova.report.painter;
 
 import org.frostnova.nova.bilibili.model.BilibiliLiveMetric;
 import org.frostnova.nova.core.model.UserScore;
-import org.frostnova.nova.core.service.LiveDataService;
+import org.frostnova.nova.core.plugin.data.LiveDataService;
 
 import java.util.LinkedHashMap;
 import java.util.List;

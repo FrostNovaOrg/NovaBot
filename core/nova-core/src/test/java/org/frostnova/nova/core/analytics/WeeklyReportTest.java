@@ -1,5 +1,10 @@
 package org.frostnova.nova.core.analytics;
 
+import org.frostnova.nova.core.plugin.report.LiveMetricCatalog;
+import org.frostnova.nova.core.plugin.report.StreamerComposition;
+import org.frostnova.nova.core.plugin.report.StreamerCoverage;
+import org.frostnova.nova.core.plugin.report.StreamerRange;
+import org.frostnova.nova.core.plugin.report.WeeklyReport;
 import com.alibaba.fastjson2.JSON;
 import org.frostnova.nova.core.enums.LiveEndReason;
 import org.frostnova.nova.core.model.LiveSession;
@@ -46,8 +51,8 @@ class WeeklyReportTest {
         var r = report(true);
         assertEquals(5, r.metrics().get("sessions"));
         assertEquals(1, r.daily().get(6).sessions(), "凌晨场次应归入周日");
-        assertEquals(new StreamerInsights.Range(FROM, TO), WeeklyReport.previousWeek(NOW));
-        assertEquals(new StreamerInsights.Range(FROM.minusSeconds(7 * 86400), FROM),
+        assertEquals(new StreamerRange(FROM, TO), WeeklyReport.previousWeek(NOW));
+        assertEquals(new StreamerRange(FROM.minusSeconds(7 * 86400), FROM),
                 WeeklyReport.previousWeek(TO.minusSeconds(3600)), "周一五点应再退一周");
     }
     @Test @DisplayName("凌晨场次写真实月日，避免被当成统计周首日")
@@ -159,7 +164,7 @@ class WeeklyReportTest {
     void coverageNames() {
         var d = report(false);
         var data = new WeeklyReport.Data(d.streamerName(), d.firstDay(), d.lastDay(), d.metrics(), d.fans(), d.composition(),
-                new StreamerInsights.Coverage(1, 2, 3, 4), d.daily(), d.chartMetric());
+                new StreamerCoverage(1, 2, 3, 4), d.daily(), d.chartMetric());
         var text = WeeklyReport.coverage(data);
         assertTrue(text.contains("含无法识别的观众 2 场"));
         assertTrue(text.contains("完整性未知 3 场"));
@@ -170,7 +175,7 @@ class WeeklyReportTest {
     void compositionThousands() {
         var d = report(false);
         var data = new WeeklyReport.Data(d.streamerName(), d.firstDay(), d.lastDay(), d.metrics(), d.fans(),
-                new StreamerInsights.Composition(12345, 4228), d.coverage(), d.daily(), d.chartMetric());
+                new StreamerComposition(12345, 4228), d.coverage(), d.daily(), d.chartMetric());
         String expected = "本周首次记录 12,345 人 · 回访 4,228 人";
         assertEquals(expected, WeeklyReport.composition(data));
         assertTrue(WeeklyReport.text(data).contains(expected));
