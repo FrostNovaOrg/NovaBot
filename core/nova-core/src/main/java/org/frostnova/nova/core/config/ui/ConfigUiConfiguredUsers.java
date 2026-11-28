@@ -70,5 +70,41 @@ public class ConfigUiConfiguredUsers {
         return new ArrayList<>(users.values());
     }
 
+    /**
+     * 这位主播在推送配置里配没配着这个通道
+     * <p>
+     * 停用的主播、停用的通道也算：判的是「配着」，不是「正在推」。
+     * 「只能发送到这位主播自己的通道」与成员清理订阅名单都按这一条判，两处不各写一份。
+     * 写坏的条目（不是对象、uid 不是数字之类）逐条跳过，与 {@link #users} 同一口径：
+     * 别人的一条坏了，不连累这位主播自己那一条。
+     * @param users 推送配置文件里的那个数组，见 {@link #raw()}
+     * @param platform 主播平台
+     * @param uid 主播 uid
+     * @param pushPlatform 推送平台
+     * @param type 群或好友
+     * @param num 群号或好友号
+     * @return 配着时为真
+     */
+    public static boolean hasTarget(JSONArray users, String platform, Long uid, String pushPlatform, PushTargetType type, Long num) {
+        if (users == null || pushPlatform == null || num == null || type == null) return false;
+        for (Object entry : users) {
+            if (!(entry instanceof JSONObject user)) continue;
+            try {
+                if (!Objects.equals(platform, user.getString("platform")) || !Objects.equals(uid, user.getLong("uid"))) continue;
+                JSONArray targets = user.getJSONArray("targets");
+                if (targets == null) continue;
+                for (Object value : targets) {
+                    if (!(value instanceof JSONObject target)) continue;
+                    if (Objects.equals(pushPlatform, target.getString("platform"))
+                            && Objects.equals(type.getCode(), target.getInteger("type"))
+                            && Objects.equals(num, target.getLong("num"))) return true;
+                }
+            } catch (RuntimeException malformed) {
+                // A malformed entry must not hide the rest of the inventory.
+            }
+        }
+        return false;
+    }
+
     private static String key(PushUser user) { return user.getPlatform() + ":" + user.getUid(); }
 }
