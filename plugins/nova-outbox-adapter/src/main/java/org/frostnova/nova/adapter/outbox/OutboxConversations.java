@@ -43,10 +43,22 @@ public class OutboxConversations implements PushTargetDirectory, PushTargetLooku
 
     /** 管理员拿全表（含停用的）；成员只拿挂在自己名下主播上的那几个，停用了的照样在 */
     public List<Conversation> list(ConfigUiAccount account) {
-        var all = list();
-        if (!OutboxAssignments.member(account)) return all;
-        Set<Long> own = assignments.conversations(account);
-        return all.stream().filter(conversation -> own.contains(conversation.id())).toList();
+        if (!OutboxAssignments.member(account)) return list();
+        return only(assignments.conversations(account));
+    }
+
+    /**
+     * 统一接口的会话清单：管理员的令牌拿全表；成员的令牌只拿挂在它看得见的主播上的那几个，停用了的照样在
+     * @param admin   调用者是管理员
+     * @param visible 调用者看得见的主播，与通知那几条路由用的是同一个判断
+     */
+    List<Conversation> list(boolean admin, java.util.function.Predicate<OutboxRecord.Streamer> visible) {
+        if (admin) return list();
+        return only(assignments.conversations(visible));
+    }
+
+    private List<Conversation> only(Set<Long> own) {
+        return list().stream().filter(conversation -> own.contains(conversation.id())).toList();
     }
 
     public Conversation create(String name, String remark, int minIntervalSeconds, int dailyLimit) {
