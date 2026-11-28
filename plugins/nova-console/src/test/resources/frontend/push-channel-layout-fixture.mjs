@@ -246,8 +246,17 @@ function idNode(id) {
 }
 
 const htmlClasses = new Set();
+const head = new MiniNode('head');
 
 globalThis.document = {
+  getElementById(id) {
+    const selector = '#' + id;
+    for (const root of [head, ...byId.values()]) {
+      const found = root.querySelector(selector);
+      if (found) return found;
+    }
+    return null;
+  },
   querySelector: selector => {
     const sel = String(selector);
     return sel.startsWith('#') ? idNode(sel.slice(1)) : null;
@@ -260,6 +269,7 @@ globalThis.document = {
   },
   addEventListener() {},
   removeEventListener() {},
+  head,
   body: idNode('body'),
   activeElement: null,
   documentElement: {
