@@ -129,7 +129,6 @@
       '/state/revenue', '/state/quiet', '/state/subscription', '/auth/agreement/revoke'].includes(path)
       || /^\/weekly-report\/[^/]+\/\d+\/trial$/.test(path)
       || /^\/live-report\/[^/]+\/\d+\/send-latest$/.test(path)
-      || /^\/event-tokens\/[^/]+\/revoke$/.test(path)
       || /^\/auth\/passkeys\/[^/]+$/.test(path)) return ok();
     return null;
   }
@@ -141,11 +140,9 @@
     // Assets may be fetched normally, but no remote requests or unknown writes escape.
     if (url.origin === location.origin && method === 'GET'
       && (path.startsWith('/config/assets/') || path.startsWith('/console-demo/'))) return nativeFetch(input, options);
-    if (url.origin === location.origin && (path === '/nova/readonly-token'
-      || path.startsWith('/config/api/auth/passkey/') || path === '/config/api/event-tokens'
-        && method !== 'GET' || path === '/config/api/napcat/credential')) {
+    if (url.origin === location.origin && (path.startsWith('/config/api/auth/passkey/')
+      || path === '/config/api/napcat/credential')) {
       notice(deviceMessage);
-      // Both the direct token call and api() display this response as a plain message.
       return json({success: false, message: deviceMessage});
     }
     if (url.origin === location.origin && path.startsWith('/config/api/')) {
@@ -214,7 +211,7 @@
     // Stop before a platform authenticator is requested, without changing passkeys.js.
     document.addEventListener('click', event => {
       const button = event.target.closest('button');
-      if (button && (/通行密钥/.test(button.textContent) || button.id === 'tk-issue')) {
+      if (button && /通行密钥/.test(button.textContent)) {
         event.preventDefault(); event.stopImmediatePropagation(); notice(deviceMessage);
       }
     }, true);

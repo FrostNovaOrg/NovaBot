@@ -187,7 +187,6 @@ const stubs = {
   'settings-auth.js': ['setAuthState'],
   'settings.js': ['copyConfigPath','discard','filterSettings','focusGroup','renderConfigPath','renderGeneral','save','stopWatchingGroups','toggleKeyNames'],
   'setup.js': ['notePlatformsArrived','openSetup','stopSetupPolling'],
-  'tokens.js': ['clearIssuedToken','loadTokens'],
   'outbox.js': ['render','refresh'], 'push.js': ['render','refresh'], 'advanced.js': ['render','refresh'], 'history.js': ['render','refresh'],
 };
 const modules = new Map();

@@ -21,7 +21,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
  * 同一样东西两个叫法，人会以为是两样：「现在的口令不对」说的是哪一把？
  * <p>
  * 「口令」留给机器人程序界面那一把（与控制台互不相干，页上正是靠这两个词把它们分开）；
- * 事件流那一把叫「只读访问令牌」。查的只是给人看的字：Java 里的字符串字面量（日志除外），
+ * 检查给人看的字：Java 里的字符串字面量（日志除外），
  * 页面与脚本里注释之外的字。注释、日志、标识符不管。
  */
 @DisplayName("控制台登录的提示一律叫密码")
@@ -49,16 +49,13 @@ class ConsolePasswordWordingTest {
      */
     private static final List<String> FRONTEND = List.of(
             "login.html", "index.html", "setup.js", "settings-auth.js", "passkeys.js",
-            "main.js", "home-model.js", "login-model.js", "tokens-model.js");
+            "main.js", "home-model.js", "login-model.js");
 
     /**
-     * 注释之外仍可以写「口令」的说法：机器人程序界面那一把、日志页里「口令与 Cookie」那一类串；
-     * 事件流那一把的几处叫法照列。访问令牌页下半那一节叫「外部面板只读口令」，好与上半的访问令牌分开，
-     * 连接页外部面板卡上去那一节的链接说「管理口令」——两处说的都是事件流那一把，不是控制台密码
+     * 注释之外仍可以写「口令」的说法，涵盖机器人程序界面和日志页的凭据说明。
      */
     private static final List<String> NOT_THE_CONSOLE = List.of(
-            "界面的口令", "界面口令", "WebUI 的口令", "只读访问令牌", "签发新令牌", "已签发的令牌", "口令与 Cookie",
-            "外部面板只读口令", "去访问令牌页管理口令");
+            "界面的口令", "界面口令", "WebUI 的口令", "口令与 Cookie");
 
     private static final Pattern LOG_CALL = Pattern.compile("(^|[^\\w.])log\\.(trace|debug|info|warn|error)\\s*\\(");
 
@@ -85,7 +82,7 @@ class ConsolePasswordWordingTest {
     }
 
     @Test
-    @DisplayName("🔴 登录、上锁、改密码、二次验证与通行密钥的页上字不写「口令」，机器人界面与只读口令那几处除外")
+    @DisplayName("登录、上锁、改密码、二次验证与通行密钥的页上字不写「口令」")
     void pagesSayPassword() throws IOException {
         Path ui = module().resolve("src/main/resources/config-ui");
         List<String> found = new ArrayList<>();

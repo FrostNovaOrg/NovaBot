@@ -7,8 +7,7 @@ const ui = new URL('../../../main/resources/config-ui/', import.meta.url);
 const js = readFileSync(new URL('main.js', ui), 'utf8');
 const html = readFileSync(new URL('index.html', ui), 'utf8');
 const slice = (from, to) => js.slice(js.indexOf(from), js.indexOf(to));
-const setup = `export default function ({store, api, $, el, document, location, window, clearIssuedApiToken,
-  clearIssuedToken}) {
+const setup = `export default function ({store, api, $, el, document, location, window, clearIssuedApiToken}) {
   const noop = () => {};
   const holdPageHeight = noop, markDirty = noop, focusCard = noop, syncLogView = noop;
   const stopFollow = noop, stopWatchingGroups = noop;
@@ -67,11 +66,9 @@ async function mount(pages, {role = 'ADMIN', singleStreamer = null} = {}) {
     querySelectorAll: selector => selector === '#nav a' ? nav.children : selections[selector] || [],
   };
   let cleared = 0;
-  let legacyCleared = 0;
   const {mountPages, applyRoute, applyRoleView, groupTopPageLinks} = bind({store,
     api: async () => ({pages, accessiblePages: pages.map(page => page.id)}), $, el, document,
-    location, window: {scrollTo() {}}, clearIssuedApiToken: () => { cleared++; },
-    clearIssuedToken: () => { legacyCleared++; }});
+    location, window: {scrollTo() {}}, clearIssuedApiToken: () => { cleared++; }});
   applyRoleView();
   await mountPages({active: true, controller: new AbortController()});
   groupTopPageLinks();
@@ -82,7 +79,6 @@ async function mount(pages, {role = 'ADMIN', singleStreamer = null} = {}) {
     backHref: () => back && !back.hidden ? back.querySelector('a').getAttribute('href') : null,
     hash: () => location.hash,
     cleared: () => cleared,
-    legacyCleared: () => legacyCleared,
     open(hash) {
       location.hash = hash;
       applyRoute(false);
@@ -161,7 +157,6 @@ await check('访问令牌页可返回设置，离开时清掉刚签发的明文'
   assert.equal(console.backHref(), '#/settings');
   assert.equal(console.open(console.backHref())?.id, 'page-settings');
   assert.equal(console.cleared(), 1);
-  assert.equal(console.legacyCleared(), 1, '离开访问令牌页时没清掉只读口令的明文');
 });
 
 await check('旧地址 #/tokens 转到访问令牌页', async () => {

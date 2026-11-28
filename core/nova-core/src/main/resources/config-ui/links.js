@@ -86,21 +86,18 @@ function paint(card) {
 /**
  * 刷新连接卡，打开页面或切换通道时也重取测试消息目标。
  *
- * 三个请求并发发出、一起等：分三次画的话，几张卡各按不同时刻的数据上色，屏幕上互相矛盾。
- * 只读口令清单只拿来算外部面板卡上的状态；签发与名单在访问令牌页下半，由那一节自己取。
+ * 状态与登录请求并发发出，两个回包到齐后再画卡片。
  */
 export async function refreshLinks(withTargets = false) {
   const request = ++linksLoad;
   const statusRequest = api('/status');
   const targets = withTargets ? loadTargets(false, statusRequest) : null;
   try {
-    const [status, login, tokens] = await Promise.all([
-      statusRequest, api('/login'), api('/event-tokens')]);
+    const [status, login] = await Promise.all([statusRequest, api('/login')]);
 
     if (request !== linksLoad) return;
     renderStatus(status);
-    model = linksModel(status, login, linkCards, tokens.tokens || [],
-      phrase('bot.impl', v => '机器人（' + v + '）', '机器人'), tokens.stream);
+    model = linksModel(status, login, linkCards, phrase('bot.impl', v => '机器人（' + v + '）', '机器人'));
     renderBotChannel('bot', status.botChannel, () => refreshLinks(true),
       model.cards.find(card => card.key === 'bot')?.unused);
     model.cards.forEach(paint);
