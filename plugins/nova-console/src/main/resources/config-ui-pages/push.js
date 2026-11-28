@@ -14,7 +14,7 @@
  */
 
 import {ask, keepTabInside} from './confirm.js';
-import {$, api, clearLoading, CONSOLE, el, esc, loadingHtml, markDirty, phrase, request, say, term} from './core.js';
+import {$, api, clearLoading, CONSOLE, el, esc, loadingHtml, markDirty, phrase, reloadChangeSources, request, say, term} from './core.js';
 import {resolveTarget, targetOptions} from './links-model.js';
 import {
   atAllStatus, buildDirectory, canMigrateGroup, channelIndex, channelName, channelRevenueVisible, channelSession,
@@ -580,16 +580,26 @@ function routeFromHash() {
 export function refresh(route) {
   // 宿主整体刷新也会调用隐藏页；只有地址栏落在本页才算进入。
   if (!/^#\/?push(?:[/?]|$)/.test(location.hash || '')) return;
-  // 第一次 reload 会整份替换配置，等它取到清单再显示可编辑内容。
+  // 第一次 reload 会整份替换配置；在它返回前不显示可编辑内容。
   if (!datasourceGeneration) return;
   const r = route && typeof route.sub === 'string' ? route : routeFromHash();
   const entering = !pageLive;
   pageLive = true;
   showPush(r.sub, r.tail);
-  // 宿主整份载入完成后的 refresh 不带路由参数，此时已经有最新清单。
-  if (entering) return loadPushPage(route ? mergeNewPushUsers() : undefined);
-  // 整体载入末尾平台清单与配置才齐备，补上先前尚不能查询的昵称。
-  return decoratePushData();
+  // 整体载入末尾平台清单才齐备，补上先前尚不能查询的昵称。
+  if (!entering) return decoratePushData();
+  // 宿主整份载入完成后的 refresh 不带路由参数，按刚才那一趟的结果绘制。
+  if (!route) return loadPushPage();
+  if (datasourceGeneration > 0) return loadPushPage(mergeNewPushUsers());
+
+  // 整份清单还没读成功过，再次进页时重试。重试期间来回切页共用这趟请求。
+  if (!retryingUsers) {
+    const status = $('#status-text').textContent;
+    retryingUsers = reloadChangeSources({only: 'push'}).then(quiet => {
+      if (quiet && pageLive && $('#status-text').textContent === status) say('');
+    }).finally(() => { retryingUsers = null; });
+  }
+  return loadPushPage(retryingUsers);
 }
 
 /** 离开本页时收起抽屉 */
@@ -649,7 +659,9 @@ const userVersions = new Map();
 const userLoads = new Map();
 const conflictedUsers = new Set();
 const migratingUsers = new Set();
+// 0 等待首次读取，-1 首次读取失败，正数为成功载入的代次。
 let datasourceGeneration = 0;
+let retryingUsers;
 const CONFLICT_TEXT = '这位主播的配置刚被别人改过，请重新载入';
 const userKey = user => user.platform + ':' + user.uid;
 const userPath = user => '/datasource/users/' + encodeURIComponent(user.platform) + '/' + encodeURIComponent(user.uid);
@@ -3203,10 +3215,12 @@ export async function reload(options) {
   if (!keepSessionDrafts) clearSessionDrafts();
   const knownNames = new Map((pushData || []).filter(user => user._uname)
     .map(user => [user.platform + ':' + user.uid, user]));
-  const res = await api('/datasource/users');
+  const res = await api('/datasource/users').finally(() => {
+    if (!datasourceGeneration) datasourceGeneration = -1;
+  });
   try {
     if (!res.success || !Array.isArray(res.users)) throw new Error(res.message || '无法读取主播列表');
-    datasourceGeneration++;
+    datasourceGeneration = Math.max(1, datasourceGeneration + 1);
     userVersions.clear();
     userLoads.clear();
     conflictedUsers.clear();

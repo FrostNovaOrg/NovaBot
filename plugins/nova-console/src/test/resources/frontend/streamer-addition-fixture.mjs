@@ -52,7 +52,7 @@ async function waitFor(fact, message) {
 
 if (pushEntry) {
   const push = await import('../../../main/resources/config-ui-pages/push.js');
-  const {markDirty, registerChangeSource} = await import('./core.js');
+  const {markDirty, registerChangeSource, reloadChangeSources} = await import('./core.js');
   const user = uid => ({platform: 'bilibili', uid, enabled: true, targets: []});
   const disk = [user(1), user(2)];
   let indexUnavailable = false;
@@ -128,6 +128,35 @@ if (pushEntry) {
     assert.equal(push.changeCount(), 2);
   });
   push.leave();
+
+  await check('首次读取主播清单失败仍显示通道一览，再次进页后恢复', async () => {
+    const freshPush = await import('../../../main/resources/config-ui-pages/push.js?initial-load-failure');
+    registerChangeSource('push', {...freshPush, displayName: '推送'});
+    freshPush.render(section);
+    indexUnavailable = true;
+    const reads = indexReads();
+    location.hash = '#/push';
+    await freshPush.refresh({sub: '', tail: ''});
+    assert.equal(indexReads(), reads, '宿主载入前不应请求主播清单');
+    assert.equal(await reloadChangeSources(), false);
+    await freshPush.refresh();
+    assert.equal(indexReads(), reads + 1, '首次打开只尝试读取一次主播清单');
+    assert.match(query('#status-text').textContent, /推送.*数据加载失败.*无法连接到服务器/);
+    assert.ok(query('#push-right').querySelectorAll('h3').some(node => node.textContent === '通道一览'),
+      '首次读取失败后没有显示通道一览');
+
+    freshPush.leave();
+    location.hash = '#/streamers';
+    indexUnavailable = false;
+    location.hash = '#/push';
+    await freshPush.refresh({sub: '', tail: ''});
+    assert.equal(indexReads(), reads + 2, '恢复连接后再次进页没有读取主播清单');
+    assert.ok(query('#push-tree').querySelectorAll('.tn-nm').some(node => /\b1\b/.test(node.textContent)),
+      '读到清单后左树没有显示主播');
+    assert.equal(freshPush.changeCount(), 0);
+    assert.equal(query('#status-text').textContent, '');
+    freshPush.leave();
+  });
 } else {
   const page = await import('../../../main/resources/config-ui-pages/streamers.js');
   const found = {success: true, uid: 42, uname: '样例主播', roomId: 123};
