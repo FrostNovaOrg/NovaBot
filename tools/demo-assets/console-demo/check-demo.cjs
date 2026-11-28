@@ -95,11 +95,10 @@ async function main() {
   equal((await (await request('/auth/logout?all=true', {method: 'POST'})).json()).count, 0);
   equal((await (await request('/bot/targets/refresh', {method: 'POST'})).json()).stale, false);
   equal((await (await request('/state/commands', {method: 'POST', body: '{"commands":["a"]}'})).json()).changed, 1);
-  for (const path of ['/auth/passkey/register/options', '/event-tokens', '/napcat/credential']) {
+  for (const path of ['/auth/passkey/register/options', '/napcat/credential']) {
     const reply = await (await request(path, {method: 'POST'})).json();
     equal(reply.success, false); equal(reply.message.includes('演示'), true);
   }
-  equal((await (await context.fetch('/nova/readonly-token', {method: 'POST'})).json()).message.includes('演示'), true);
   const weekly = await request('/weekly-report/bilibili/1/preview', {method: 'POST',
     body: JSON.stringify({...channel, revenueVisible: false, audience: false, reportPalette: null})});
   equal(weekly.headers.get('Content-Type'), 'image/png');

@@ -1,12 +1,11 @@
 /**
  * 连接页视图模型
  *
- * 把 /api/status、/api/login、/api/pages 与只读口令清单算成连接页的状态卡：
- * 各自的灯色、那句状态说明、以及要人动手时该说的话。
+ * 依据 /api/status、/api/login、/api/pages 计算连接卡的灯色、状态说明和操作提示。
  *
  * 刻意不碰 DOM，也不发请求。连接页要在「登录态 × 机器人态」九种组合下都说得对，
  * 而这九种在真机上凑齐一次的代价极高——掉登录要等凭据过期，机器人掉线要去把 OneBot 实现停掉，
- * 未配置那一档只在刚装好的机器上出现一次。算成纯函数之后，喂十二份回包跑一遍就能逐条对答案
+ * 未配置那一档只在刚装好的机器上出现一次。算成纯函数之后，喂十份回包跑一遍就能逐条对答案
  * （tools/links-model-check.sh），渲染那一层只管把算好的摆上去。
  *
  * 本文件里没有任何一个直播平台的名字：平台卡的标题取自插件登记时报的显示名，
@@ -22,19 +21,6 @@ import {OFFICIAL_BOT_CARD, probesIn, worstLamp} from './home-model.js';
  * 首页链路图上「QQ」那一站的落点<b>不</b>读这个常量，而是从卡片清单里查——理由见 {@link cardAnchor}。
  */
 const BOT_KEY = 'bot';
-
-/**
- * 外部面板那张卡的固定标识
- *
- * 同样是页面上那张卡的 id（{@code id="card-panel"}）。
- */
-const PANEL_KEY = 'panel';
-
-/**
- * 设置页上登记页面来源的那一项，以及跳过去的地址（服务组）
- */
-const ORIGIN_SETTING = '「设置 → 高级选项 → 服务 → 事件输出 · 页面来源」';
-const ORIGIN_SETTING_HREF = '#/settings?card=svc';
 
 /**
  * 平台卡的标识前缀
@@ -245,92 +231,21 @@ function queueText(status, level) {
 }
 
 /**
- * 事件输出此刻要在外部面板卡上说的那一句
- *
- * 正常运行时不说：那是常态，与队列为空时不报积压同一条。
- * 暂停优先于「有未登记的来源来连」：暂停时根本不接连接，也就不会有后者。
- * @param stream /api/event-tokens 回包里的 stream
- * @return {string} 要说的话，无可说时为空串
- */
-function streamLine(stream) {
-  if (stream.state === 'paused') {
-    return '事件输出已暂停：页面来源配置格式不合。请在' + ORIGIN_SETTING + '中修改，然后重启';
-  }
-  if (stream.state === 'running' && stream.unlistedOrigin) {
-    return '未登记的页面来源 ' + stream.unlistedOrigin + ' 最近来连接过，已被拒绝。如需让它连接，请在'
-      + ORIGIN_SETTING + '中添加，然后重启';
-  }
-  return '';
-}
-
-/**
- * 外部面板那张卡
- *
- * 「一把有效的都没有」与「还没签发过」不是同一句话：前者是撤干净了，后者是从没用过这条路。
- * 两种情形下外部面板都连不上，而该做的事不一样——前者要想清楚是不是撤错了，后者只需签一把。
- *
- * 事件输出暂停、或有未登记的浏览器页面来源来连时，那一句排在最前，并给一个去设置的链接；
- * 暂停时外部面板一律连不上，灯判红。
- * @param tokens 只读口令清单
- * @param stream 事件输出此刻的运行情况，{state, unlistedOrigin}
- * @return 卡片视图模型
- */
-function panelCard(tokens, stream) {
-  const card = tokenCard(tokens);
-  const line = streamLine(stream || {});
-  if (!line) return card;
-
-  return Object.assign(card, {
-    level: stream.state === 'paused' ? 'err' : card.level,
-    note: line,
-    advice: card.note,
-    action: {text: '前往设置', href: ORIGIN_SETTING_HREF},
-  });
-}
-
-/**
- * 外部面板卡上只看令牌的那一部分
- * @param tokens 只读口令清单
- * @return 卡片视图模型
- */
-function tokenCard(tokens) {
-  const active = tokens.filter(item => item.active).length;
-  const revoked = tokens.length - active;
-  const base = {key: PANEL_KEY, kind: 'panel', title: '外部面板',
-    show: true, level: 'off', caption: '', note: '', advice: ''};
-
-  if (active) {
-    return Object.assign(base, {
-      level: 'ok',
-      caption: '有效令牌 ' + active + ' 个' + (revoked ? ' · 已吊销 ' + revoked + ' 个' : ''),
-    });
-  }
-
-  return Object.assign(base, {
-    caption: revoked ? ('无有效令牌 · 已吊销 ' + revoked + ' 个') : '尚未签发只读访问令牌',
-    note: '外部面板无法连接时，请先到访问令牌页确认有没有有效的令牌',
-  });
-}
-
-/**
  * 算出连接页此刻该显示什么
  * @param status /api/status 回包
  * @param login /api/login 回包
  * @param cards 插件登记的连接卡，[{id, displayName, botLink}]
- * @param tokens 只读口令清单，来自 /api/event-tokens
  * @param botTitle 机器人卡标题，由调用点传入
- * @param stream 事件输出此刻的运行情况，来自 /api/event-tokens 的 stream
  * @return 连接页视图模型
  */
-export function linksModel(status, login, cards, tokens, botTitle, stream) {
+export function linksModel(status, login, cards, botTitle) {
   const state = status || {};
   const accounts = ((login || {}).accounts) || [];
   const list = (cards || []).map(card => platformCard(card, state, accounts));
   const officialTitle = list.find(card => card.id === OFFICIAL_BOT_CARD)?.title;
 
-  // 平台卡在前：定稿的顺序是「先连上直播平台，再连上机器人，最后才谈把事件送到外面去」，
-  // 这也正是使用者第一次配置时的先后
-  return {cards: list.concat([botCard(state, botTitle, officialTitle), panelCard(tokens || [], stream)])};
+  // 按首次配置的顺序把机器人卡排在平台卡后面。
+  return {cards: list.concat(botCard(state, botTitle, officialTitle))};
 }
 
 /**

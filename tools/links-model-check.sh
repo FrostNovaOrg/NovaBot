@@ -1,11 +1,7 @@
 #!/usr/bin/env bash
-# 连接页视图模型十二档尺：喂十二份接口回包，逐档核对三张卡该长成什么样
+# 连接页视图模型十档检查，核对卡片的显隐、灯色和状态说明
 #
-# 依据：5.1 连接页三卡的设计与页面原型。
-# 九档是「登录态 × 机器人态」的全组合，另三档补显隐与外部面板卡的空态——
-# 这十二种在真机上凑齐一次的代价极高：掉登录要等凭据过期，机器人掉线要去把 OneBot 实现停掉，
-# 未配置那一档只在刚装好的机器上出现一次。视图模型因此被切成纯函数
-# （config-ui/links-model.js，不碰 DOM），本尺喂它十二份回包对答案。
+# 九档覆盖「登录态 × 机器人态」的全组合，另有一档检查未装平台插件时的卡片显隐。
 #
 # 顺带把连接页那几个前端模块过一遍语法（node --input-type=module --check < 文件）：
 # 它们是 ES module，没有构建步骤，语法错要等页面加载时才炸，而那时报的是一句与出错文件无关的「载入失败」。
@@ -87,7 +83,8 @@ check_syntax() {
 }
 
 # —— 语法 ——
-for f in "$UI"/links-model.js "$UI"/links.js "$UI"/tokens.js "$UI"/bot.js "$UI"/bot-fields.js "$UI"/link-feedback.js \
+for f in "$UI"/links-model.js "$UI"/links.js "$UI"/api-tokens-model.js "$UI"/api-tokens.js \
+         "$UI"/bot.js "$UI"/bot-fields.js "$UI"/link-feedback.js \
          "$PAGES"/bilibili.js; do
     check_syntax "$f"
 done
@@ -101,7 +98,7 @@ for f in "$PAGES"/qqbot.js; do
     check_syntax "$f"
 done
 
-# —— 十二档 ——
+# —— 十档 ——
 # 退码单独读：写成管道时 $? 读到的是管道末端那个命令的退码，与被测无关
 node tools/links-model-check.mjs
 if [ $? -ne 0 ]; then
@@ -120,7 +117,7 @@ done
 
 # —— 末行汇总 ——
 # 档尺（.mjs）的末句只数它自己的格，语法红盖不进去：语法红而档全对时，
-# 整把尺的最后一句会是「十二档全对」，读起来像全绿。末行由本尺自己收
+# 整把尺的最后一句会是「十档全对」，读起来像全绿。末行由本尺自己收
 if [ "$SYNTAX_RED" -ne 0 ]; then
     echo "汇总：语法 红（名单见上方「语法 红」行），整尺退码 $RED"
 else

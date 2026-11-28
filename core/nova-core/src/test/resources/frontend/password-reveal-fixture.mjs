@@ -2,7 +2,7 @@
  * 口令框显示／隐藏的夹具
  *
  * 量的是 config-ui/password-reveal.js：默认藏着、点一下切换、再点切回，
- * 登录页一口、改口令三栏、设置页机密行、签发口令页共用同一份构件。
+ * 登录页一口、改口令三栏、设置页机密行、访问令牌签发结果共用同一份构件。
  * 六处各自一份状态，互不牵连——登录页点了「显示」不该把别处一起揭开。
  *
  * 由 PasswordRevealModelTest 拉起。引用的是源码树里那一份，也是登录页拼进去的同一份字节。
@@ -69,7 +69,7 @@ const SITE_TO_ID = {
   'pwd-next': 'pwd-next-reveal',
   'pwd-again': 'pwd-again-reveal',
   settings: '',
-  tokens: 'tk-reveal',
+  'api-tokens': 'at-reveal',
 };
 const SITE_TO_PAGE = {
   login: 'login.html',
@@ -77,7 +77,7 @@ const SITE_TO_PAGE = {
   'pwd-next': 'settings-auth.js',
   'pwd-again': 'settings-auth.js',
   settings: 'settings.js',
-  tokens: 'tokens.js',
+  'api-tokens': 'api-tokens.js',
 };
 
 function scanRevealIds(src) {
@@ -112,7 +112,7 @@ function wiredSites() {
   if (attachUsesBind && auth.includes('attachEye(again)')
       && auth.includes("againEye.id = 'pwd-again-reveal'")) sites.push('pwd-again');
   if (/\bbindPasswordReveal\s*\(/.test(read('settings.js'))) sites.push('settings');
-  if (/\bbindPasswordReveal\s*\(/.test(read('tokens.js'))) sites.push('tokens');
+  if (/\bbindPasswordReveal\s*\(/.test(read('api-tokens.js'))) sites.push('api-tokens');
   return sites;
 }
 
@@ -142,11 +142,11 @@ const listedIds = Object.keys(SITE_TO_ID)
   .filter(Boolean)
   .sort();
 const scannedIds = scanRevealIds(
-  read('login.html') + '\n' + read('settings-auth.js') + '\n' + read('tokens.js'));
+  read('login.html') + '\n' + read('settings-auth.js') + '\n' + read('api-tokens.js'));
 eq(scannedIds, listedIds, '清单＝源码扫出集合');
 
 const pageSrc = {};
-for (const name of ['login.html', 'settings-auth.js', 'settings.js', 'tokens.js']) {
+for (const name of ['login.html', 'settings-auth.js', 'settings.js', 'api-tokens.js']) {
   pageSrc[name] = read(name);
 }
 

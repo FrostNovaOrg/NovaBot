@@ -55,16 +55,22 @@ class ConfigUiFrontendTest {
     /**
      * 凭据绝不能流进去的地方
      * <p>
-     * 只读口令的明文<b>只在这一页的内存里存在</b>：一旦落进浏览器存储或控制台日志，
-     * 它就从「这一次显示」变成了「一直存着」，而界面上那句「离开本页后无法再次查看」
-     * 会照样显示——<b>这种错在功能上完全看不出来，口令照样能用</b>。
+     * 访问令牌的明文<b>只在这一页的内存里存在</b>。浏览器存储和控制台日志都可能在离页后保留明文。
      * <p>
      * 范围是整个 config-ui 而不只是签发那个模块：这些文件跑在同一张页面上，
-     * 口令就在同一棵 DOM 里，谁都够得着。index.html 的 head 里那段主题脚本也够得着，
+     * 明文就在同一棵 DOM 里，谁都够得着。index.html 的 head 里那段主题脚本也够得着，
      * 因此一并扫进 {@link #issuedTokenNeverLeavesMemory}。
      */
     private static final List<String> FORBIDDEN_SINKS = List.of(
             "localStorage", "sessionStorage", "console.");
+
+    private static final Pattern ADDRESS_BAR = Pattern.compile("(?<![\\w$])(location|history)(?![\\w$])");
+
+    /** 访问令牌页从地址栏读取连接示例所需的地址。 */
+    private static final Set<String> API_TOKEN_ADDRESS_READS = Set.of(
+            "const routes = remoteRoutes(state, PREFIX, location);",
+            "+ (routes.internet.current ? '<br><span class=\"hint\">你现在打开控制台用的是 ' + code(location.origin)",
+            "const base = location.origin + PREFIX + '/nova/api/v1';");
 
     /**
      * 界面主题偏好那一把键：唯一允许写进浏览器存储的开口
@@ -162,8 +168,7 @@ class ConfigUiFrontendTest {
      * 现在它按登记在册的供数方认（见 core.js 的 registerChangeSource），核心因此
      * 一个平台页的页签名也不认识了。
      * <p>
-     * {@code api-tokens} 是访问令牌页的页签名（main.js 的 PAGE_TAB 里就是这一个），核心自己的页：
-     * 下半那一节只读口令只在人还停在这一页时才把刚签发的明文放上屏，按的就是它。
+     * {@code api-tokens} 是访问令牌页的页签名，来自 main.js 的 PAGE_TAB。
      */
     private static final Set<String> CORE_TABS = Set.of(
             "overview", "bot", "sessions", "tokens", "settings", "log", "setup", "api-tokens");
@@ -439,9 +444,9 @@ class ConfigUiFrontendTest {
     }
 
     /**
-     * 把「口令只在内存里」从一句承诺变成每次构建都被检查的事实
+     * 检查访问令牌明文只留在内存里
      * <p>
-     * 这条判据是奔着一类具体的错去的：有人为了「刷新后还能看到」把口令写进 localStorage，
+     * 这条判据是奔着一类具体的错去的：有人为了「刷新后还能看到」把令牌写进 localStorage，
      * 或调试时留下一行打印。两种改动都不会让任何功能变坏，因此靠人复查是拦不住的。
      * <p>
      * 界面主题偏好是唯一开了口的那一份（见 {@link #THEME_KEY}）：它不是秘密，
@@ -449,12 +454,13 @@ class ConfigUiFrontendTest {
      * 扫描名单按目录取：核心 config-ui/ 下全部 .js 与全部 .html，加上插件页目录下的 .js。
      */
     @Test
-    @DisplayName("口令明文不进浏览器存储、地址栏与日志")
+    @DisplayName("访问令牌明文不进浏览器存储、地址栏与日志")
     void issuedTokenNeverLeavesMemory() {
         List<String> bad = new ArrayList<>();
 
         // 插件同名文件不许顶替核心那份去沾 theme.js 的放行：键上带前缀，与核心那份分开
         Map<String, String> scan = new LinkedHashMap<>(credentialScanSources());
+        assertTrue(scan.containsKey("api-tokens.js"), "凭据扫描必须包含访问令牌页脚本");
 
         scan.forEach((name, text) -> {
             String[] raw = text.split("\n", -1);
@@ -474,16 +480,15 @@ class ConfigUiFrontendTest {
                     }
                 }
 
-                // 地址栏那一条只查持有明文的那个模块：别处的 location.reload() 是正当用法，
-                // 一刀切会逼出一串豁免，而豁免多了这条判据就形同虚设
-                if (name.equals("tokens.js")
-                        && Pattern.compile("(?<![\\w$.])(location|history)(?![\\w$])").matcher(code[i]).find()) {
+                // 在持有明文的模块中，只放行生成地址示例的三处读取。
+                if (name.equals("api-tokens.js") && ADDRESS_BAR.matcher(code[i]).find()
+                        && !API_TOKEN_ADDRESS_READS.contains(raw[i].strip())) {
                     bad.add(name + ":" + (i + 1) + "  " + raw[i].strip());
                 }
             }
         });
 
-        assertTrue(bad.isEmpty(), "只读口令的明文只许留在内存里，以下位置会把它带出去（或为此开了口子）:\n  "
+        assertTrue(bad.isEmpty(), "访问令牌的明文只许留在内存里，以下位置会把它带出去（或为此开了口子）:\n  "
                 + String.join("\n  ", bad));
     }
 
@@ -656,7 +661,7 @@ class ConfigUiFrontendTest {
      * 那一段被渲染到才发生，而首页恰恰是出事时第一眼看的那一页。
      * <p>
      * 「有」分两种，都算数：写在 {@code index.html} 里的，与某个脚本自己建出来的
-     * （登录页那张验证器卡片、只读口令签发后那一块都属于后者）。
+     * （登录页那张验证器卡片、访问令牌的签发结果都属于后者）。
      * 只认前者的话，这条判据得为后者开一串豁免，而豁免多了它就形同虚设。
      */
     @Test
@@ -1332,26 +1337,43 @@ class ConfigUiFrontendTest {
     /**
      * 连接页上由 index.html 摆着、由脚本接线的那几处落点，闭集
      * <p>
-     * 机器人那张卡里的连接表单与「打开机器人界面」、发一条试试那一块的目标下拉、
-     * 刷新名单、发送、结果与提示。外部面板卡上只剩状态和去访问令牌页的链接，
-     * 签发表单与清单在访问令牌页下半，由 EventTokensSectionTest 按页面原文接上脚本量。
+     * 机器人卡里的连接表单与「打开机器人界面」，以及测试消息卡里的目标下拉、刷新名单、发送、结果与提示。
      */
     private static final List<String> LINK_CONTROLS = List.of(
             "link-cards", "bot-form", "bot-entry", "bot-open",
             "test-target", "test-refresh", "test-send", "test-result", "test-hint");
 
     /**
-     * 视图模型给卡片的标识，闭集
+     * 视图模型给内置机器人卡的标识
      * <p>
-     * 它们同时是页面上那两张卡的 id（{@code id="card-bot"}）。平台卡的标识由插件的页签标识拼出，
-     * 运行期才知道，因此不在这张表里。
+     * 标识对应页面上的 {@code id="card-bot"}。平台卡的标识由插件的页签标识拼出。
      */
-    private static final List<String> LINK_CARD_KEYS = List.of("bot", "panel");
+    private static final List<String> LINK_CARD_KEYS = List.of("bot");
 
     private static final String LINKS_MODEL = "links-model.js";
 
+    @Test
+    @DisplayName("连接页与访问令牌页没有外部面板入口或请求")
+    void externalPanelHasNoConsoleEntry() throws IOException {
+        String html = Files.readString(frontendDir().resolve("index.html"), StandardCharsets.UTF_8);
+        Map<String, String> sources = coreSources();
+        String scripts = String.join("\n", sources.values());
+        List<String> found = new ArrayList<>();
+        for (String id : List.of("card-panel", "card-readonly-tokens")) {
+            if (html.contains("id=\"" + id + "\"")) {
+                found.add("#" + id);
+            }
+        }
+        for (String path : List.of("/event-tokens", "/nova/readonly-token")) {
+            if (scripts.contains(path)) {
+                found.add(path);
+            }
+        }
+        assertTrue(found.isEmpty(), "控制台仍有外部面板入口或请求 " + found);
+    }
+
     /**
-     * 连接页三张卡各有落点，且「发一条试试」里没有手填号码的格子
+     * 连接页内置控件各有落点，测试消息的号码只能从名单选择
      * <p>
      * 前一半与设置页那两条同理：元素与接线缺哪一半都不会报错，而后者在任何一次
      * 「打开页面看一眼」里都看不出来。
@@ -1367,7 +1389,7 @@ class ConfigUiFrontendTest {
      * 界面上根本没有可以手填的地方。
      */
     @Test
-    @DisplayName("连接页三张卡各有落点，发一条试试里没有手填号码的格子")
+    @DisplayName("连接页内置控件各有落点，测试消息的号码只能从名单选择")
     void linksPageIsWiredUp() throws IOException {
         String html = Files.readString(frontendDir().resolve("index.html"), StandardCharsets.UTF_8);
         Map<String, String> sources = coreSources();
@@ -1400,34 +1422,8 @@ class ConfigUiFrontendTest {
         }
 
         bad.addAll(testMessageHasNoFreeTextField(html));
-        bad.addAll(panelCardLinksToApiTokens(html));
 
         assertTrue(bad.isEmpty(), "连接页少了这几件事的落点:\n  " + String.join("\n  ", bad));
-    }
-
-    /**
-     * 外部面板卡上有去访问令牌页的链接，卡里不再有签发表单与清单
-     * @param html index.html 全文
-     * @return 问题，没有则为空
-     */
-    private List<String> panelCardLinksToApiTokens(String html) {
-        List<String> bad = new ArrayList<>();
-        int from = html.indexOf("id=\"card-panel\"");
-        int to = html.indexOf("<section class=\"page\"", Math.max(from, 0));
-        if (from < 0 || to < 0) {
-            bad.add("index.html 里找不到外部面板卡（#card-panel 到下一页之间）");
-            return bad;
-        }
-        String card = html.substring(from, to);
-        if (!card.contains("href=\"#/api-tokens\"")) {
-            bad.add("外部面板卡上没有去访问令牌页的链接，签发与吊销只读令牌无从找起");
-        }
-        for (String id : List.of("token-issue", "token-list")) {
-            if (card.contains("id=\"" + id + "\"")) {
-                bad.add("外部面板卡里还有 #" + id + "：签发与名单已在访问令牌页，同一样东西摆两处");
-            }
-        }
-        return bad;
     }
 
     /**
@@ -1439,10 +1435,10 @@ class ConfigUiFrontendTest {
         List<String> bad = new ArrayList<>();
 
         int from = html.indexOf("id=\"card-test\"");
-        int to = html.indexOf("id=\"card-panel\"", Math.max(from, 0));
+        int to = html.indexOf("<section class=\"page\"", Math.max(from, 0));
         if (from < 0 || to < 0) {
             // 找不到那一块时判红而不是跳过：一把量不动却报绿的判据，比没有这把判据更糟
-            bad.add("index.html 里找不到「发一条试试」那一块（#card-test 到 #card-panel 之间）");
+            bad.add("index.html 里找不到测试消息卡（#card-test 到下一页之间）");
             return bad;
         }
 
@@ -2479,7 +2475,7 @@ class ConfigUiFrontendTest {
         Map<String, String> sources = sources();
         List<String> bad = new ArrayList<>();
 
-        for (String name : List.of("main.js", "settings-auth.js", "setup.js", "passkeys.js", "tokens.js")) {
+        for (String name : List.of("main.js", "settings-auth.js", "setup.js", "passkeys.js", "api-tokens.js")) {
             String text = sources.getOrDefault(name, "");
             if (text.isBlank()) {
                 bad.add(name + " 找不到");
@@ -3244,7 +3240,7 @@ class ConfigUiFrontendTest {
     void connectionSurfaceHasNoPlatformWords() throws IOException {
         List<String> files = List.of("index.html", "links-model.js", "links.js", "log.js",
                 "setup.js", "setup-model.js", "home-model.js",
-                "settings-alert.js", "bot.js", "tokens-model.js",
+                "settings-alert.js", "bot.js",
                 "settings-auth.js", "login.html");
         List<String> words = List.of("QQ", "NapCat", "OneBot");
         Path dir = frontendDir();

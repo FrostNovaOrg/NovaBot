@@ -17,22 +17,19 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 /**
  * 连接页上同一样东西只有一个叫法
  * <p>
- * 抓的用户故障：连接页的字一半写在 index.html 里，一半由 links.js、tokens.js 渲染出来。
- * 只改了脚本、没改页面的话，同一张卡上标题写「签发新令牌」，旁边的说明还写「只读口令」，
- * 人会以为那是两样东西。这里查的是页上看得见的字：index.html 连接页那一段去掉注释，
- * 加上几个脚本里注释之外的字。
+ * 检查连接页上的用词，覆盖 index.html 连接页一段及连接卡脚本中的非注释文字。
  */
 @DisplayName("连接页不混用新旧两种叫法")
 class LinksPageWordingTest {
     /**
      * 已换掉的旧叫法
      */
-    private static final List<String> OLD = List.of("发一条试试", "只读口令", "签发一把新口令", "已签发的口令");
+    private static final List<String> OLD = List.of("发一条试试");
 
     /**
      * 连接页上由脚本渲染出来的字所在的几件
      */
-    private static final List<String> SCRIPTS = List.of("links.js", "links-model.js", "tokens.js", "tokens-model.js");
+    private static final List<String> SCRIPTS = List.of("links.js", "links-model.js");
 
     @Test
     @DisplayName("停用 NapCat 后测试消息卡说明停用原因，管理员仍可向官方机器人群试发")
@@ -41,7 +38,7 @@ class LinksPageWordingTest {
     }
 
     @Test
-    @DisplayName("🔴 连接页上不再出现「发一条试试」「只读口令」「签发一把新口令」「已签发的口令」")
+    @DisplayName("连接页上不再出现「发一条试试」")
     void linksPageUsesOneNamePerThing() throws IOException {
         Path ui = Path.of("").toAbsolutePath().resolve("src/main/resources/config-ui");
         List<String> found = new ArrayList<>();
@@ -62,9 +59,9 @@ class LinksPageWordingTest {
 
         // 阳性对照只认结构与脚本，不认页面上的字：页面上的字正是要查的东西，拿它当对照的话，
         // 改回旧字时先红的是对照，旧叫法那一条反而读不到
-        assertTrue(page.indexOf("id=\"card-test\"") >= 0 && page.indexOf("id=\"card-panel\"") >= 0,
-                "没读到测试消息与外部面板那两块，扫的不是连接页");
-        assertTrue(rendered.indexOf("只读访问令牌") >= 0,
+        assertTrue(page.indexOf("id=\"card-test\"") >= 0 && page.indexOf("id=\"card-bot\"") >= 0,
+                "没读到测试消息与机器人卡，扫的不是连接页");
+        assertTrue(rendered.indexOf("尚未连接机器人") >= 0,
                 "脚本里一处新叫法都没读到，扫的不是页上渲染出来的字");
         assertTrue(found.isEmpty(), "连接页上还有旧叫法，与新叫法混在同一页:\n" + String.join("\n", found));
     }

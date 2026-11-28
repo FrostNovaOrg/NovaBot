@@ -31,7 +31,7 @@ let departures = 0;
 
 /**
  * 进入本页时调用：重取清单、重建签发表单，并抹掉上一次留在屏幕上的明文
- * @return 清单回包；没取到时为 null。进页时下半那一节按它的 admin 决定给不给看
+ * @return 清单回包，没取到时为 null
  */
 export async function loadApiTokens() {
   wipeIssued();
@@ -95,8 +95,6 @@ function renderRemote(state) {
     + '内网别的机器、经反向代理进来的公网访问要调哪一组，就在这里打开哪一组：开放只免去「只许本机」这一道，'
     + '令牌、范围与无效令牌限速照旧。至少打开一组时，自查接口 <code>/me</code> 也随之对任何地址开放。</p>'
     + '<p class="hint">「设置」里的「允许访问的来源 IP」只管控制台能从哪里打开，不影响接口。</p>'
-    + '<p class="hint">事件输出 <code>/nova/events</code> 不在这里：它只接受本机连接，这里的开关都管不到它；'
-    + '别的机器要读事件流，请用 SSH 隧道。</p>'
     + (groups.length ? '<div class="at-groups">' + rows + '</div>'
       : '<p class="hint">目前没有插件登记接口组，这里没有可打开的。</p>')
     + (ignored ? '<p class="hint at-stale">清单里另有 ' + ignored + ' 条没登记或写法不合规的组名，不起作用；'
