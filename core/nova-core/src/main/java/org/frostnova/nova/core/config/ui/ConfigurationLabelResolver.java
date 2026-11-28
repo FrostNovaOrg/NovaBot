@@ -1,9 +1,9 @@
 package org.frostnova.nova.core.config.ui;
 
-import org.frostnova.nova.core.properties.ConfigChoices;
-import org.frostnova.nova.core.properties.ConfigFormat;
-import org.frostnova.nova.core.properties.ConfigLabel;
-import org.frostnova.nova.core.properties.ConfigSummary;
+import org.frostnova.nova.core.plugin.config.ConfigChoices;
+import org.frostnova.nova.core.plugin.config.ConfigFormat;
+import org.frostnova.nova.core.plugin.config.ConfigLabel;
+import org.frostnova.nova.core.plugin.config.ConfigSummary;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.ApplicationContext;

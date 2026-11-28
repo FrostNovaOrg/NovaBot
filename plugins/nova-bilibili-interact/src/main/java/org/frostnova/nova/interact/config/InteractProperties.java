@@ -3,12 +3,12 @@ package org.frostnova.nova.interact.config;
 import lombok.Getter;
 import lombok.Setter;
 import org.frostnova.nova.core.plugin.NovaComponent;
-import org.frostnova.nova.core.properties.ConfigChoices;
-import org.frostnova.nova.core.properties.ConfigEffect;
-import org.frostnova.nova.core.properties.ConfigFormat;
-import org.frostnova.nova.core.properties.ConfigLabel;
-import org.frostnova.nova.core.properties.ConfigLevel;
-import org.frostnova.nova.core.properties.ConfigSummary;
+import org.frostnova.nova.core.plugin.config.ConfigChoices;
+import org.frostnova.nova.core.plugin.config.ConfigEffect;
+import org.frostnova.nova.core.plugin.config.ConfigFormat;
+import org.frostnova.nova.core.plugin.config.ConfigLabel;
+import org.frostnova.nova.core.plugin.config.ConfigLevel;
+import org.frostnova.nova.core.plugin.config.ConfigSummary;
 import org.springframework.boot.context.properties.ConfigurationProperties;
 import org.springframework.context.annotation.Configuration;
 

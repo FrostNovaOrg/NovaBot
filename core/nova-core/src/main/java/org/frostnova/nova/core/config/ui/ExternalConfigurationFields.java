@@ -1,7 +1,7 @@
 package org.frostnova.nova.core.config.ui;
 
-import org.frostnova.nova.core.properties.ConfigEffect;
-import org.frostnova.nova.core.properties.ConfigLevel;
+import org.frostnova.nova.core.plugin.config.ConfigEffect;
+import org.frostnova.nova.core.plugin.config.ConfigLevel;
 
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -56,7 +56,7 @@ public final class ExternalConfigurationFields {
     /**
      * 这几项里改到某个值之后后果不小的
      * <p>
-     * 这几项没有字段可标 {@link org.frostnova.nova.core.config.ConfigDanger}，声明只能写在这里。
+     * 这几项没有字段可标 {@link org.frostnova.nova.core.plugin.config.ConfigDanger}，声明只能写在这里。
      * 表与上面那张字段表分开，因此可能落单——一条指向界面上已不存在之物的危险声明，
      * 界面上看不出任何异常。{@code ConfigurationConsistencyTest} 里有一格盯着这件事。
      */
@@ -119,7 +119,7 @@ public final class ExternalConfigurationFields {
     /**
      * 这些配置项的中文名
      * <p>
-     * 形同 {@link #levels()}：这几项没有字段可标 {@link org.frostnova.nova.core.properties.ConfigLabel}，
+     * 形同 {@link #levels()}：这几项没有字段可标 {@link org.frostnova.nova.core.plugin.config.ConfigLabel}，
      * 名字只能写在这张表里。公开给构建期那道「核心项都有中文名」的判据现算分母用。
      * @return 配置项名到中文名；尚未起名的不在其中
      */
@@ -169,7 +169,7 @@ public final class ExternalConfigurationFields {
     /**
      * 这几项在设置页行内常驻的短说明
      * <p>
-     * 这几项没有字段可标 {@link org.frostnova.nova.core.properties.ConfigSummary}，要写只能写在这里。
+     * 这几项没有字段可标 {@link org.frostnova.nova.core.plugin.config.ConfigSummary}，要写只能写在这里。
      * 眼下一项也没写：它们的说明本来就只有一两句，行内照旧显示整段。
      * 不在表里的项照旧显示整段说明，与没标注解的配置项一样。
      */

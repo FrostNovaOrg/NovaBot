@@ -1,4 +1,4 @@
-package org.frostnova.nova.core.datasource;
+package org.frostnova.nova.core.plugin.datasource;
 
 import java.lang.annotation.ElementType;
 import java.lang.annotation.Retention;

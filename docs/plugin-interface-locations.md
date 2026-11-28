@@ -1,6 +1,6 @@
 # 插件接口位置对照表
 
-从本版本起，nova-core 提供给插件的扩展接口集中在 `org.frostnova.nova.core.plugin` 下，按功能分包。按旧名编译的第三方插件需要照表更新 import 和代码中的类型引用，再重新编译。
+从本版本起，两个核心模块提供给插件的扩展接口与注解集中在 `org.frostnova.nova.core.plugin` 下，按功能分包。按旧名编译的第三方插件需要照表更新 import 和代码中的类型引用，再重新编译。
 
 ## console
 
@@ -142,3 +142,31 @@
 | `org.frostnova.nova.core.api.NovaApiRoute.Handler` | `org.frostnova.nova.core.plugin.http.NovaApiRoute.Handler` |
 | `org.frostnova.nova.core.api.NovaApiScope` | `org.frostnova.nova.core.plugin.http.NovaApiScope` |
 | `org.frostnova.nova.core.api.NovaApiToken` | `org.frostnova.nova.core.plugin.http.NovaApiToken` |
+
+## config
+
+所在模块为 `novacore`。
+
+| 旧全限定名 | 新全限定名 |
+| --- | --- |
+| `org.frostnova.nova.core.config.ConfigDanger` | `org.frostnova.nova.core.plugin.config.ConfigDanger` |
+| `org.frostnova.nova.core.properties.ConfigChoices` | `org.frostnova.nova.core.plugin.config.ConfigChoices` |
+| `org.frostnova.nova.core.properties.ConfigEffect` | `org.frostnova.nova.core.plugin.config.ConfigEffect` |
+| `org.frostnova.nova.core.properties.ConfigEffect.Effect` | `org.frostnova.nova.core.plugin.config.ConfigEffect.Effect` |
+| `org.frostnova.nova.core.properties.ConfigFormat` | `org.frostnova.nova.core.plugin.config.ConfigFormat` |
+| `org.frostnova.nova.core.properties.ConfigFormat.Format` | `org.frostnova.nova.core.plugin.config.ConfigFormat.Format` |
+| `org.frostnova.nova.core.properties.ConfigLabel` | `org.frostnova.nova.core.plugin.config.ConfigLabel` |
+| `org.frostnova.nova.core.properties.ConfigLevel` | `org.frostnova.nova.core.plugin.config.ConfigLevel` |
+| `org.frostnova.nova.core.properties.ConfigLevel.Level` | `org.frostnova.nova.core.plugin.config.ConfigLevel.Level` |
+| `org.frostnova.nova.core.properties.ConfigSummary` | `org.frostnova.nova.core.plugin.config.ConfigSummary` |
+
+## datasource
+
+所在模块为 `novacore`。
+
+| 旧全限定名 | 新全限定名 |
+| --- | --- |
+| `org.frostnova.nova.core.datasource.DataSource` | `org.frostnova.nova.core.plugin.datasource.DataSource` |
+| `org.frostnova.nova.core.datasource.DataSourceService` | `org.frostnova.nova.core.plugin.datasource.DataSourceService` |
+| `org.frostnova.nova.core.datasource.DataSourceService.StreamerWithFans` | `org.frostnova.nova.core.plugin.datasource.DataSourceService.StreamerWithFans` |
+| `org.frostnova.nova.core.datasource.DataSourceServiceConfig` | `org.frostnova.nova.core.plugin.datasource.DataSourceServiceConfig` |

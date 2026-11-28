@@ -2,6 +2,7 @@ package org.frostnova.nova.core.datasource;
 
 import org.frostnova.nova.core.event.datasource.other.NovaDataSourceLoadCompleteEvent;
 import org.frostnova.nova.core.model.PushUser;
+import org.frostnova.nova.core.plugin.datasource.DataSource;
 import lombok.NonNull;
 import lombok.extern.slf4j.Slf4j;
 import org.reflections.Reflections;

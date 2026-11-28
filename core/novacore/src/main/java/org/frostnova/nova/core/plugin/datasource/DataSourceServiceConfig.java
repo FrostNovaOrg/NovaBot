@@ -1,4 +1,4 @@
-package org.frostnova.nova.core.datasource;
+package org.frostnova.nova.core.plugin.datasource;
 
 import org.frostnova.nova.core.enums.LivePlatform;
 
