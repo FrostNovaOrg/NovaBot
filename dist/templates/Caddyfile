@@ -50,11 +50,15 @@ api.example.com {
 	#    Caddy 的 json 日志**默认记录全部请求头**，只对 Authorization、Cookie 等凭据头做
 	#    REDACTED；查询串则原样落在 uri 字段。有人把控制台令牌写进 `?token=` 敲到这里时，
 	#    请求虽被上面那条 404 拒绝，令牌照样会进日志，所以要把查询串里的 token 去掉。
+	#
+	#    `Sec-Websocket-Protocol` 也不在那份遮蔽名单里。已撤下的事件输出曾允许把令牌放在这个头里，
+	#    旧的面板程序可能仍带着它来连；请求同样被 404 拒绝，令牌却会明文落盘，所以照样把这个头从日志里去掉。
 	log {
 		output file /var/log/caddy/nova-api.log
 		format filter {
 			wrap json
 			fields {
+				request>headers>Sec-Websocket-Protocol delete
 				request>uri query {
 					delete token
 				}

@@ -132,7 +132,7 @@ public class NovaBilibiliProperties {
          */
         // 实测结论而不是推测：同一房间同一时段匿名连接的弹幕到达率低至 4.3%；拿得到的
         // 弹幕里 uid 一律抹成 0，且按消息类型来——同一条连接上点赞消息仍带完整 uid。
-        // 它不是「功能一致的免登录版」，只适合本机试跑、给下游供粗粒度事件流这类
+        // 它不是「功能一致的免登录版」，只适合本机试跑、粗看一个房间热不热闹这类
         // 「有多少算多少」的场景。要完整数据就得登录。
         @ConfigLevel(ConfigLevel.Level.COMMON)
         @ConfigEffect(ConfigEffect.Effect.RESTART)

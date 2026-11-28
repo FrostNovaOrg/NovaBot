@@ -176,7 +176,7 @@ public final class BilibiliLiveMetric {
      * <b>已被证伪、别再重提的解释</b>：「房间流量越高越倾向折叠」——
      * 被一个人气仅 1327、却只发聚合卡片的直播间推翻。
      * <p>
-     * 上面这些数都出自实抓语料，回放办法见 {@code docs/runbook-protocol-corpus.md}。
+     * 上面这些数都出自实抓语料。
      */
     public static final String FOLLOW_COUNT = "follow_count";
 
