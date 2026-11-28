@@ -110,6 +110,11 @@
             <groupId>com.google.zxing</groupId>
             <artifactId>javase</artifactId>
         </dependency>
+        <dependency>
+            <groupId>org.ow2.asm</groupId>
+            <artifactId>asm-commons</artifactId>
+            <version>9.7</version>
+        </dependency>
 
         <!--
             只在判据里用：把 config-ui 下那段续登逻辑真的跑一遍。

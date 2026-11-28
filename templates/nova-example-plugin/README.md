@@ -163,4 +163,7 @@ mvn clean package
 2. 将插件 JAR 文件复制到该目录
 3. 启动 NovaBot
 
+如果插件引用了当前版本已删除的核心接口或类型，NovaBot 启动时会跳过该插件，并在启动日志和控制台首页「健康自检」提示。
+请按当前版本的接口修改插件并重新编译，再部署新版 jar。
+
 构建只把依赖清单写进插件里的 `dependency.json`，不会把第三方 jar 放进 `plugins-lib/`。运行期要用的 jar 请自己放进 NovaBot 的 `plugins-lib/`。
