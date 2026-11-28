@@ -308,7 +308,7 @@ function tokenCard(tokens) {
 
   return Object.assign(base, {
     caption: revoked ? ('无有效令牌 · 已吊销 ' + revoked + ' 个') : '尚未签发只读访问令牌',
-    note: '外部面板无法连接时，请先确认此处是否有有效的令牌',
+    note: '外部面板无法连接时，请先到访问令牌页确认有没有有效的令牌',
   });
 }
 

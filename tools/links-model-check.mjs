@@ -379,8 +379,8 @@ askStream('令牌全无且暂停时两句都在', () => {
   const card = linksModel(status('in', 'ok'), login('in'), ONE_CARD, [], undefined, {state: 'paused'})
     .cards.find(c => c.kind === 'panel');
   const text = panelText(card);
-  if (!text.includes('已暂停') || !text.includes('尚未签发') || !text.includes('有效的令牌')) {
-    throw new Error('实得「' + text + '」');
+  for (const word of ['已暂停', '尚未签发', '访问令牌页', '有效的令牌']) {
+    if (!text.includes(word)) throw new Error('没说「' + word + '」，实得「' + text + '」');
   }
 });
 
