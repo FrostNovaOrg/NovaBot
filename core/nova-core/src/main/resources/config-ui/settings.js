@@ -819,7 +819,7 @@ function buildGroup(group) {
   const title = el('h2');
   // 组名即折页钮：窄屏上各组默认收着，只留组名与「改过 n 项」（见 app.css），
   // 点名字才摊开。收放记在 data-fold 上，搜到这一组时 filterSettings 先放开、筛完再复原
-  const toggle = el('button', 'lnkbtn grp-head');
+  const toggle = el('button', 'grp-head');
   toggle.type = 'button';
   const name = el('span');
   name.textContent = group.title;

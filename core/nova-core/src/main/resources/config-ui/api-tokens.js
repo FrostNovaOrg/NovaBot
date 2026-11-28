@@ -282,15 +282,15 @@ function renderList(data) {
     + '<table aria-label="访问令牌"><thead><tr><th>名称与范围</th>' + (admin ? '<th>所属账号</th>' : '')
     + '<th>签发</th><th>到期</th><th>最后使用</th><th>状态</th><th></th></tr></thead><tbody>'
     + tokens.map(token => '<tr' + (token.state === 'active' ? '' : ' class="revoked"') + '>'
-        + '<td>' + esc(token.name) + (admin && token.mine ? ' <span class="nv-pill">我的</span>' : '')
+        + '<td data-label="名称与范围">' + esc(token.name) + (admin && token.mine ? ' <span class="nv-pill">我的</span>' : '')
         + '<br><span class="at-scope-line">' + esc(scopeText(token.scopes, data.scopes)) + '</span></td>'
-        + (admin ? '<td>' + esc(ownerText(token)) + '</td>' : '')
-        + '<td>' + fmtDate(token.issuedAt) + '</td>'
-        + '<td>' + esc(expiryText(token)) + '</td>'
-        + '<td>' + fmtTime(token.lastUsedAt) + '</td>'
-        + '<td>' + stateText(token) + (token.state === 'revoked' ? ' · ' + fmtDate(token.revokedAt) : '')
+        + (admin ? '<td data-label="所属账号">' + esc(ownerText(token)) + '</td>' : '')
+        + '<td data-label="签发">' + fmtDate(token.issuedAt) + '</td>'
+        + '<td data-label="到期">' + esc(expiryText(token)) + '</td>'
+        + '<td data-label="最后使用">' + fmtTime(token.lastUsedAt) + '</td>'
+        + '<td data-label="状态">' + stateText(token) + (token.state === 'revoked' ? ' · ' + fmtDate(token.revokedAt) : '')
         + (unavailableText(token) ? '<span class="hint at-reason">' + esc(unavailableText(token)) + '</span>' : '') + '</td>'
-        + '<td class="act"><div class="lc-actions" data-id="' + esc(token.id) + '">'
+        + '<td class="act" data-label="操作"><div class="lc-actions" data-id="' + esc(token.id) + '">'
         + (!revocable(token) ? ''
           : '<button type="button" class="danger sm"' + (revoking.has(token.id) ? ' disabled' : '') + '>吊销</button>')
         + '</div></td></tr>').join('')

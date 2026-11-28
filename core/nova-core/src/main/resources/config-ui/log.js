@@ -20,6 +20,11 @@ import {
 /** 当前筛选状态，真源是地址栏，见 syncFromHash */
 let filters = parseLogHash('', today());
 
+let searchTimer = 0;
+let searchComposing = false;
+let timelinePath = null;
+let timelineRequest = 0;
+
 /** 有记录的日期，来自 /api/timeline/days，最近的在前 */
 let calendar = [];
 
@@ -94,8 +99,12 @@ const FOLLOW_MS = 3000;
  * @return {boolean} 落在工程日志子页时为 true
  */
 export function syncLogView() {
+  clearTimeout(searchTimer);
+  searchComposing = false;
   filters = parseLogHash(location.hash, today());
+  logSearch.value = filters.q;
   const eng = filters.view === 'eng';
+  timelinePath = eng ? null : location.hash.split('?')[0];
   $('#log').style.display = eng ? 'none' : '';
   $('#logeng').style.display = eng ? '' : 'none';
   $('#log-back').setAttribute('href', logHash(Object.assign({}, filters, {view: 'timeline'}), today()));
@@ -133,12 +142,14 @@ export function loadLog() {
 }
 
 /**
- * 离开日志页时停掉跟随
+ * 离开日志页时停掉跟随和待执行的搜索
  *
  * 由路由在离开时调（与「离开连接页抹掉口令」同一处）。留着不停的话，
  * 使用者在别的页上待一夜，这个定时器还在每 3 秒读一次日志文件。
  */
 export function stopFollow() {
+  clearTimeout(searchTimer);
+  timelinePath = null;
   clearInterval(engTimer);
   engTimer = 0;
 }
@@ -146,8 +157,11 @@ export function stopFollow() {
 // ============ 时间线 ============
 
 async function loadTimeline() {
+  const current = filters;
+  const active = () => current === filters && timelinePath === location.hash.split('?')[0];
   try {
     const list = await api('/timeline/days');
+    if (!active()) return;
     calendar = (list.days || []).map(item => item.date);
     dayCounts = {};
     for (const item of list.days || []) dayCounts[item.date] = item.count;
@@ -156,7 +170,7 @@ async function loadTimeline() {
     retention = list.retentionDays || 0;
     renderDayBar();
   } catch (e) {
-    say('日志日期加载失败：' + e.message, 'err');
+    if (active()) say('日志日期加载失败：' + e.message, 'err');
     return;
   }
   cursor = '';
@@ -168,13 +182,15 @@ async function loadTimeline() {
  * @param append true 表示接着上一页往更旧的取
  */
 async function loadEvents(append) {
+  const request = ++timelineRequest;
+  const hash = location.hash;
   let found;
   try {
     found = await api('/timeline' + timelineQuery(filters, 0, append ? cursor : ''));
   } catch (e) {
-    say('日志加载失败：' + e.message, 'err');
-    return;
+    found = {success: false, message: '日志加载失败：' + e.message};
   }
+  if (request !== timelineRequest || hash !== location.hash) return;
   if (!found.success) {
     say(found.message || '日志加载失败', 'err');
     return;
@@ -224,10 +240,9 @@ function dayCount() {
   return dayCounts[filters.date] || 0;
 }
 
-/** 只看问题、两筛、搜索 */
+/** 只看问题、类别、主播与通道，以及清除筛选按钮 */
 function renderFilterBar(found) {
   $('#log-only').checked = filters.only;
-  $('#log-q').value = filters.q;
 
   renderCatBar();
   fillSelect($('#log-streamer'), '全部主播',
@@ -378,12 +393,29 @@ function renderFoot(found) {
 }
 
 /** 改了某一项筛选：写回地址栏，重画日期条上那两个带筛选的链接，回到第一页重取 */
-function changed(patch) {
+function changed(patch, {keepSearchText = false} = {}) {
+  if (!keepSearchText && Object.hasOwn(patch, 'q')) {
+    clearTimeout(searchTimer);
+    logSearch.value = patch.q;
+  }
   Object.assign(filters, patch);
   cursor = '';
   writeHash();
+  timelinePath = location.hash.split('?')[0];
   renderDayBar();
   loadEvents(false);
+}
+
+function applyLogSearch() {
+  clearTimeout(searchTimer);
+  if (timelinePath !== location.hash.split('?')[0]) return;
+  const q = logSearch.value.trim();
+  if (q !== filters.q) changed({q}, {keepSearchText: true});
+}
+
+function queueLogSearch() {
+  clearTimeout(searchTimer);
+  searchTimer = setTimeout(applyLogSearch, 300);
 }
 
 // ============ 工程日志 ============
@@ -586,7 +618,7 @@ function renderEngList() {
  * 只在那一次要不要发请求，而开关与滚动位置随时都会变。
  */
 function startFollow() {
-  stopFollow();
+  clearInterval(engTimer);
   engTimer = setInterval(followTick, FOLLOW_MS);
 }
 
@@ -688,8 +720,22 @@ async function renderBotLogEntry() {
 $('#log-only').addEventListener('change', event => changed({only: event.target.checked}));
 $('#log-streamer').addEventListener('change', event => changed({streamer: event.target.value}));
 $('#log-channel').addEventListener('change', event => changed({channel: event.target.value}));
-// 绑 change 不绑 input：这一格每改一次都要重问一趟接口，绑 input 就是边打字边发请求
-$('#log-q').addEventListener('change', event => changed({q: event.target.value.trim()}));
+const logSearch = $('#log-q');
+logSearch.addEventListener('compositionstart', () => {
+  searchComposing = true;
+  clearTimeout(searchTimer);
+});
+logSearch.addEventListener('compositionend', () => {
+  searchComposing = false;
+  queueLogSearch();
+});
+logSearch.addEventListener('input', event => {
+  if (!searchComposing && !event.isComposing) queueLogSearch();
+});
+logSearch.addEventListener('keydown', event => {
+  // 有的浏览器在用回车选词时已结束组合，仍会给这次按键 229。
+  if (event.key === 'Enter' && !searchComposing && !event.isComposing && event.keyCode !== 229) applyLogSearch();
+});
 $('#log-clear').addEventListener('click', () => changed({
   only: false, cat: '', type: '', streamer: '', channel: '', q: '',
 }));

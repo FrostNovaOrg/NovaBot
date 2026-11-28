@@ -77,6 +77,8 @@ body{margin:0;background:var(--ground);color:var(--text);
   border:1px solid var(--line);background:var(--surface);cursor:pointer}
 .side-link:hover{color:var(--accent);border-color:var(--accent);background:var(--soft)}
 .side-link svg{width:16px;height:16px;flex:none}
+.side-link[aria-current="page"]{color:var(--text);border-color:var(--accent);background:var(--soft);font-weight:600}
+.side-link[aria-current="page"] svg{color:var(--accent)}
 .verline{display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:var(--fs-xs);color:var(--dim)}
 /* 退出按钮在侧栏最底（小号次按钮）。宽屏竖排两行，窄屏收进「我的」 */
 #auth-actions{margin-top:10px;display:flex;flex-direction:column;gap:6px}
@@ -352,16 +354,22 @@ html.nobar .bar{display:none}
    （没标 data-fold="0" 就收），点组名才摊开；宽屏默认摊开，省得一屏只剩一排组名 */
 .setgrp>.grp-body{display:block}
 .setgrp[data-fold="1"]>.grp-body{display:none}
+.setgrp[data-fold="1"]>h2>.grp-head::after{transform:rotate(-90deg)}
 @media (max-width:959px){
   .setgrp:not([data-fold="0"])>.grp-body{display:none}
+  .setgrp:not([data-fold="0"])>h2>.grp-head::after{transform:rotate(-90deg)}
 }
 /* 只看某一组（目录点名留下，见 settings.js）：与 .hide 分开记，
    目录里那几条正是换一组的入口，不能跟着一起消失 */
 .setgrp.solo-hide{display:none}
 /* 组名即折页钮：看着仍是标题行，点它收放 */
-.grp-head{display:flex;align-items:center;gap:10px;flex-wrap:wrap;width:100%;
-  margin:0;padding:0;border:0;background:none;font:inherit;color:inherit;text-align:left;cursor:pointer}
-.grp-head:hover{color:var(--accent-text)}
+.grp-head{display:flex;align-items:center;gap:10px;flex-wrap:wrap;width:100%;position:relative;
+  margin:0;padding:0 14px 0 0;border:0;background:none;font:inherit;color:inherit;text-align:left;cursor:pointer}
+.grp-head::after{content:"";position:absolute;right:0;top:.55em;
+  border-inline:4px solid transparent;border-top:5px solid var(--dim)}
+@media (hover:hover){
+  .grp-head:hover{color:var(--accent-text)}
+}
 /* 「改过 n 项」：这一组里与默认值不同的行数，一项没改过就整块不显示。
    描边与状态胶囊一样只取四成，字仍是满色 */
 .grp-changed{font-size:var(--fs-xs);color:var(--accent);border:1px solid color-mix(in srgb,var(--accent) 40%,transparent);
@@ -1046,6 +1054,18 @@ details.adv .inner{padding:0 16px 16px}
 #at-list .at-scope-line{font-size:var(--fs-xs);color:var(--dim)}
 /* 暂不可用的原因另起一行、自己折行：整格不折行的话，这句话会把「吊销」按钮挤出表格 */
 #at-list .at-reason{display:block;white-space:normal;min-width:12em;max-width:20em;margin:2px 0 0;font-size:var(--fs-xs)}
+@media (max-width:959px){
+  #at-list .lc-table,#at-list table{border:0}
+  #at-list table,#at-list tbody,#at-list tr,#at-list td{display:block;width:auto;min-width:0}
+  #at-list thead{display:none}
+  #at-list tr{margin-bottom:10px;padding:12px;border:1px solid var(--line);border-radius:var(--r-ctl)}
+  #at-list td{height:auto;padding:0;border:0;white-space:normal;overflow-wrap:anywhere}
+  #at-list td:first-child,#at-list .at-reason{min-width:0}
+  #at-list td+td{margin-top:8px}
+  #at-list td[data-label]::before{content:attr(data-label);display:block;margin-bottom:2px;
+    color:var(--dim);font-size:var(--fs-xs)}
+  #at-list td.act:has(.lc-actions:empty){display:none}
+}
 
 /* 访问令牌页：从别的机器访问（只给管理员） */
 #at-remote .at-groups{display:grid;gap:10px;margin:10px 0}
