@@ -21,7 +21,7 @@ import java.time.Instant;
 @NoArgsConstructor
 @ToString(callSuper = true)
 public class BilibiliEnterRoomEvent extends EnterRoomEvent {
-    /** 同进程订阅用的本房等级，旧的发送者资料与事件输出沿用原口径。 */
+    /** 同进程订阅用的本房等级，旧的发送者资料沿用原口径。 */
     @JSONField(serialize = false)
     private RoomGuardLevel roomGuardLevel = RoomGuardLevel.UNKNOWN;
 

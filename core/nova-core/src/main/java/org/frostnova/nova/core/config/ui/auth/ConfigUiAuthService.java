@@ -964,24 +964,11 @@ public class ConfigUiAuthService implements SmartLifecycle, EnvironmentAware {
      * 此时若显示「口令不对」，人会去重置一个根本没问题的口令。
      */
     public enum Verdict {
-        OK(null),
-        BAD_CREDENTIALS("bad_credentials"),
-        LOCKED_OUT("locked_out"),
-        BUSY("busy"),
-        AUTH_DISABLED("auth_disabled");
-
-        private final String wire;
-
-        Verdict(String wire) {
-            this.wire = wire;
-        }
-
-        /**
-         * @return 判定的字符串标识，{@link #OK} 无对应值
-         */
-        public String wire() {
-            return wire;
-        }
+        OK,
+        BAD_CREDENTIALS,
+        LOCKED_OUT,
+        BUSY,
+        AUTH_DISABLED
     }
 
     /**

@@ -26,23 +26,11 @@
 凭据与锁都在安装目录根上，升级不动它们。
 工作目录里的 `novabot.lock` 只表示已经有一份程序在这个目录运行，`novabot-container.lock` 只表示已经有一个容器在用这个数据卷。这两个都不必备份；程序停着的时候可以删，下次启动会重新写一份。
 
-## 事件输出客户端
+## 对外事件输出已撤下
 
-事件输出的连接额度与等待时间已有默认值，现有配置直接生效，无需增加部署步骤。
-总连接数默认 256，等待首帧默认 128，每对端地址默认 128，同时握手默认 64；
-握手等待与单次写入、关闭等待默认均为 10000 毫秒。
-新握手返回 HTTP 503 时按 `Retry-After: 5` 至少等 5 秒再试；需要更多面板时，
-按日志指出的 `novabot.core.event-stream` 配置键调整正整数额度后重启。
-同一代理或隧道接入的面板共用每来源额度。各键说明见[附录 B](appendix-b-advanced.md#事件输出的连接额度与等待时间)。
-
-升级后请在控制台「设置 → 访问令牌 → 外部面板只读口令」签发只读口令，让事件输出客户端在连接后首帧发送；
-浏览器面板还需在 `novabot.core.event-stream.allowed-origins` 填写页面来源后重启；尚无有效只读口令时，启动日志会提示签发。
-已有只读口令可继续使用。`require-token` 默认 `true`，已有配置即使填写 `false` 也按 `true` 运行，
-配置文件无需手工迁移；这一项已不在设置页上，配置文件里写着它照样能启动。口令只填在首帧里，连接地址和握手头中不填写口令。
-页面来源的写法及客户端示例见[附录 B](appendix-b-advanced.md#把事件推给别的程序)。
-
-页面来源按浏览器实际值填写，默认端口 80/443 会自动去掉；IPv6 主机须保留方括号，域名使用 ASCII 写法（国际化域名先转为 Punycode），不加末尾斜线。
-保存时会检查写法；启动时若配置格式不合，事件输出暂停，程序和控制台照常启动，可在设置中修改后重启。
+旧版本里把直播间事件推给其他程序的事件输出（`/nova/events`）和外部面板只读口令已经撤下，升级后依赖它的面板或程序将连不上。
+配置文件里 `novabot.core` 下的 `event-stream` 一组设置已不再使用，可以删掉；还写着时程序照常启动，启动日志会提醒一句。
+数据目录里旧版本留下的 `event-stream-tokens.jsonl` 也不再使用，可以删。
 
 ## 一键升级
 
@@ -430,8 +418,8 @@ sudo systemctl enable --now novabot-backup.timer
 默认凌晨 4 点跑，改 `novabot-backup.timer` 里的 `OnCalendar` 可以换时间点。
 **恢复**：先停服务，再从备份目录拷回数据与配置，不拷程序件；拷完再启动。
 
-- 数据：`data.json`、`state.json`、`sessions.jsonl`、`snapshots.jsonl`、`event-stream-tokens.jsonl`
-  与 `details/`、`timeline/`、`dynamics/` 三个目录
+- 数据：`data.json`、`state.json`、`sessions.jsonl`、`snapshots.jsonl`
+  与 `details/`、`timeline/`、`dynamics/` 三个目录。旧版本留下的 `event-stream-tokens.jsonl` 已不再使用，可以删，不用拷回
 - 配置：`application.yml`、`datasource.json`、`template-defaults.json`、`cookies.json`、`cookies.key`
 - 恢复 QQ 官方机器人时，将 `qqbot/` 整个拷回工作目录。AppSecret 是加密存的，密文 `qqbot/app-secret.enc` 和主密钥 `qqbot/app-secret-master.key` 要一起备份，从同一份备份一起恢复
 - 二次验证：主配置文件旁的 `<主配置文件名>.totp-state`，默认是 `application.yml.totp-state`，
@@ -552,8 +540,8 @@ UTF-8 编码，每次操作一行 JSON，只追加。设置、主播与推送通
 | `PASSWORD_RESET` | 重设登录口令 |
 | `AGREEMENT_ACCEPT` | 同意使用协议 |
 | `AGREEMENT_REVOKE` | 撤回使用协议 |
-| `EVENT_TOKEN_ISSUE` | 签发只读口令 |
-| `EVENT_TOKEN_REVOKE` | 吊销只读口令 |
+| `EVENT_TOKEN_ISSUE` | 签发只读口令（旧版本留下的记录，当前版本不再产生） |
+| `EVENT_TOKEN_REVOKE` | 吊销只读口令（旧版本留下的记录，当前版本不再产生） |
 | `VERSION_SKIP` | 跳过版本提醒 |
 | `SETUP_TEST_SENT` | 记录初始测试发送 |
 | `SETUP_RERUN` | 重开设置引导 |

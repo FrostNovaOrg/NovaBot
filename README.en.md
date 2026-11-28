@@ -59,7 +59,7 @@ With a single sign-on account center connected, streamers and guild staff each s
 
 **Console**: all configuration is done in the browser; the home page shows what was pushed today, and when something goes wrong there is a health self-check with suggested fixes.
 
-**Extensions**: live room events can be forwarded to other programs on the same machine, and you can write your own plugins to handle danmaku, gifts and guard memberships.
+**Extensions**: you can write your own plugins to handle live room danmaku, gifts and guard memberships.
 
 <p align="center">
 <a href="docs/assets/report-demo.png"><img src="docs/assets/report-showcase.png" alt="Stream report image: stat cards, engagement curve, gifts and rankings, danmaku word cloud (sample data)" width="100%"></a>
@@ -105,7 +105,7 @@ For the other chapters, see the [user manual contents](https://frostnovaorg.gith
 - **Building and submitting changes**: [Contributing guide](CONTRIBUTING.md)
 - **Module structure and build order**: [Architecture](docs/architecture.md)
 - **Writing plugins**: start from a copy of [templates/nova-example-plugin](templates/nova-example-plugin); for dependencies see the [template README](templates/nova-example-plugin/README.md)
-- **More**: [Event source protocol](docs/protocol.md) · [Performance measurements](docs/performance.md) · [Security](SECURITY.md) · [Connecting a real event stream](docs/runbook-local-source.md) · [Protocol corpus replay](docs/runbook-protocol-corpus.md)
+- **More**: [Performance measurements](docs/performance.md) · [Security](SECURITY.md)
 
 ## License
 

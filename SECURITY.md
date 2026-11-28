@@ -232,7 +232,7 @@ proxy_set_header Host $http_host;
 
 **⚠️ 还有一处取的是最左侧：开着 `server.forward-headers-strategy: framework` 时的来源地址。**
 开着它时，本程序用自己的转发头过滤器顶替 Spring 装的 `ForwardedHeaderFilter`，按转发头**改写 `getRemoteAddr()`**
-与协议。配置控制台的来源名单、按来源的登录锁定、通行密钥的登录挑战与只读口令代签发的来源 IP 都来自这个方法。
+与协议。配置控制台的来源名单、按来源的登录锁定与通行密钥的登录挑战的来源 IP 都来自这个方法。
 它这样认转发头：
 
 - **`Forwarded` 头一律不认**：不拿它改写地址、主机名或协议，排在后面的各环也看不到它。
@@ -260,8 +260,7 @@ proxy_set_header Host $http_host;
 它按 IP 计数管不着的那条路，正是全局桶存在的理由。
 
 **本仓库提供的反代模板（`dist/templates/Caddyfile`）不让客户端自带的 `X-Forwarded-For` 与 `Forwarded` 送到本程序**：
-事件流那条把 `X-Forwarded-*` 与 `Forwarded` 都删掉，代签发与程序接口那两条由 Caddy 把 `X-Forwarded-For` 换成真实对端、
-删掉 `Forwarded`。自己写 Nginx 配置时，用 `proxy_set_header X-Forwarded-For $remote_addr;` 覆写，
+程序接口那条由 Caddy 把 `X-Forwarded-For` 换成真实对端、删掉 `Forwarded`。自己写 Nginx 配置时，用 `proxy_set_header X-Forwarded-For $remote_addr;` 覆写，
 不用 `$proxy_add_x_forwarded_for`，再用 `proxy_set_header Forwarded "";` 清掉客户端带来的 `Forwarded`。
 覆写之后 `X-Forwarded-For` 里只有一段，最左＝最右＝真实对端；`Forwarded` 本程序不认，客户端带了也改不了来源——
 上面那个组合就不成立。**模板这么写不是随手写的，改它之前请先读完这一段**。
@@ -280,7 +279,7 @@ proxy_set_header Host $http_host;
 转发头里只要有一处写得不合规（空段、任何一段不是合法地址、端口越界、`Forwarded` 读不干净或引号里藏分隔符），
 整个就当作未知来访者，不跳过那一处去用别的一段。
 直接连进来的不是本机时转发头一概不看，外面直连进来的人写什么头都冒充不了本机。无效令牌限速与日志按这样认出的来访者算；
-控制台、事件流、推送接口的判法不随之改变。来源这一道只分本机与别的机器：直接连进来的是本机回环、
+控制台、推送接口的判法不随之改变。来源这一道只分本机与别的机器：直接连进来的是本机回环、
 请求又不带转发头的才算本机；经反向代理进来的一律不算（转发头写着回环地址也一样）。
 
 开着 `framework` 时，转发头过滤器排在程序接口之前，已经改写了对端、删掉了转发头；程序接口按它记下的**请求到达时的原样**判本机：
@@ -298,8 +297,8 @@ proxy_set_header Host $http_host;
 
 本程序对所有响应加 `X-Content-Type-Options: nosniff` 与 `X-Frame-Options: SAMEORIGIN`，
 并对 `/config` 与 `/nova` 两个命名空间加 `Cache-Control: no-store`
-（前者是控制台，`/config/api/values` 这类端点返回的是配置项的当前值；后者是代签发只读口令，
-响应体里就是那把口令）。
+（前者是控制台，`/config/api/values` 这类端点返回的是配置项的当前值；后者是程序接口，
+响应可能含账号信息）。
 
 `X-Frame-Options` 取 `SAMEORIGIN` 而非 `DENY` 是**有意的**：点击劫持的威胁模型是跨站嵌套，
 `SAMEORIGIN` 已经挡住；`DENY` 多防的只有同源嵌套，而同源嵌套是本程序自己在用的形态。

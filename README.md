@@ -61,7 +61,7 @@
 
 **控制台**：配置全在浏览器里完成，首页看今天推了什么，出问题有健康自检和修复建议。
 
-**扩展**：直播间事件可以推给本机上的其他程序，也可以自己写插件去接弹幕、礼物和上舰。
+**扩展**：可以自己写插件去接直播间的弹幕、礼物和上舰。
 
 <p align="center">
 <a href="docs/assets/report-demo.png"><img src="docs/assets/report-showcase.png" alt="直播报告图：数据卡片、互动曲线、礼物与排行、弹幕词云（示例数据）" width="100%"></a>
@@ -105,7 +105,7 @@ cd NovaBot && ./install.sh
 - **构建与提交**：[贡献指南](CONTRIBUTING.md)
 - **模块结构与构建顺序**：[架构说明](docs/architecture.md)
 - **写插件**：从 [templates/nova-example-plugin](templates/nova-example-plugin) 复制一份开始，依赖见[模板说明](templates/nova-example-plugin/README.md)
-- **更多**：[事件源协议](docs/protocol.md) · [性能实测](docs/performance.md) · [安全说明](SECURITY.md) · [接一条真实事件流](docs/runbook-local-source.md) · [协议语料回放](docs/runbook-protocol-corpus.md)
+- **更多**：[性能实测](docs/performance.md) · [安全说明](SECURITY.md)
 
 ## 许可证
 

@@ -5,7 +5,7 @@
 #
 # 安装：
 #   sudo cp dist/templates/Caddyfile /etc/caddy/Caddyfile
-#   # 把下面的 events.example.com 改成你自己的域名
+#   # 把下面的 api.example.com 改成你自己的域名
 #   # ⚠️ 日志目录必须先存在且 caddy 可写，否则 validate 直接失败（是错误，不是警告）
 #   sudo mkdir -p /var/log/caddy && sudo chown caddy:caddy /var/log/caddy
 #   sudo caddy validate --config /etc/caddy/Caddyfile
@@ -13,9 +13,7 @@
 #
 # ⚠️ `caddy validate` 唯一会拦下这份配置的，是上面那个日志目录不存在。
 
-events.example.com {
-	header Access-Control-Allow-Origin "*"
-
+api.example.com {
 	# 程序接口：只转发 /nova/api/v1/ 这一个前缀，给另一台机器上的程序（例如外发箱取件程序）用。
 	#
 	# 程序接口自己认转发头：直接连进来的是本机（就是这台 Caddy）而且带了转发头时，
@@ -47,19 +45,16 @@ events.example.com {
 
 	# 访问日志：记下来是为了让「有人在敲门」看得见（我们不做自动封禁，用可见性代替对抗）。
 	#
-	# 🔴 下面那段 filter 不是可选的，删了就等于把口令写进日志。
+	# 🔴 下面那段 filter 不是可选的，删了就等于把令牌写进日志。
 	#
 	#    Caddy 的 json 日志**默认记录全部请求头**，只对 Authorization、Cookie 等凭据头做
-	#    REDACTED，而 `Sec-Websocket-Protocol` **不在那份遮蔽名单里，是明文落盘的**；
-	#    查询串则原样落在 uri 字段。两条路进的是同一条日志的不同字段。
-	#
-	# 即使请求最终被拒绝，也需遮蔽子协议头与查询串中的令牌。
+	#    REDACTED；查询串则原样落在 uri 字段。有人把控制台令牌写进 `?token=` 敲到这里时，
+	#    请求虽被上面那条 404 拒绝，令牌照样会进日志，所以要把查询串里的 token 去掉。
 	log {
-		output file /var/log/caddy/nova-events.log
+		output file /var/log/caddy/nova-api.log
 		format filter {
 			wrap json
 			fields {
-				request>headers>Sec-Websocket-Protocol delete
 				request>uri query {
 					delete token
 				}

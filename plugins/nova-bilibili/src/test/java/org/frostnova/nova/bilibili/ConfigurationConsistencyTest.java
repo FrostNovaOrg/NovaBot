@@ -794,8 +794,6 @@ class ConfigurationConsistencyTest {
             }
         }
 
-        Set<String> legacyEventDocs = Set.of("docs/protocol.md", "docs/runbook-local-source.md",
-                "manual/appendix-b-advanced.md", "manual/13-upgrade-and-backup.md");
         List<String> red = new ArrayList<>();
         try {
             List<String> unknown = new ArrayList<>();
@@ -805,12 +803,6 @@ class ConfigurationConsistencyTest {
                 for (FoundKey found : findDocumentedKeys(text)) {
                     if (found.unreadable()) {
                         unknown.add(relative + ":" + found.line() + " 解析不了");
-                        continue;
-                    }
-                    // 旧版事件输出文档仍会列出这一节，发行配置模板仍需逐键核对。
-                    if (legacyEventDocs.contains(relative)
-                            && (found.key().equals("novabot.core.event-stream")
-                            || found.key().startsWith("novabot.core.event-stream."))) {
                         continue;
                     }
                     if (!isKnownDocumentedKey(found.key(), names, mapKeys)) {

@@ -11,7 +11,7 @@
 
 ```
 仓根
-├── core/novacore/                                      核心：事件模型、事件输出协议、数据源接口
+├── core/novacore/                                      核心：事件模型、数据源接口
 ├── core/nova-core/                                  壳：应用宿主、控制台、配置、推送与命令框架
 ├── plugins/nova-bilibili/                           采集侧
 ├── plugins/nova-bilibili-interact/                  直播间互动：发言账号、发弹幕与试发（依赖 nova-bilibili，可不装）
@@ -23,7 +23,7 @@
 └── templates/                                          第三方插件模板
 ```
 
-核心（`novacore`）保管事件与协议；壳（`nova-core`）是能跑起来的宿主；插件放在 `plugins/`，第三方从 `templates/` 照抄。
+核心（`novacore`）保管事件模型与数据源接口；壳（`nova-core`）是能跑起来的宿主；插件放在 `plugins/`，第三方从 `templates/` 照抄。
 
 **依赖方向只有一个：插件依赖核心，核心永不依赖插件。**
 
