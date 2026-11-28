@@ -16,6 +16,7 @@
 
 import {store} from './store.js';
 import {$, api, CONSOLE, el, esc, loadingHtml, request, say} from './core.js';
+import {mountStreamerAdd} from './streamer-add.js';
 import {COMPONENT_STYLE, createChart, createCalendar, createSection, createKpis, createAudienceRing, openDrawer, releaseComponents} from './streamers-components.js';
 import {mountAssistant, mountAssistantEntry} from './streamers-assistant.js';
 import {
@@ -35,6 +36,19 @@ const PAGE_STYLE = `
 .sd-member-detail>#sd-disabled,.sd-member-detail>#sd-head,.sd-member-detail>#sd-event-hint{margin:0}
 .sd-member-detail>#sd-body>:first-child{margin-top:0}
 .sd-member-detail>#sd-body>:last-child{margin-bottom:0}
+.st-list-head{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:10px}
+.st-list-head h3{margin:0;font-size:var(--fs-lg);font-weight:600}
+.st-list-head .h-note{color:var(--dim);font-size:var(--fs-sm)}
+.st-list-head button{margin-inline-start:auto;white-space:nowrap}
+@media(max-width:560px){.st-list-head .h-note{order:1;flex-basis:100%}}
+.sa-form{display:grid;grid-template-columns:minmax(0,1fr);gap:8px;margin-bottom:12px}
+.sa-form :is(input,select){width:100%;min-width:0;box-sizing:border-box;height:36px;padding:8px 10px;
+  border:1px solid var(--line);border-radius:var(--r-ctl);background:var(--ground);color:var(--text);font:inherit}
+.sa-found{display:grid;gap:4px;background:var(--soft);border:1px solid var(--softline);
+  border-radius:var(--r-ctl);padding:10px 12px;overflow-wrap:anywhere}
+.sa-found span{color:var(--dim);font-size:var(--fs-sm)}
+.sa-found button{margin-top:6px;justify-self:start}
+.sa-status{overflow-wrap:anywhere}
 #st-list a.rowcard{display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:12px;color:inherit;text-decoration:none}
 #st-list a.rowcard:hover{background:var(--soft);border-color:var(--accent)}
 .st-identity{color:var(--faint)}
@@ -274,7 +288,11 @@ export function render(section) {
         <p class="st-list-scope">在册人数包含停用主播；场次与时长仅汇总启用主播。统计日为 06:00—次日 06:00。</p>
       </div>
       <div class="nv-card hcard">
-        <h3>主播列表 <span class="h-note">右侧折线为最近几个统计日的场次</span></h3>
+        <div class="st-list-head">
+          <h3>主播列表</h3>
+          <span class="h-note">右侧折线为最近几个统计日的场次</span>
+          ${store.role === 'MEMBER' ? '' : '<button type="button" class="nv-btn sm" id="st-add-streamer">＋ 添加主播</button>'}
+        </div>
         <div id="st-list"></div>
       </div>
       <div id="st-unlisted"></div>
@@ -301,6 +319,17 @@ export function render(section) {
       <h3 class="cat-title" id="sx-title">场次</h3>
       <div id="sx-body"></div>
     </div>`;
+  section.querySelector('#st-add-streamer')?.addEventListener('click', event => {
+    const {body, dialog, close} = openDrawer({title: '添加主播', opener: event.currentTarget});
+    mountStreamerAdd(body, store.platforms || [], async ({platform, uid, uname}) => {
+      if (!dialog.open) return;
+      close();
+      say('已添加 ' + uname, 'ok');
+      const listHash = location.hash;
+      await loadList();
+      if (location.hash === listHash) location.hash = detailHash(platform, uid);
+    });
+  });
 }
 
 /**
@@ -385,14 +414,14 @@ let reportUrl = '';
  * 两件事合成一个函数的话，直接打开某一场的地址会先闪一下列表。
  */
 export function syncStreamersView() {
+  const next = parseStreamersHash(location.hash);
   assistantEntry?.destroy(); assistantEntry = null;
   closeDetailDrawer();
-  releaseComponents();
+  releaseComponents({keepDrawer: where.view === 'list' && next.view === 'list'});
   kpiResizeObserver?.disconnect(); kpiResizeObserver = null;
   recentResizeObserver?.disconnect(); recentResizeObserver = null;
   viewGeneration++;
   stopLiveRefresh();
-  const next = parseStreamersHash(location.hash);
   const changingStreamer = next.view === 'detail'
     && (where.view !== 'detail' || where.platform !== next.platform || where.uid !== next.uid);
   where = next;
@@ -509,8 +538,9 @@ function renderRows(list, days) {
   host.innerHTML = '';
 
   if (!list.length) {
-    host.appendChild(el('div', 'empty'));
-    host.lastChild.textContent = '尚未配置任何主播。请在「推送」页左上角点击「＋ 添加主播」。';
+    host.appendChild(el('div', 'empty')).textContent = store.role === 'MEMBER'
+      ? '还没有分配给你的主播，请联系管理员。'
+      : '尚未配置任何主播。点右上角「＋ 添加主播」开始。';
     return;
   }
 

@@ -1,0 +1,246 @@
+import assert from 'node:assert/strict';
+import {register} from 'node:module';
+import {setImmediate} from 'node:timers/promises';
+import {installDom, MiniNode} from './console-select-dom.mjs';
+
+register(new URL('../../../../../../tools/alias-core-modules.mjs', import.meta.url));
+
+const pushEntry = process.env.PUSH_ENTRY === 'true';
+const {html, section} = installDom(pushEntry ? 'page-push' : 'page-streamers');
+document.querySelector = selector => html.querySelector(selector);
+MiniNode.prototype.append = function (...nodes) { nodes.forEach(node => this.appendChild(node)); };
+MiniNode.prototype.replaceChildren = function () { this.innerHTML = ''; };
+MiniNode.prototype.contains = function (node) {
+  for (let at = node; at; at = at.parentNode) if (at === this) return true;
+  return false;
+};
+MiniNode.prototype.showModal = function () { this.open = true; };
+MiniNode.prototype.close = function () { this.open = false; this.dispatchEvent({type: 'close'}); };
+Object.defineProperty(MiniNode.prototype, 'lastChild', {get() { return this.children.at(-1); }});
+
+const query = selector => html.querySelector(selector);
+for (const id of ['status-text', 'save', 'discard', 'change-count']) {
+  const node = document.createElement('div');
+  node.id = id;
+  document.body.appendChild(node);
+}
+
+const {store} = await import('./store.js');
+const response = (body, status = 200) => ({status, json: async () => structuredClone(body)});
+const ok = {success: true};
+const calls = [];
+const failures = [];
+let checks = 0;
+const record = (url, options) => {
+  const call = {path: url.replace('/config/api', ''), method: options.method || 'GET',
+    body: options.body && JSON.parse(options.body)};
+  calls.push(call);
+  return call;
+};
+async function check(name, run) {
+  checks++;
+  try { await run(); console.log('PASS ' + name); }
+  catch (error) { failures.push(name); console.log('FAIL ' + name + '\n' + error.stack); }
+}
+async function waitFor(fact, message) {
+  const deadline = Date.now() + 10000;
+  while (!fact()) {
+    assert.ok(Date.now() < deadline, message);
+    await setImmediate();
+  }
+}
+
+if (pushEntry) {
+  const push = await import('../../../main/resources/config-ui-pages/push.js');
+  const {markDirty, registerChangeSource} = await import('./core.js');
+  const user = uid => ({platform: 'bilibili', uid, enabled: true, targets: []});
+  const disk = [user(1), user(2)];
+  let indexUnavailable = false;
+  store.role = 'ADMIN';
+  store.tab = 'push';
+  store.platforms = [];
+  registerChangeSource('push', push);
+  globalThis.fetch = async (url, options = {}) => {
+    const {path} = record(url, options);
+    if (path === '/datasource/users') {
+      if (indexUnavailable) throw new TypeError('Failed to fetch');
+      return response({...ok, users: disk});
+    }
+    const entry = disk.find(item => path === '/datasource/users/bilibili/' + item.uid);
+    if (entry) return response({...ok, user: entry, version: 'v' + entry.uid});
+    return response(ok);
+  };
+
+  const indexReads = () => calls.filter(({path, method}) => path === '/datasource/users' && method === 'GET').length;
+  await push.reload();
+  push.render(section);
+  const beforeFirstEntry = indexReads();
+  location.hash = '#/push/1';
+  await push.refresh();
+  const readsAfterFirstEntry = indexReads();
+  await waitFor(() => !push.pushEntries()[0]._summary, '原有主播的详情仍在加载');
+  const draft = push.pushEntries()[0];
+  draft.enabled = false;
+  const removed = push.pushEntries().pop();
+  markDirty();
+  const changeText = query('#change-count').textContent;
+  assert.equal(push.changeCount(), 2);
+
+  await check('带着草稿进推送页，新主播在左树，原草稿与改动数保留', async () => {
+    push.leave();
+    location.hash = '#/streamers';
+    disk.push(user(3));
+    const reads = indexReads();
+    location.hash = '#/push/3';
+    await push.refresh();
+
+    const nav = query('#push-nav');
+    assert.ok(nav.children.some(node => node.value === 's:3'), '新主播没有出现在推送页导航');
+    assert.match(query('#push-tree').querySelector('.on')?.querySelector('.tn-nm')?.textContent ?? '', /\b3\b/);
+    assert.ok(query('#push-right').querySelectorAll('button').some(node => node.textContent.includes('添加通道')));
+    assert.equal(indexReads(), reads + 1, '每次进页只取一份索引');
+    assert.equal(push.pushEntries()[0], draft, '已有草稿对象被替换');
+    assert.equal(draft.enabled, false);
+    assert.ok(!push.pushEntries().some(item => item.uid === removed.uid), '已删除的草稿被还原');
+    assert.equal(push.changeCount(), 2);
+    markDirty();
+    assert.equal(query('#change-count').textContent, changeText);
+  });
+
+  await check('首次进页也取索引', async () => {
+    assert.equal(readsAfterFirstEntry, beforeFirstEntry + 1, '首次进页未请求索引');
+  });
+
+  await check('索引请求失败仍能打开推送页', async () => {
+    push.leave();
+    indexUnavailable = true;
+    const reads = indexReads();
+    location.hash = '#/push/1';
+    await push.refresh();
+    assert.equal(indexReads(), reads + 1, '进页未请求索引');
+    assert.ok(!query('#status-text').textContent, '索引失败冒出报错');
+    assert.ok(query('#push-right').querySelectorAll('button').some(node => node.textContent.includes('添加通道')));
+    assert.equal(push.changeCount(), 2);
+  });
+  push.leave();
+} else {
+  const page = await import('../../../main/resources/config-ui-pages/streamers.js');
+  const found = {success: true, uid: 42, uname: '样例主播', roomId: 123};
+  const inputValue = ' https://live.bilibili.com/123 ';
+  let saved = [];
+  let rejectLookup = false;
+  let saveResponse;
+  let pendingSave;
+  globalThis.fetch = async (url, options = {}) => {
+    const {path, method, body} = record(url, options);
+    if (path === '/streamers') return response({streamers: saved, statuses: []});
+    if (path === '/streamer/lookup') return response(rejectLookup ? {success: false, message: '找不到这位主播'} : found);
+    if (path === '/datasource/users' && method === 'POST') {
+      if (pendingSave) await pendingSave;
+      if (saveResponse === 'offline') throw new TypeError('Failed to fetch');
+      if (saveResponse) return saveResponse;
+      saved = [{...body.user, ...found, status: 'OFFLINE'}];
+      return response(ok);
+    }
+    throw new Error('未处理的请求 ' + path);
+  };
+  const button = (host, text) => host?.querySelectorAll('button').find(node => node.textContent.includes(text));
+  const addButton = () => button(section, '添加主播');
+  const drawer = () => query('dialog');
+  const saves = () => calls.filter(({path, method}) => path === '/datasource/users' && method === 'POST');
+  const message = () => drawer().querySelectorAll('p').map(node => node.textContent).join('\n');
+  const submitLookup = () => drawer().querySelector('form').dispatchEvent({type: 'submit', preventDefault() {}});
+  async function render(role, platforms) {
+    page.leave();
+    store.role = role;
+    store.platforms = platforms;
+    location.hash = '#/streamers';
+    page.render(section);
+    await page.refresh();
+  }
+  function open() {
+    const opener = addButton();
+    assert.ok(opener, '主播列表没有「添加主播」按钮');
+    opener.click();
+    assert.ok(drawer()?.open, '添加主播抽屉没有打开');
+    return drawer();
+  }
+  async function lookup() {
+    drawer().querySelector('input').value = inputValue;
+    submitLookup();
+    await waitFor(() => button(drawer(), '确认添加'), '查到主播后没有显示确认按钮');
+    assert.match(drawer().querySelector('b').textContent, /样例主播/);
+    return button(drawer(), '确认添加');
+  }
+
+  await check('管理员确认即保存，列表加入新主播并跳转详情，连点只保存一次', async () => {
+    await render('ADMIN', ['bilibili', 'sample']);
+    const dialog = open();
+    const pick = dialog.querySelector('select');
+    assert.equal(pick.children.length, 2);
+    pick.value = 'sample';
+    const confirm = await lookup();
+    assert.deepEqual(calls.find(({path}) => path === '/streamer/lookup')?.body,
+      {platform: 'sample', uid: inputValue.trim()});
+    let finish;
+    pendingSave = new Promise(resolve => { finish = resolve; });
+    confirm.click();
+    confirm.click();
+    finish();
+    pendingSave = null;
+    await waitFor(() => location.hash === '#/streamers/sample/42', '保存后没有进到主播详情');
+    assert.deepEqual(saves(), [{path: '/datasource/users', method: 'POST',
+      body: {user: {uid: 42, platform: 'sample', enabled: true, targets: []}}}]);
+    assert.equal(drawer(), null);
+    assert.match(query('#status-text').textContent, /已添加 样例主播/);
+    assert.equal(query('#st-list').querySelector('a').href, '#/streamers/sample/42');
+  });
+
+  await check('本机可添加，刷新保留抽屉和输入，断网和重复添加都留在抽屉', async () => {
+    await render(null, ['bilibili']);
+    const dialog = open();
+    const confirm = await lookup();
+    await page.refresh();
+    assert.equal(drawer(), dialog, '列表刷新关掉了添加抽屉');
+    assert.equal(dialog.querySelector('input').value, inputValue);
+
+    saveResponse = 'offline';
+    confirm.click();
+    await waitFor(() => message().includes('无法连接到服务器'), '抽屉没有显示断网原因');
+    assert.equal(confirm.disabled, false);
+    saveResponse = response({success: false, message: '这位主播已经添加过了'}, 409);
+    confirm.click();
+    await waitFor(() => message().includes('这位主播已经添加过了'), '抽屉没有显示服务端拒绝原因');
+    assert.equal(drawer(), dialog);
+    assert.equal(dialog.querySelector('input').value, inputValue);
+    assert.equal(location.hash, '#/streamers');
+  });
+
+  await check('缺插件、空输入和查询失败都会提示原因，且不发送保存请求', async () => {
+    const before = saves().length;
+    await render('ADMIN', []);
+    open();
+    assert.match(message(), /未加载任何直播平台插件/);
+    await render('ADMIN', ['bilibili']);
+    const dialog = open();
+    dialog.querySelector('input').value = '';
+    submitLookup();
+    assert.match(message(), /请先输入/);
+    rejectLookup = true;
+    dialog.querySelector('input').value = inputValue;
+    submitLookup();
+    await waitFor(() => message().includes('找不到这位主播'), '抽屉没有显示查询失败原因');
+    assert.equal(saves().length, before);
+  });
+
+  await check('成员看不到添加按钮，空列表提示联系管理员', async () => {
+    saved = [];
+    await render('MEMBER', ['bilibili']);
+    assert.equal(addButton(), undefined);
+    assert.match(query('#st-list').querySelector('.empty').textContent, /还没有分配给你的主播.*请联系管理员/);
+  });
+  page.leave();
+}
+
+console.log(`跑了 ${checks} 格，红 ${failures.length} 格`);
+process.exit(failures.length ? 1 : 0);

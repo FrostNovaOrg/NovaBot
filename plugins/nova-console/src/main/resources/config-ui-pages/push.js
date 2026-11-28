@@ -31,9 +31,12 @@ import {
   clearSessionDrafts, onRevenueDraftChange, revenueDraft, sessionDraftCount, sessionWrites,
 } from './session-draft.js';
 import {store} from './store.js';
+import {STREAMER_INPUT_HINT as ADD_STREAMER_INPUT_HINT} from './streamer-add.js';
 import {detailHash} from './streamers-model.js';
 import {buildLayoutEditor, buildTemplateEditor} from './template.js';
 import {restoreDefaults, templateAdoption} from './template-model.js';
+
+export const STREAMER_INPUT_HINT = ADD_STREAMER_INPUT_HINT;
 
 const isMember = () => store.role === 'MEMBER';
 
@@ -581,7 +584,7 @@ export function refresh(route) {
   const entering = !pageLive;
   pageLive = true;
   showPush(r.sub, r.tail);
-  if (entering) return loadPushPage();
+  if (entering) return loadPushPage(mergeNewPushUsers());
   // 整体载入末尾平台清单与配置才齐备，补上先前尚不能查询的昵称。
   return decoratePushData();
 }
@@ -757,9 +760,6 @@ let reportPalettes = null;
 let changeChannelPalette = () => {};
 let repaintPalettePreview = () => {};
 
-/** 加主播格子上的提示，与空着按下时那句共用：两处各写一份就会各说各的 */
-export const STREAMER_INPUT_HINT = 'uid、直播间号，或粘贴空间／直播间链接';
-
 /**
  * 地址栏定的选中项：主播 uid 与通道身份。
  * 身份三样齐全时认全三样；只有号（旧地址）时按号取第一个
@@ -889,6 +889,23 @@ async function refreshPushPlatforms() {
   }
 }
 
+async function mergeNewPushUsers() {
+  const index = await api('/datasource/users', {cache: 'no-store'}).catch(() => null);
+  if (!pageLive || !index?.success || !Array.isArray(index.users)) return;
+
+  // 草稿和快照都要看，避免把尚未保存的删除恢复回来。
+  const known = new Set([...pushData, ...JSON.parse(pushSaved)].map(userKey));
+  let addedSelected = false;
+  for (const user of index.users) {
+    const key = userKey(user);
+    if (known.has(key)) continue;
+    acceptAddedPushUser(user);
+    known.add(key);
+    if (String(user.uid) === String(picked.uid)) addedSelected = true;
+  }
+  if (addedSelected) await showPush(picked.uid, picked.platform ? channelTail(picked) : picked.num);
+}
+
 /**
  * 取这一页要用的几份数据
  *
@@ -898,7 +915,7 @@ async function refreshPushPlatforms() {
  * 名单与额度取不到不算这一趟失败：OneBot 掉线时它们本来就取不到，而推送配置照样看得见、
  * 也照样改得动——整趟判失败的话，屏幕上会只剩一句「载入失败」，配好的东西一个也看不见。
  */
-export async function loadPushPage() {
+export async function loadPushPage(loadingUsers) {
   const loadingPlatforms = refreshPushPlatforms();
   const loadingGroups = isMember() ? null : loadGroupList();
   try {
@@ -927,6 +944,7 @@ export async function loadPushPage() {
     quota = null;
   }
 
+  await loadingUsers;
   try {
     if (isMember()) {
       options = [];

@@ -18,6 +18,7 @@ import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.concurrent.TimeUnit;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import java.util.stream.Stream;
@@ -3180,17 +3181,26 @@ class ConfigUiFrontendTest {
     }
 
     /**
-     * 界面目录与插件页目录里的每一份 .js 都要被至少一把尺的语法循环收进
+     * 界面目录与插件页目录里的每一份 .js 都要经过语法检查
      * <p>
      * 视图模型那 12 份另有专尺闭集。其余脚本同样没有构建步骤，语法错同样要等页面加载才炸。
      * 插件页 {@code config-ui-pages/*.js} 若漏掉，核心那一把尺全绿也看不见。
-     * 只认 {@code for f in} 的代码行：注释里写到文件名不算收进。
+     * 脚本里的覆盖只认 {@code for f in} 的代码行，主播添加表单在此处执行模块语法检查。
      */
     @Test
-    @DisplayName("界面与插件页全部 .js 都在某把尺的语法循环代码行里")
-    void allFrontendScriptsAreCoveredBySyntaxLoops() throws IOException {
+    @DisplayName("界面与插件页全部 .js 都有语法检查")
+    void allFrontendScriptsAreCoveredBySyntaxLoops() throws IOException, InterruptedException {
         Set<String> scripts = frontendScriptKeys();
         Set<String> covered = jsNamedInAllSyntaxLoops();
+        Path streamerAdd = repoRoot().resolve("plugins/nova-console/src/main/resources/config-ui-pages/streamer-add.js");
+        Process syntaxCheck = new ProcessBuilder("node", "--input-type=module", "--check")
+                .redirectInput(streamerAdd.toFile()).redirectErrorStream(true).start();
+        if (!syntaxCheck.waitFor(15, TimeUnit.SECONDS)) {
+            syntaxCheck.destroyForcibly();
+            fail("streamer-add.js 语法检查超时");
+        }
+        assertEquals(0, syntaxCheck.exitValue(), new String(syntaxCheck.getInputStream().readAllBytes(), StandardCharsets.UTF_8));
+        covered.add("config-ui-pages/streamer-add.js");
 
         List<String> bad = new ArrayList<>();
         for (String name : scripts) {
