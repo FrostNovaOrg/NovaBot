@@ -31,9 +31,12 @@ import {
   clearSessionDrafts, onRevenueDraftChange, revenueDraft, sessionDraftCount, sessionWrites,
 } from './session-draft.js';
 import {store} from './store.js';
+import {STREAMER_INPUT_HINT as ADD_STREAMER_INPUT_HINT} from './streamer-add.js';
 import {detailHash} from './streamers-model.js';
 import {buildLayoutEditor, buildTemplateEditor} from './template.js';
 import {restoreDefaults, templateAdoption} from './template-model.js';
+
+export const STREAMER_INPUT_HINT = ADD_STREAMER_INPUT_HINT;
 
 const isMember = () => store.role === 'MEMBER';
 
@@ -577,13 +580,28 @@ function routeFromHash() {
 export function refresh(route) {
   // 宿主整体刷新也会调用隐藏页；只有地址栏落在本页才算进入。
   if (!/^#\/?push(?:[/?]|$)/.test(location.hash || '')) return;
+  // 第一次 reload 会整份替换配置；在它返回前不显示可编辑内容。
+  if (!datasourceGeneration) return;
   const r = route && typeof route.sub === 'string' ? route : routeFromHash();
   const entering = !pageLive;
   pageLive = true;
   showPush(r.sub, r.tail);
-  if (entering) return loadPushPage();
-  // 整体载入末尾平台清单与配置才齐备，补上先前尚不能查询的昵称。
-  return decoratePushData();
+  // 整体载入末尾平台清单才齐备，补上先前尚不能查询的昵称。
+  if (!entering) return decoratePushData();
+  // 宿主整份载入完成后的 refresh 不带路由参数，按刚才那一趟的结果绘制。
+  if (!route) return loadPushPage();
+  if (datasourceGeneration > 0) return loadPushPage(mergeNewPushUsers());
+
+  // 首读失败后重试，只有本页没有草稿时才整份重读。来回切页共用这趟请求。
+  if (!retryingUsers) {
+    const status = $('#status-text').textContent;
+    const loading = changeCount() > 0 ? mergeNewPushUsers() : reload({onEntry: true});
+    retryingUsers = loading.then(result => {
+      if (result !== false && pageLive && $('#status-text').textContent === status) say('');
+    }, error => say('推送 数据加载失败：' + error.message, 'err'))
+      .finally(() => { retryingUsers = null; });
+  }
+  return loadPushPage(retryingUsers);
 }
 
 /** 离开本页时收起抽屉 */
@@ -643,7 +661,9 @@ const userVersions = new Map();
 const userLoads = new Map();
 const conflictedUsers = new Set();
 const migratingUsers = new Set();
+// 0 等待首次读取，-1 首次读取失败，正数为成功载入的代次。
 let datasourceGeneration = 0;
+let retryingUsers;
 const CONFLICT_TEXT = '这位主播的配置刚被别人改过，请重新载入';
 const userKey = user => user.platform + ':' + user.uid;
 const userPath = user => '/datasource/users/' + encodeURIComponent(user.platform) + '/' + encodeURIComponent(user.uid);
@@ -756,9 +776,6 @@ let repaintOfficialPicker;
 let reportPalettes = null;
 let changeChannelPalette = () => {};
 let repaintPalettePreview = () => {};
-
-/** 加主播格子上的提示，与空着按下时那句共用：两处各写一份就会各说各的 */
-export const STREAMER_INPUT_HINT = 'uid、直播间号，或粘贴空间／直播间链接';
 
 /**
  * 地址栏定的选中项：主播 uid 与通道身份。
@@ -889,6 +906,24 @@ async function refreshPushPlatforms() {
   }
 }
 
+async function mergeNewPushUsers(index) {
+  if (index === undefined) index = await api('/datasource/users', {cache: 'no-store'}).catch(() => null);
+  if (!pageLive || !index?.success || !Array.isArray(index.users)) return false;
+  if (datasourceGeneration < 0) datasourceGeneration = 1;
+
+  // 草稿和快照都要看，避免把尚未保存的删除恢复回来。
+  const known = new Set([...pushData, ...JSON.parse(pushSaved)].map(userKey));
+  let addedSelected = false;
+  for (const user of index.users) {
+    const key = userKey(user);
+    if (known.has(key)) continue;
+    acceptAddedPushUser(user);
+    known.add(key);
+    if (String(user.uid) === String(picked.uid)) addedSelected = true;
+  }
+  if (addedSelected) await showPush(picked.uid, picked.platform ? channelTail(picked) : picked.num);
+}
+
 /**
  * 取这一页要用的几份数据
  *
@@ -898,7 +933,7 @@ async function refreshPushPlatforms() {
  * 名单与额度取不到不算这一趟失败：OneBot 掉线时它们本来就取不到，而推送配置照样看得见、
  * 也照样改得动——整趟判失败的话，屏幕上会只剩一句「载入失败」，配好的东西一个也看不见。
  */
-export async function loadPushPage() {
+export async function loadPushPage(loadingUsers) {
   const loadingPlatforms = refreshPushPlatforms();
   const loadingGroups = isMember() ? null : loadGroupList();
   try {
@@ -927,6 +962,7 @@ export async function loadPushPage() {
     quota = null;
   }
 
+  await loadingUsers;
   try {
     if (isMember()) {
       options = [];
@@ -3182,10 +3218,14 @@ export async function reload(options) {
   if (!keepSessionDrafts) clearSessionDrafts();
   const knownNames = new Map((pushData || []).filter(user => user._uname)
     .map(user => [user.platform + ':' + user.uid, user]));
-  const res = await api('/datasource/users');
+  const res = await api('/datasource/users').finally(() => {
+    if (!datasourceGeneration) datasourceGeneration = -1;
+  });
+  // 进页重试的回包也可能晚于新的编辑；此时把同一份回包用于合并。
+  if (options?.onEntry && changeCount() > 0) return mergeNewPushUsers(res);
   try {
     if (!res.success || !Array.isArray(res.users)) throw new Error(res.message || '无法读取主播列表');
-    datasourceGeneration++;
+    datasourceGeneration = Math.max(1, datasourceGeneration + 1);
     userVersions.clear();
     userLoads.clear();
     conflictedUsers.clear();

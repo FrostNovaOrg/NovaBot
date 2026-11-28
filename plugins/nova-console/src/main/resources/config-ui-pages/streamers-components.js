@@ -632,7 +632,7 @@ export function openDrawer({title, content, opener = document.activeElement} = {
 }
 
 /** 页面 leave 调用；反复调用安全。 */
-export function releaseComponents() {
-  activeDrawer?.close();
+export function releaseComponents({keepDrawer = false} = {}) {
+  if (!keepDrawer) activeDrawer?.close();
   for (const chart of charts) chart.destroy();
 }

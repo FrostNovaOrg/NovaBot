@@ -140,6 +140,30 @@ class DatasourceBackupTest {
                 clock);
     }
 
+    @Test
+    void addsStreamerWithNoTargets() throws Exception {
+        var realValidator = new ConfigurationValidator(handlerService);
+        when(validator.validateDatasource(anyString(), any(), any())).thenAnswer(call ->
+                realValidator.validateDatasource(call.getArgument(0), call.getArgument(1), call.getArgument(2)));
+        var mvc = MockMvcBuilders.standaloneSetup(controller).build();
+
+        var result = mvc.perform(post("/config/api/datasource/users")
+                .contentType("application/json")
+                .content("""
+                        {"user":{"uid":1,"platform":"bilibili","enabled":true,"targets":[]}}
+                        """)).andReturn().getResponse();
+        String body = result.getContentAsString(StandardCharsets.UTF_8);
+        assertEquals(200, result.getStatus(), body);
+        var saved = JSONObject.parseObject(body);
+        assertTrue(saved.getBooleanValue("success"), body);
+
+        var read = controller.datasourceUser("bilibili", "1");
+        assertTrue(read.getBooleanValue("success"));
+        assertTrue(read.getJSONObject("user").getBooleanValue("enabled"));
+        assertEquals(new JSONArray(), read.getJSONObject("user").getJSONArray("targets"));
+        assertEquals(saved.getString("version"), read.getString("version"));
+    }
+
     // 抓的问题：合法的三份名单不能保存，或保存甲时改了乙。
     @Test
     void validStreamerListsSaveThroughUserEndpoint() throws IOException {

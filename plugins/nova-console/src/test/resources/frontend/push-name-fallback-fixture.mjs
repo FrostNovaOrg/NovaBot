@@ -241,7 +241,7 @@ async function consolePage(hash, slowPlatforms = false, missingNames = false) {
   const api = async (path, opts) => {
     calls.push(path);
     if (path === '/datasource/users') {
-      if (slowPlatforms) await Promise.all(pending);
+      if (slowPlatforms && opts?.cache !== 'no-store') await Promise.all(pending);
       return {success: true, users: saved};
     }
     if (path === '/platforms') {
@@ -258,6 +258,7 @@ async function consolePage(hash, slowPlatforms = false, missingNames = false) {
   };
   const pushFns = [
     'function refresh(', 'function leave(', 'function routeFromHash(',
+    'async function mergeNewPushUsers(', 'function acceptAddedPushUser(', 'function updateSavedUser(',
     'function loadGroupList(', 'async function refreshPushPlatforms(', 'async function loadPushPage(',
     'async function reload(', 'function serializePush',
     'function dropDisplayOnly', 'async function decoratePushData',

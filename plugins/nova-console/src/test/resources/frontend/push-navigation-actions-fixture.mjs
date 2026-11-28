@@ -90,6 +90,7 @@ globalThis.fetch = async (url, opts = {}) => {
     {sender: 'qq', num: 21, nickname: '已有好友'}, {sender: 'qq', num: 22, nickname: '新好友'}]};
   return {status: 200, json: async () => result};
 };
+await push.reload();
 await push.loadPushPage();
 push.setPushEntries(users);
 push.render(idNode('page-push'));
