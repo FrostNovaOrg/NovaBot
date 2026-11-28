@@ -76,7 +76,6 @@ class DemoSeedTest(unittest.TestCase):
                 self.assertEqual(3, sum(kind == 1 for kind, _ in targets))
                 self.assertEqual(1, sum(kind == 0 for kind, _ in targets))
                 self.assertEqual(2, len(read('state.json')['passkey']))
-                self.assertEqual(2, len(rows('event-stream-tokens.jsonl')))
                 deliveries = read('weekly-report-deliveries.json')['records']
                 self.assertTrue(any(row['status'] == 'SENT' for row in deliveries))
                 monitoring = read('data.json')['Monitoring:bilibili']

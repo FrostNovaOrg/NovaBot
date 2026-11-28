@@ -139,16 +139,3 @@ novabot:
         url: http://127.0.0.1:19/send
         token: coverage-sender-token
         delay: 121
-    event-stream:
-      enabled: true
-      path: /coverage/events
-      require-token: true
-      allowed-origins:
-        - https://panel.example
-      buffer-size: 131
-      max-connections: 132
-      max-pending-connections: 133
-      max-connections-per-source: 134
-      max-concurrent-handshakes: 135
-      handshake-timeout-ms: 136
-      io-timeout-ms: 137

@@ -387,12 +387,11 @@ public class ConsoleDemoRecorderTest {
         String today = meta.getString("today");
         for (String path : java.util.List.of("/auth/state", "/auth/agreement", "/auth/passkeys", "/auth/totp/setup",
                 "/alert/channels", "/bot/console", "/handlers", "/login", "/pages", "/platforms", "/schema",
-                "/status", "/values", "/vocab", "/event-tokens", "/setup/bot", "/setup/state", "/datasource",
+                "/status", "/values", "/vocab", "/setup/bot", "/setup/state", "/datasource",
                 "/datasource/users", "/exec/notice", "/state", "/push-history", "/at-all/quota", "/templates",
                 "/timeline/days", "/streamers", "/report/layout-options", "/report/palettes")) {
             JSONObject body = capture(path);
             if (path.equals("/auth/passkeys")) assertEquals(2, body.getJSONArray("passkeys").size());
-            if (path.equals("/event-tokens")) assertEquals(2, body.getJSONArray("tokens").size());
             if (path.equals("/streamers")) assertEquals(4, body.getJSONArray("streamers").size());
         }
         captureRequest("POST", "/report/preview", new JSONObject());

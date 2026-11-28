@@ -17,10 +17,6 @@ import org.frostnova.nova.core.config.ui.vocab.ConsoleVocabulary;
 import org.frostnova.nova.core.alert.AlertChannel;
 import org.frostnova.nova.core.alert.AlertService;
 import org.frostnova.nova.core.config.NovaCoreProperties;
-import org.frostnova.nova.core.model.EventStreamToken;
-import org.frostnova.nova.core.protocol.EventStreamStatus;
-import org.frostnova.nova.core.protocol.EventStreamTokenService;
-import org.frostnova.nova.core.properties.EventStreamProperties;
 import org.frostnova.nova.core.datasource.AbstractDataSource;
 import org.frostnova.nova.core.datasource.DataSourceServiceRegistry;
 import org.frostnova.nova.core.datasource.MonitorLimit;
@@ -70,7 +66,6 @@ import org.springframework.web.bind.annotation.RestController;
 
 import java.io.IOException;
 import java.io.InputStream;
-import java.io.UncheckedIOException;
 import java.lang.management.ManagementFactory;
 import java.nio.charset.StandardCharsets;
 import java.time.Clock;
@@ -196,11 +191,6 @@ public class ConfigUiController {
      */
     private final RuntimeConfigurationApplier runtimeApplier;
 
-    /**
-     * 事件流只读口令的签发与吊销
-     */
-    private final EventStreamTokenService eventStreamTokens;
-
     private final ObjectProvider<BotConnectionTester> connectionTesters;
 
     /**
@@ -302,16 +292,6 @@ public class ConfigUiController {
     @Autowired(required = false)
     private ObjectProvider<PushTargetLookup> targetLookups = emptyProvider(PushTargetLookup.class);
 
-    /**
-     * 事件输出的运行情况。没装配事件输出的场合（多数测试）为 {@code null}，按「没开」显示
-     */
-    private EventStreamStatus eventStreamStatus;
-
-    @Autowired(required = false)
-    void setEventStreamStatus(EventStreamStatus eventStreamStatus) {
-        this.eventStreamStatus = eventStreamStatus;
-    }
-
     public ConfigUiController(ConfigurationMetadataService metadataService,
                               ConfigurationFileService fileService,
                               NovaCoreProperties properties,
@@ -331,7 +311,6 @@ public class ConfigUiController {
                               RuntimeConfigurationApplier runtimeApplier,
                               ObjectProvider<BotConnectionTester> connectionTesters,
                               ObjectProvider<ConsolePageProvider> pageProviders,
-                              EventStreamTokenService eventStreamTokens,
                               ObjectProvider<BuildProperties> buildProperties,
                               PushGate pushGate,
                               LiveDataService liveDataService,
@@ -342,7 +321,7 @@ public class ConfigUiController {
         this(metadataService, fileService, properties, dataSource, healthProbes, validator,
                 senderService, messageSender, loginProviders, activityRecorder, handlerService,
                 dataSourceServiceRegistry, levelResolver, labelResolver, effectResolver, dangerResolver, runtimeApplier,
-                connectionTesters, pageProviders, eventStreamTokens, buildProperties, pushGate,
+                connectionTesters, pageProviders, buildProperties, pushGate,
                 liveDataService, timeline, authService, templateDefaults, updateCheck,
                 defaultAlertService(properties), Clock.systemDefaultZone());
     }
@@ -366,7 +345,6 @@ public class ConfigUiController {
                        RuntimeConfigurationApplier runtimeApplier,
                        ObjectProvider<BotConnectionTester> connectionTesters,
                        ObjectProvider<ConsolePageProvider> pageProviders,
-                       EventStreamTokenService eventStreamTokens,
                        ObjectProvider<BuildProperties> buildProperties,
                        PushGate pushGate,
                        LiveDataService liveDataService,
@@ -378,7 +356,7 @@ public class ConfigUiController {
         this(metadataService, fileService, properties, dataSource, healthProbes, validator,
                 senderService, messageSender, loginProviders, activityRecorder, handlerService,
                 dataSourceServiceRegistry, levelResolver, labelResolver, effectResolver, dangerResolver, runtimeApplier,
-                connectionTesters, pageProviders, eventStreamTokens, buildProperties, pushGate,
+                connectionTesters, pageProviders, buildProperties, pushGate,
                 liveDataService, timeline, authService, templateDefaults, updateCheck,
                 noGroupContributors(), noVocabularies(), noAliasContributors(),
                 defaultAlertService(properties), botConnections, Clock.systemDefaultZone());
@@ -403,7 +381,6 @@ public class ConfigUiController {
                        RuntimeConfigurationApplier runtimeApplier,
                        ObjectProvider<BotConnectionTester> connectionTesters,
                        ObjectProvider<ConsolePageProvider> pageProviders,
-                       EventStreamTokenService eventStreamTokens,
                        ObjectProvider<BuildProperties> buildProperties,
                        PushGate pushGate,
                        LiveDataService liveDataService,
@@ -415,7 +392,7 @@ public class ConfigUiController {
         this(metadataService, fileService, properties, dataSource, healthProbes, validator,
                 senderService, messageSender, loginProviders, activityRecorder, handlerService,
                 dataSourceServiceRegistry, levelResolver, labelResolver, effectResolver, dangerResolver, runtimeApplier,
-                connectionTesters, pageProviders, eventStreamTokens, buildProperties, pushGate,
+                connectionTesters, pageProviders, buildProperties, pushGate,
                 liveDataService, timeline, authService, templateDefaults, updateCheck,
                 alertService, Clock.systemDefaultZone());
     }
@@ -439,7 +416,6 @@ public class ConfigUiController {
                        RuntimeConfigurationApplier runtimeApplier,
                        ObjectProvider<BotConnectionTester> connectionTesters,
                        ObjectProvider<ConsolePageProvider> pageProviders,
-                       EventStreamTokenService eventStreamTokens,
                        ObjectProvider<BuildProperties> buildProperties,
                        PushGate pushGate,
                        LiveDataService liveDataService,
@@ -452,7 +428,7 @@ public class ConfigUiController {
         this(metadataService, fileService, properties, dataSource, healthProbes, validator,
                 senderService, messageSender, loginProviders, activityRecorder, handlerService,
                 dataSourceServiceRegistry, levelResolver, labelResolver, effectResolver, dangerResolver, runtimeApplier,
-                connectionTesters, pageProviders, eventStreamTokens, buildProperties, pushGate,
+                connectionTesters, pageProviders, buildProperties, pushGate,
                 liveDataService, timeline, authService, templateDefaults, updateCheck,
                 noGroupContributors(), noVocabularies(), noAliasContributors(), alertService,
                 noBotConnectionContributors(), backupClock);
@@ -477,7 +453,6 @@ public class ConfigUiController {
                               RuntimeConfigurationApplier runtimeApplier,
                               ObjectProvider<BotConnectionTester> connectionTesters,
                               ObjectProvider<ConsolePageProvider> pageProviders,
-                              EventStreamTokenService eventStreamTokens,
                               ObjectProvider<BuildProperties> buildProperties,
                               PushGate pushGate,
                               LiveDataService liveDataService,
@@ -493,7 +468,7 @@ public class ConfigUiController {
         this(metadataService, fileService, properties, dataSource, healthProbes, validator,
                 senderService, messageSender, loginProviders, activityRecorder, handlerService,
                 dataSourceServiceRegistry, levelResolver, labelResolver, effectResolver, dangerResolver, runtimeApplier,
-                connectionTesters, pageProviders, eventStreamTokens, buildProperties, pushGate,
+                connectionTesters, pageProviders, buildProperties, pushGate,
                 liveDataService, timeline, authService, templateDefaults, updateCheck,
                 groupContributors, vocabProviders, aliasContributors, alertService, botConnections,
                 Clock.systemDefaultZone());
@@ -519,7 +494,6 @@ public class ConfigUiController {
                               RuntimeConfigurationApplier runtimeApplier,
                               ObjectProvider<BotConnectionTester> connectionTesters,
                               ObjectProvider<ConsolePageProvider> pageProviders,
-                              EventStreamTokenService eventStreamTokens,
                               ObjectProvider<BuildProperties> buildProperties,
                               PushGate pushGate,
                               LiveDataService liveDataService,
@@ -536,7 +510,7 @@ public class ConfigUiController {
         this(metadataService, fileService, properties, dataSource, healthProbes, validator,
                 senderService, messageSender, loginProviders, activityRecorder, handlerService,
                 dataSourceServiceRegistry, levelResolver, labelResolver, effectResolver, dangerResolver, runtimeApplier,
-                connectionTesters, pageProviders, eventStreamTokens, buildProperties, pushGate,
+                connectionTesters, pageProviders, buildProperties, pushGate,
                 liveDataService, timeline, authService, templateDefaults, updateCheck,
                 groupContributors, vocabProviders, aliasContributors, alertService, botConnections,
                 Clock.systemDefaultZone(), streamerNames);
@@ -561,7 +535,6 @@ public class ConfigUiController {
                        RuntimeConfigurationApplier runtimeApplier,
                        ObjectProvider<BotConnectionTester> connectionTesters,
                        ObjectProvider<ConsolePageProvider> pageProviders,
-                       EventStreamTokenService eventStreamTokens,
                        ObjectProvider<BuildProperties> buildProperties,
                        PushGate pushGate,
                        LiveDataService liveDataService,
@@ -578,7 +551,7 @@ public class ConfigUiController {
         this(metadataService, fileService, properties, dataSource, healthProbes, validator,
                 senderService, messageSender, loginProviders, activityRecorder, handlerService,
                 dataSourceServiceRegistry, levelResolver, labelResolver, effectResolver, dangerResolver, runtimeApplier,
-                connectionTesters, pageProviders, eventStreamTokens, buildProperties, pushGate,
+                connectionTesters, pageProviders, buildProperties, pushGate,
                 liveDataService, timeline, authService, templateDefaults, updateCheck,
                 groupContributors, vocabProviders, aliasContributors, alertService, botConnections,
                 backupClock, new StreamerNames(new LiveSessionArchive(properties)));
@@ -603,7 +576,6 @@ public class ConfigUiController {
                        RuntimeConfigurationApplier runtimeApplier,
                        ObjectProvider<BotConnectionTester> connectionTesters,
                        ObjectProvider<ConsolePageProvider> pageProviders,
-                       EventStreamTokenService eventStreamTokens,
                        ObjectProvider<BuildProperties> buildProperties,
                        PushGate pushGate,
                        LiveDataService liveDataService,
@@ -629,7 +601,6 @@ public class ConfigUiController {
         this.dangerResolver = dangerResolver;
         this.runtimeApplier = runtimeApplier;
         this.buildProperties = buildProperties;
-        this.eventStreamTokens = eventStreamTokens;
         this.pageProviders = pageProviders;
         this.vocabProviders = vocabProviders;
         this.groupContributors = groupContributors;
@@ -1293,22 +1264,6 @@ public class ConfigUiController {
         } catch (OidcException error) {
             outOfRange.add("novabot.core.config-ui.oidc.management-uri（统一登录 · 账户管理页）：" + error.getMessage());
         }
-        String originsKey = EventStreamProperties.PREFIX + ".allowed-origins";
-        String origins = toValidate.get(originsKey);
-        if (origins != null) {
-            List<String> list = java.util.Arrays.stream(origins.split("\n"))
-                    .filter(value -> !value.isBlank()).map(String::strip).toList();
-            try {
-                EventStreamProperties.validateAllowedOrigins(list);
-                // 浏览器发来的来源不带默认端口，带着 :80、:443 存进去的那一条永远对不上，存之前去掉
-                List<String> stored = list.stream().map(EventStreamProperties::withoutDefaultPort).toList();
-                if (!stored.equals(list)) {
-                    normalized.put(originsKey, String.join("\n", stored));
-                }
-            } catch (IllegalArgumentException error) {
-                outOfRange.add(error.getMessage());
-            }
-        }
         if (!outOfRange.isEmpty()) {
             result.put("success", false);
             result.put("issues", outOfRange);
@@ -1455,22 +1410,6 @@ public class ConfigUiController {
      */
 
     /**
-     * 查询当前已配置的机器人连接信息
-     * <p>
-     * 用于界面回填，免得每次改一个字段都要把整套地址端口重敲一遍。
-     * 响应中<strong>不含 token</strong>，详见 {@link BotConnectionTester.Connection}。
-     * @return 连接信息
-     */
-    /**
-     * 列出事件流的只读口令
-     * <p>
-     * <b>只给指纹，不给哈希，更不给明文</b>——明文在签发那一刻之后就不存在了，
-     * 而哈希虽然不可逆，也没有任何理由送到浏览器里。
-     * <p>
-     * 已吊销的一并列出：它们是<b>审计事实</b>，「这把曾经存在过、何时被撤」正是事后要查的。
-     * @return 口令清单
-     */
-    /**
      * 会话检查返回空响应，并沿用过滤器的会话活跃时间刷新。
      * session-check 接受所有有效角色；admin-session-check 按管理员规则检查。
      * 代理服务的对外路径应位于 /config 下，以便浏览器携带会话 Cookie。
@@ -1481,116 +1420,17 @@ public class ConfigUiController {
         return ResponseEntity.noContent().build();
     }
 
-    @GetMapping("/api/event-tokens")
-    public JSONObject listEventTokens() {
-        JSONObject result = new JSONObject();
-        JSONArray items = new JSONArray();
-        for (EventStreamToken token : eventStreamTokens.list()) {
-            JSONObject item = new JSONObject();
-            item.put("fingerprint", eventStreamTokens.fingerprintOf(token));
-            item.put("label", token.label());
-            item.put("issuedAt", token.issuedAt());
-            item.put("revokedAt", token.revokedAt());
-            item.put("active", token.active());
-            items.add(item);
-        }
-        result.put("success", true);
-        result.put("tokens", items);
-        result.put("stream", eventStreamState());
-        return result;
-    }
-
-    /**
-     * 事件输出此刻的运行情况，给连接页外部面板卡用
-     * @return state：off / running / paused；unlistedOrigin：最近来连而没登记的页面来源，没有时不带
-     */
-    private JSONObject eventStreamState() {
-        JSONObject stream = new JSONObject();
-        EventStreamStatus.State state = eventStreamStatus == null
-                ? EventStreamStatus.State.OFF : eventStreamStatus.state();
-        stream.put("state", state.name().toLowerCase(Locale.ROOT));
-        if (eventStreamStatus != null && eventStreamStatus.unlistedOrigin() != null) {
-            stream.put("unlistedOrigin", eventStreamStatus.unlistedOrigin());
-        }
-        return stream;
-    }
-
-    /**
-     * 签发一把新的只读口令
-     * <p>
-     * ⚠️ <b>响应里的明文是它唯一一次出现</b>：库里只存哈希，此后不可能再取回。
-     * 界面必须把这句话显示给使用者，否则「怎么看不到了」会被当成缺陷。
-     * <b>能再取回来的明文，等于明文落盘。</b>
-     * <p>
-     * 🔒 签发动作发生在<b>服务器侧</b>，口令带出去给面板。顺序不能反——
-     * 反过来就是把控制台令牌送进面板机器，那正是这条路线要避免的。
-     * @param body 含 label：签给谁，用于日后定向吊销
-     * @return 口令明文，仅此一次
-     */
-    @PostMapping("/api/event-tokens")
-    public JSONObject issueEventToken(@RequestBody Map<String, String> body) {
-        JSONObject result = new JSONObject();
-        String label = body == null ? null : body.get("label");
-        if (label == null || label.isBlank()) {
-            result.put("success", false);
-            // 没有标签就无法定向吊销，只能一次全撤——那就退回了复用控制台令牌时的粒度
-            result.put("message", "请填写令牌名称，否则日后无法单独吊销该令牌");
-            result.put("reason", "missing_label");
-            return result;
-        }
-
-        try {
-            String token = eventStreamTokens.issue(label.trim(), ConfigUiAccess.actor());
-            result.put("success", true);
-            result.put("token", token);
-            result.put("message", "这是该令牌唯一一次显示，请立即复制保存；关闭后无法再次查看");
-            return result;
-        } catch (UncheckedIOException e) {
-            log.error("配置界面签发只读口令失败", e);
-            result.put("success", false);
-            result.put("message", "签发没能写进磁盘，请检查数据目录后重试");
-            result.put("reason", "write_failed");
-            return result;
-        }
-    }
-
-    /**
-     * 吊销一把只读口令
-     * <p>
-     * 吊销成功即断开用这把口令认证的已有连接，并报告实际断开的数量。
-     * @param fingerprint 口令指纹
-     * @return 吊销结果
-     */
-    @PostMapping("/api/event-tokens/{fingerprint}/revoke")
-    public JSONObject revokeEventToken(@PathVariable String fingerprint) {
-        JSONObject result = new JSONObject();
-        try {
-            EventStreamTokenService.RevocationResult revoked = eventStreamTokens.revokeAndDisconnect(fingerprint, ConfigUiAccess.actor());
-            boolean found = revoked.found();
-            result.put("success", found);
-            result.put("message", found
-                    ? (revoked.disconnected() == 0
-                        ? "已吊销，当前没有用它连着的连接"
-                        : "已吊销，用这把口令连着的 " + revoked.disconnected() + " 个连接已断开")
-                    : "没有找到该有效令牌（可能已被吊销）");
-            // not_found 多半是清单过期（别处已经撤过），界面据此重取；写盘失败则不能重取——
-            // 盘上还是旧账，刷新只会把同一份旧账再画一遍。两者原先只靠文案区分，而文案是会改的
-            if (!found) {
-                result.put("reason", "not_found");
-            }
-        } catch (UncheckedIOException e) {
-            log.error("配置界面吊销只读口令失败", e);
-            result.put("success", false);
-            result.put("message", "吊销没能写进磁盘，请检查数据目录后重试");
-            result.put("reason", "write_failed");
-        }
-        return result;
-    }
-
     private Optional<BotConnectionTester.ChannelSwitch> botChannel() {
         return connectionTesters.orderedStream().findFirst().flatMap(BotConnectionTester::channelSwitch);
     }
 
+    /**
+     * 查询当前已配置的机器人连接信息
+     * <p>
+     * 用于界面回填，免得每次改一个字段都要把整套地址端口重敲一遍。
+     * 响应中<strong>不含 token</strong>，详见 {@link BotConnectionTester.Connection}。
+     * @return 连接信息
+     */
     @GetMapping("/api/setup/bot")
     public JSONObject currentBot() {
         JSONObject result = new JSONObject();

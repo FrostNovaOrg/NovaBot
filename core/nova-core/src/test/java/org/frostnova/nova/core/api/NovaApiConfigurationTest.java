@@ -39,7 +39,7 @@ class NovaApiConfigurationTest {
         }
     }
 
-    // 抓的故障：主人关掉控制台之后，已经发出去的程序全部连不上了（与只读口令签发口、推送接口的现有行为不一致）。
+    // 关掉控制台后，已经签发的访问令牌仍应能调用程序接口。
     @Test
     void apiPrefixKeepsServingWithTheConsoleSwitchedOff() {
         NovaCoreProperties properties = new NovaCoreProperties();

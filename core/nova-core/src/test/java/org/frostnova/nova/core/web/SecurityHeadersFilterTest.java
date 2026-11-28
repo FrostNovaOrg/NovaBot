@@ -89,11 +89,11 @@ class SecurityHeadersFilterTest {
     }
 
     @Test
-    @DisplayName("控制台与代签发口令的响应不许被存下来")
+    @DisplayName("控制台与程序接口的响应不许被存下来")
     void sensitiveNamespacesAreNotStored() throws Exception {
         assertEquals("no-store", through("/config/api/values").getHeader(HttpHeaders.CACHE_CONTROL));
         assertEquals("no-store", through("/config").getHeader(HttpHeaders.CACHE_CONTROL));
-        assertEquals("no-store", through("/nova/readonly-token").getHeader(HttpHeaders.CACHE_CONTROL));
+        assertEquals("no-store", through("/nova/api/v1/me").getHeader(HttpHeaders.CACHE_CONTROL));
     }
 
     private MockHttpServletResponse through(String contextPath, String path) throws Exception {

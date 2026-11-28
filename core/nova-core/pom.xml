@@ -124,12 +124,6 @@
         </dependency>
     </dependencies>
 
-    <!--
-        测试域构件（test-jar）随 NovaProtocolSchema 一并去了 novacore：
-        校验器跟着协议真源走，真源在哪个模块，供插件引用的那个构件就该由哪个模块出。
-        留一份在这里只会多打一个没人引用的 jar，而下一个人读到它会以为校验器还在这边。
-    -->
-
     <profiles>
         <!-- package：构建可直接运行的发行产物，依赖输出至 target/lib -->
         <profile>

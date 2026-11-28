@@ -36,7 +36,7 @@ class SensitiveFieldsTest {
     private static final Map<String, String> TYPES = Map.of(
             "novabot.core.config-ui.token", STRING,
             "novabot.core.config-ui.auth.password", STRING,
-            "novabot.core.event-stream.require-token", BOOLEAN,
+            "novabot.core.config-ui.auth.operator-token", BOOLEAN,
             "spring.mail.password", STRING,
             "server.port", "java.lang.Integer",
             "novabot.core.push.quiet-start", STRING);
@@ -66,9 +66,8 @@ class SensitiveFieldsTest {
     @DisplayName("布尔开关一律不遮，名字里带 token 也不遮")
     void booleanSwitchesAreNeverSecrets() {
         // 值只有 true 与 false 两种, 遮它藏不住任何东西, 却让界面上的开关恒显「已关闭」
-        assertFalse(SensitiveFields.isSensitive("novabot.core.event-stream.require-token", BOOLEAN));
         assertFalse(SensitiveFields.isSensitive("novabot.core.config-ui.auth.operator-token", BOOLEAN));
-        assertFalse(SensitiveFields.isSensitive("starbot.bilibili.event-stream.require-token", BOOLEAN));
+        assertFalse(SensitiveFields.isSensitive("starbot.core.config-ui.auth.operator-token", BOOLEAN));
         // 原始类型与包装类型同样处理: 元数据两种写法都出得来
         assertFalse(SensitiveFields.isSensitive("novabot.core.config-ui.auth.operator-token", "boolean"));
     }
@@ -105,14 +104,14 @@ class SensitiveFieldsTest {
         values.put("novabot.core.config-ui.token", "真实令牌");
         values.put("spring.mail.password", "");
         values.put("server.port", "7827");
-        values.put("novabot.core.event-stream.require-token", "true");
+        values.put("novabot.core.config-ui.auth.operator-token", "true");
 
         Map<String, String> masked = SensitiveFields.mask(values, TYPES::get);
 
         assertEquals(SensitiveFields.MASK, masked.get("novabot.core.config-ui.token"));
         assertEquals("", masked.get("spring.mail.password"), "空值要保持为空，否则分不清「设过」与「没设」");
         assertEquals("7827", masked.get("server.port"));
-        assertEquals("true", masked.get("novabot.core.event-stream.require-token"),
+        assertEquals("true", masked.get("novabot.core.config-ui.auth.operator-token"),
                 "开关照原值出去，否则界面上那个开关恒显「已关闭」");
     }
 

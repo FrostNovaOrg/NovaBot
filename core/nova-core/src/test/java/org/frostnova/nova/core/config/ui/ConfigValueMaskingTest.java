@@ -4,9 +4,7 @@ import com.alibaba.fastjson2.JSONObject;
 import org.frostnova.nova.core.alert.AlertChannel;
 import org.frostnova.nova.core.alert.AlertService;
 import org.frostnova.nova.core.alert.WebhookAlertChannel;
-import org.frostnova.nova.core.properties.EventStreamProperties;
 import org.frostnova.nova.core.config.NovaCoreProperties;
-import org.frostnova.nova.core.protocol.EventStreamTokenService;
 import org.frostnova.nova.core.service.PushTemplateDefaults;
 import org.frostnova.nova.core.timeline.TimelineWriter;
 import org.frostnova.nova.core.util.HttpUtil;
@@ -44,14 +42,7 @@ import static org.mockito.Mockito.when;
  *
  * <h2>它治的是哪一种病</h2>
  * 遮蔽此前只看配置项名字里有没有 token / password 这类字眼。
- * <b>而「要不要口令」本身是个开关</b>——{@code novabot.core.event-stream.require-token} 的值只有
- * true 与 false 两种，名字里却带着 token。它被当成机密遮成占位值之后，
- * 界面上的开关拿占位值去比 {@code 'true'}，比不中，于是<b>恒显「已关闭」</b>。
- * 同一形态还有第二项：{@code novabot.core.config-ui.auth.operator-token}
- * ——「忘记口令」的启动令牌通道开着，界面上却写着已关闭。
- * <p>
- * 两项都不是功能坏了，是<b>界面读数骗人</b>：使用者照着界面判断「这道门关着」，
- * 而门开着。装了反向代理却以为开了口令校验，等于没有鉴权。
+ * 启动令牌通道的开关（operator-token）也带 token 字样，界面应当呈现其实际布尔值。
  *
  * <h2>为什么判据落在端点而不是判定函数上</h2>
  * 病发的位置是「界面拿到的那份读数」，不是某个布尔函数的返回值。
@@ -60,13 +51,13 @@ import static org.mockito.Mockito.when;
  *
  * <h2>安全相邻：反方向必须同时钉住</h2>
  * 放宽遮蔽是安全动作，只钉「不该遮的别遮」等于给自己留了放宽的余地。
- * 因此每一条<b>真机密</b>逐条列在下面，与上面那两条开关同一次跑：
+ * 因此每一条<b>真机密</b>逐条列在下面，与启动令牌开关同一次跑：
  * 口令、口令哈希、二次验证密钥、控制台令牌、邮箱口令。
  */
 @DisplayName("控制台读数的机密遮蔽")
 class ConfigValueMaskingTest {
     /**
-     * 现行位置写 require-token，且把在册的真机密逐条摆进来
+     * 现行位置写 operator-token，且把在册的真机密逐条摆进来
      */
     private static final String CURRENT_POSITION = """
             server:
@@ -96,9 +87,6 @@ class ConfigValueMaskingTest {
                     password: bcrypt-hash-value
                     totp-secret: totp-secret-value
                     operator-token: true
-                event-stream:
-                  enabled: true
-                  require-token: true
             """;
 
     /**
@@ -124,8 +112,6 @@ class ConfigValueMaskingTest {
             "spring.mail.password",
             "novabot.core.alert.webhook-url",
             "novabot.core.alert.webhook-headers.Authorization");
-
-    private static final String REQUIRE_TOKEN = EventStreamProperties.PREFIX + ".require-token";
 
     private static final String OPERATOR_TOKEN = "novabot.core.config-ui.auth.operator-token";
 
@@ -179,7 +165,6 @@ class ConfigValueMaskingTest {
                 RuntimeConfigurationApplier.bench(properties).build(),
                 mock(org.springframework.beans.factory.ObjectProvider.class),
                 mock(org.springframework.beans.factory.ObjectProvider.class),
-                new EventStreamTokenService(properties.getLive()),
                 mock(org.springframework.beans.factory.ObjectProvider.class),
                 mock(org.frostnova.nova.core.sender.PushGate.class),
                 mock(org.frostnova.nova.core.service.LiveDataService.class),
@@ -221,12 +206,8 @@ class ConfigValueMaskingTest {
 
         JSONObject values = values();
 
-        assertEquals("true", values.getString(REQUIRE_TOKEN),
-                "开关的值只有 true 与 false 两种, 遮起来藏不住任何东西, 却让界面恒显「已关闭」");
         assertEquals("true", values.getString(OPERATOR_TOKEN),
                 "启动令牌通道开着就得显示开着——界面说它关了, 使用者就不会去关它");
-        assertEquals("true", values.getString(EventStreamProperties.PREFIX + ".enabled"),
-                "同一段里名字不带 token 的开关本来就没被遮, 顺带钉住");
     }
 
     @Test
@@ -305,7 +286,7 @@ class ConfigValueMaskingTest {
         start(CURRENT_POSITION);
         JSONObject values = values();
         assertEquals("7827", values.getString("server.port"), "普通字段照原样回");
-        assertNull(values.getString("novabot.core.event-stream.path"), "文件里没写的项不该凭空多出一个值");
+        assertNull(values.getString("server.address"), "文件里没写的项不该凭空多出一个值");
         assertNotEquals(SensitiveFields.MASK, values.getString("novabot.core.config-ui.enabled"),
                 "开关一律不遮, 与名字无关");
     }

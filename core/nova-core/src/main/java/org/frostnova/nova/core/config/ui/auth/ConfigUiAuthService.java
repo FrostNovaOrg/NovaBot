@@ -860,14 +860,9 @@ public class ConfigUiAuthService implements SmartLifecycle, EnvironmentAware {
     /**
      * 只校验凭据，<b>不签发会话</b>
      * <p>
-     * 🔴 存在的理由就是那个「不」字。代签发端点（§五① 契约）要拿口令换一把<b>只读</b>口令，
-     * 它若图省事调 {@link #login}，那个方法会<b>顺手签发一个控制台会话并下发 Cookie</b>——
-     * 于是只读通道被悄悄升级成完整控制台权限，<b>而功能上完全看不出来</b>（口令照样能用）。
-     * <p>
-     * 限流、锁定、失败日志与 {@link #login} <b>共用同一份</b>：口令是同一个，
-     * 分开计数等于把它的可猜次数翻倍。
+     * 校验失败时按来源计数，并与登录共用速率限制。
      * @param password 明文口令
-     * @param code 二次验证码，未启用二次验证时忽略；契约规定不传（字段缺席）而非空串
+     * @param code 二次验证码，未启用二次验证时忽略
      * @param clientIp 来源 IP。<b>反代必须转发真实来源</b>，否则所有失败都记进同一个桶，
      *                 而 {@link LoginThrottle} 恰好是刻意不做全局锁定的
      * @return 判定与需要等待的时长
@@ -887,8 +882,6 @@ public class ConfigUiAuthService implements SmartLifecycle, EnvironmentAware {
         // 全局速率限制，拦的是换着 IP 来的分布式猜口令：每个地址只试两三次，
         // 按 IP 的锁定一次也触发不了。放在锁定判断之后——已经被锁的地址不该再消耗全局预算
         if (!throttle.tryAcquireGlobal(now)) {
-            // 用 BUSY 而不是新加一个判定值：Verdict 是对外契约的一部分，
-            // 而这确实就是「服务器忙，稍后重试」的语义——桶几秒钟就回，不是锁定
             return new CredentialCheck(Verdict.BUSY, BUSY_RETRY_AFTER);
         }
 
@@ -964,9 +957,6 @@ public class ConfigUiAuthService implements SmartLifecycle, EnvironmentAware {
     /**
      * 凭据校验的判定
      * <p>
-     * 这几个值里除 {@link #OK} 外都是<b>对外契约的一部分</b>：代签发端点按 {@link #wire()}
-     * 原样回给客户端，对侧照它分文案。<b>改动即为契约变更。</b>
-     * <p>
      * 🔴 「口令错」与「验证码错」<b>故意合并</b>成 {@link #BAD_CREDENTIALS} 一个值：
      * 分开说等于告诉攻击者口令已经猜对了，二次验证就只剩六位数字要试。
      * <p>
@@ -987,7 +977,7 @@ public class ConfigUiAuthService implements SmartLifecycle, EnvironmentAware {
         }
 
         /**
-         * @return 契约里约定的字符串，{@link #OK} 无对应值
+         * @return 判定的字符串标识，{@link #OK} 无对应值
          */
         public String wire() {
             return wire;

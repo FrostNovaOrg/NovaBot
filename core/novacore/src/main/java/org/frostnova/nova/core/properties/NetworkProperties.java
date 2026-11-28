@@ -8,7 +8,7 @@ import lombok.Setter;
  * <p>
  * <b>本类只承载字段与说明，不由 Spring 直接绑定</b>：它是
  * {@code NovaCoreProperties} 的一节，配置键仍是 {@code novabot.core.network.*}，
- * 绑定与装配都在那一侧。与 {@link EventStreamProperties} 同形。
+ * 绑定与装配都在那一侧。
  * <p>
  * 拆成单件的理由与 {@link LogProperties} 相同：HTTP 客户端只需要这两个超时值，
  * 不需要认得控制台口令与绘图字体。

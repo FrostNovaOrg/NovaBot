@@ -134,9 +134,6 @@ class ConfigUiMemberPermissionsTest {
             GET schema
             GET values
             POST values
-            GET event-tokens
-            POST event-tokens
-            POST event-tokens/{fingerprint}/revoke
             GET setup/bot
             POST setup/bot
             POST setup/test-bot

@@ -335,7 +335,7 @@ class ConfigUiOperationAuditTest {
         "napcat/credential,NAPCAT_CREDENTIAL", "report/palettes/default,PALETTE_SAVE", "alert/test,ALERT_TEST",
         "accounts/member-8/enable,ACCOUNT_ENABLE", "accounts/member-8/disable,ACCOUNT_DISABLE",
         "accounts/member-8/role,ACCOUNT_ROLE", "accounts/member-8/streamers,ACCOUNT_STREAMERS",
-        "auth/login,LOGIN", "auth/logout,LOGOUT", "event-tokens,EVENT_TOKEN_ISSUE"
+        "auth/login,LOGIN", "auth/logout,LOGOUT"
     })
     void recordsEachOperation(String route, String action) throws Exception {
         mvc.perform(post("/config/api/" + route).requestAttr(ConfigUiAccess.ACCOUNT, ConfigUiAccount.local(Instant.EPOCH))

@@ -8,8 +8,6 @@ Use --now YYYY-MM-DDTHH:MM:SS for reproducible checks; start after 01:00.
 """
 
 import json
-import base64
-import hashlib
 import sys
 from datetime import datetime, timedelta
 from pathlib import Path
@@ -232,11 +230,6 @@ def extra_files(now, sessions):
         **({'lastUsedAt': (now - timedelta(days=1)).astimezone().isoformat()} if i == 1 else {}))
         for i, name in enumerate(('备用设备', '日常设备'))}
     files['state.json'] = pretty(state)
-    files['event-stream-tokens.jsonl'] = '\n'.join(compact(dict(
-        hash=base64.urlsafe_b64encode(hashlib.sha256(f'demo-not-a-real-token-{i}'.encode()).digest()).decode().rstrip('='),
-        label=f'演示只读口令·{label}', issuedAt=ms(now - timedelta(days=30)),
-        revokedAt=ms(now - timedelta(days=2)) if i else 0))
-        for i, label in enumerate(('演示面板', '已吊销设备'))) + '\n'
     monday = (now - timedelta(days=now.weekday())).replace(hour=10, minute=0, second=0, microsecond=0)
     if monday > now:
         monday -= timedelta(days=7)

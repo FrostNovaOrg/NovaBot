@@ -5,8 +5,6 @@ import com.alibaba.fastjson2.JSONObject;
 import org.frostnova.nova.core.account.BotConnectionTester;
 import org.frostnova.nova.core.assistant.AssistantProperties;
 import org.frostnova.nova.core.config.NovaCoreProperties;
-import org.frostnova.nova.core.properties.EventStreamProperties;
-import org.frostnova.nova.core.protocol.EventStreamTokenService;
 import org.frostnova.nova.core.service.PushTemplateDefaults;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -145,7 +143,7 @@ class ConfigurationSchemaLabelTest {
 
     private AnnotationConfigApplicationContext context() {
         AnnotationConfigApplicationContext context = new AnnotationConfigApplicationContext();
-        context.register(NovaCoreProperties.class, EventStreamProperties.class, AssistantProperties.class);
+        context.register(NovaCoreProperties.class, AssistantProperties.class);
         context.refresh();
         return context;
     }
@@ -207,7 +205,6 @@ class ConfigurationSchemaLabelTest {
                 RuntimeConfigurationApplier.bench(properties).build(),
                 context.getBeanProvider(BotConnectionTester.class),
                 mock(org.springframework.beans.factory.ObjectProvider.class),
-                new EventStreamTokenService(properties.getLive()),
                 mock(org.springframework.beans.factory.ObjectProvider.class),
                 mock(org.frostnova.nova.core.sender.PushGate.class),
                 mock(org.frostnova.nova.core.service.LiveDataService.class),

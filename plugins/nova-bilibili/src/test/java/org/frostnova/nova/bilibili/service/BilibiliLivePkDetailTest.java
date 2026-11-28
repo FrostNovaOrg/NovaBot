@@ -4,7 +4,6 @@ import com.alibaba.fastjson2.JSON;
 import org.frostnova.nova.bilibili.config.NovaBilibiliProperties;
 import org.frostnova.nova.bilibili.event.live.BilibiliPaidGiftEvent;
 import org.frostnova.nova.bilibili.model.BilibiliLiveMetric;
-import org.frostnova.nova.bilibili.protocol.NovaEventMapper;
 import org.frostnova.nova.core.config.NovaCoreProperties;
 import org.frostnova.nova.core.event.live.NovaBaseLiveEvent;
 import org.frostnova.nova.core.model.GiftInfo;
@@ -29,7 +28,6 @@ import java.util.Map;
 import java.util.concurrent.ScheduledExecutorService;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.junit.jupiter.api.Assertions.fail;
 import static org.mockito.Mockito.mock;
@@ -373,33 +371,6 @@ class BilibiliLivePkDetailTest {
             assertNoMoneyNames(details.readEvents(PLATFORM, STREAMER.getUid(), START),
                     "③ PK 的落地行里连一个钱字都不该有：票数不是钱，golds 与助攻者一概不落；"
                             + "落了钱名的格就会被别的口径当收入捡走");
-        } catch (Throwable t) {
-            red.add("① " + t.getMessage());
-        }
-        if (!red.isEmpty()) {
-            fail(red.size() + " 问红：" + String.join("；", red));
-        }
-    }
-
-    @Test
-    @DisplayName("对外事件输出里不该有 PK 事件")
-    void pkEventStaysOutOfExternalEventOutput() {
-        List<String> red = new ArrayList<>();
-        try {
-            for (String json : List.of(
-                    pkInfo(400000001L, 6, 201, PLAN_START, PLAN_END, 1001L, 10001L, PLAN_START,
-                            member(1001L, 10001L, 0, 0, 0, 0),
-                            member(1002L, 10002L, 0, 0, 0, 0)),
-                    pkInfo(400000001L, 6, 401, PLAN_START, PLAN_END, 1001L, 10001L, 1_700_000_312L,
-                            member(1001L, 10001L, 1892, 1, 1, 3),
-                            member(1002L, 10002L, 661, 2, 0, 3)))) {
-                BilibiliEventParser.ParsedMessage parsed =
-                        parser.parseMessage(JSON.parseObject(json), STREAMER);
-                if (parsed.event().isPresent()) {
-                    assertNull(NovaEventMapper.map(parsed.event().get()),
-                            "① PK 事件不该被映射成对外事件，映射出来就会从事件输出那条道漏出去");
-                }
-            }
         } catch (Throwable t) {
             red.add("① " + t.getMessage());
         }

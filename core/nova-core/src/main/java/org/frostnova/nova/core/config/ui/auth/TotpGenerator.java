@@ -111,7 +111,7 @@ public final class TotpGenerator {
     /**
      * 校验通过时返回命中的时间步，否则 {@code null}
      * <p>
-     * 登录与代签发在凭据都通过之后要按这一格消费：同一窗口内再用，比的就是这个值。
+     * 登录在凭据都通过之后要按这一格消费：同一窗口内再用，比的就是这个值。
      * @param secret Base32 密钥
      * @param code 用户输入的验证码
      * @param now 当前时刻

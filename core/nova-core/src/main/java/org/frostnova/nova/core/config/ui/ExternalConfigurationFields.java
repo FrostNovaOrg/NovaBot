@@ -46,7 +46,7 @@ public final class ExternalConfigurationFields {
         // 监听地址是四个危险项之一，界面上得有它才谈得上围栏；此前它压根不在界面上，
         // 于是「把接口暴露到网络」这件事只能在服务器上改文件完成，控制台连提醒的机会都没有
         put("server.port", "java.lang.Integer", ConfigLevel.Level.ADVANCED, ConfigEffect.Effect.RESTART,
-                7827, "服务端口", "控制台与事件流共用的服务端口，默认 7827。");
+                7827, "服务端口", "控制台与程序接口共用的服务端口，默认 7827。");
         put("server.address", "java.lang.String", ConfigLevel.Level.ADVANCED, ConfigEffect.Effect.RESTART,
                 "127.0.0.1", "监听地址", "服务监听的地址。默认 127.0.0.1 表示仅允许本机连接；"
                         + "改为 0.0.0.0 会将控制台与推送接口暴露到网络，"

@@ -10,7 +10,9 @@ import org.springframework.core.env.Environment;
 import org.springframework.core.env.PropertySource;
 import org.springframework.stereotype.Component;
 
+import java.util.Arrays;
 import java.util.HashSet;
+import java.util.List;
 import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.Optional;
@@ -69,11 +71,10 @@ public class RetiredConfigurationKeyCheck {
     }
 
     /**
-     * 5.3 挪过位的三节：根键改成 {@code novabot:} 后仍写在旧位置的节
+     * 5.3 挪过位的配置节：根键改成 {@code novabot:} 后仍写在旧位置的节
      * <p>
      * 旧前缀 → [挪到哪，叶名怎么改（叶名不变时是空串）]。
-     * 现码没有任何兼容读法，写在旧位置就静默不读——告警收件人、NapCat 代登录、
-     * 事件流设置会悄悄落回默认值，启动却不响。这里只提醒，不替使用者改配置文件。
+     * 现码没有任何兼容读法，写在旧位置就静默不读——告警收件人、NapCat 代登录设置会悄悄落回默认值，启动却不响。这里只提醒，不替使用者改配置文件。
      */
     private static final Map<String, String[]> MOVED_SECTIONS = new LinkedHashMap<>();
 
@@ -83,8 +84,6 @@ public class RetiredConfigurationKeyCheck {
                 "叶名 qq-platform 改 platform、qq-type 改 type、qq-num 改 num"});
         MOVED_SECTIONS.put("novabot.core.config-ui.napcat.", new String[]{
                 "novabot.adapter.onebot.napcat.", ""});
-        MOVED_SECTIONS.put("novabot.bilibili.event-stream.", new String[]{
-                "novabot.core.event-stream.", ""});
     }
 
     private final Environment environment;
@@ -103,10 +102,26 @@ public class RetiredConfigurationKeyCheck {
         }
         legacyRootHint(environment).ifPresent(log::warn);
         warnMovedSections();
+        warnRetiredEventSettings();
+    }
+
+    private void warnRetiredEventSettings() {
+        if (!(environment instanceof ConfigurableEnvironment configurable)) {
+            return;
+        }
+        for (String prefix : List.of("novabot.core.event-stream.", "novabot.bilibili.event-stream.")) {
+            boolean present = configurable.getPropertySources().stream()
+                    .filter(source -> source instanceof EnumerablePropertySource<?>)
+                    .flatMap(source -> Arrays.stream(((EnumerablePropertySource<?>) source).getPropertyNames()))
+                    .anyMatch(name -> name.startsWith(prefix));
+            if (present) {
+                log.warn("配置项 {}* 已撤销：这组设置已不再使用，可以删掉", prefix);
+            }
+        }
     }
 
     /**
-     * 5.3 挪过位的三节还写在旧位置时，每节给使用者的那一句话
+     * 5.3 挪过位的配置节还写在旧位置时，每节给使用者的那一句话
      * <p>
      * 扫法照 {@link #legacyRootHint}：遍历可枚举属性源、去重计数、只数不贴键与值；
      * 值只用来认出开关，开关不算口令。每节至多一行。

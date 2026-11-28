@@ -31,7 +31,7 @@ class ConsoleCredentialLogFilterTest {
                     "novabot.adapter.onebot.senders[0].one-bot-websocket-token", "fixture-configured-socket",
                     "novabot.adapter.onebot.napcat.totp-secret", "fixture-configured-seed",
                     "spring.mail.password", "fixture-configured-mail",
-                    "novabot.core.event-stream.require-token", "true",
+                    "novabot.core.config-ui.auth.operator-token", "true",
                     "novabot.core.assistant.max-output-tokens", "100000",
                     "novabot.core.display-name", "fixture-configured-name")));
             context.register(ConsoleCredentialLogFilter.class);

@@ -10,7 +10,6 @@ import org.frostnova.nova.core.model.PushUser;
 import org.frostnova.nova.core.model.StreamerReference;
 import org.frostnova.nova.core.sender.PushGate;
 import org.frostnova.nova.core.datasource.DataSourceService;
-import org.frostnova.nova.core.protocol.EventStreamTokenService;
 import org.frostnova.nova.core.service.LiveDataService;
 import org.frostnova.nova.core.service.PushTemplateDefaults;
 import org.frostnova.nova.core.service.NovaSenderService;

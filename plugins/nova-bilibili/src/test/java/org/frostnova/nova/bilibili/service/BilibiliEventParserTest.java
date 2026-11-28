@@ -11,7 +11,6 @@ import org.frostnova.nova.bilibili.health.BilibiliRiskMetrics;
 import org.frostnova.nova.bilibili.enums.GuardOperateType;
 import org.frostnova.nova.bilibili.enums.GuardType;
 import org.frostnova.nova.bilibili.enums.RoomGuardLevel;
-import org.frostnova.nova.bilibili.protocol.NovaEventMapper;
 import org.frostnova.nova.bilibili.event.live.*;
 import org.frostnova.nova.bilibili.model.BilibiliUserInfo;
 import org.frostnova.nova.bilibili.model.FansMedal;
@@ -1052,10 +1051,8 @@ class BilibiliEventParserTest {
         var opened = assertInstanceOf(BilibiliLotteryStartEvent.class, events.get(0));
         assertEquals(41L, opened.getLotteryId());
         assertEquals(1700000090L, opened.getExpectedEnd().getEpochSecond());
-        assertNull(NovaEventMapper.map(opened));
         var ended = assertInstanceOf(BilibiliLotteryEndEvent.class, events.get(1));
         assertEquals(41L, ended.getLotteryId());
-        assertNull(NovaEventMapper.map(ended));
     }
 
     @Test
@@ -1082,7 +1079,6 @@ class BilibiliEventParserTest {
         var event = assertInstanceOf(BilibiliGuardEntryEffectEvent.class, parse(effect).orElseThrow());
         assertEquals(777L, event.getUid());
         assertEquals(GuardType.Captain, event.getGuardType());
-        assertNull(NovaEventMapper.map(event));
         assertTrue(parse(effect.replace("777", "0")).isEmpty(), "匿名特效无法指认观众");
         assertTrue(parse(effect.replace(":3", ":0")).isEmpty(), "普通特效不提供大航海信号");
     }
@@ -1522,10 +1518,6 @@ class BilibiliEventParserTest {
             var foreign = assertInstanceOf(BilibiliEnterRoomEvent.class,
                     parseV2(new PbWriter().varint(5, 1).message(22, uinfo).base64()).orElseThrow());
             assertEquals(RoomGuardLevel.NONE, foreign.getRoomGuardLevel());
-            JSONObject envelope = NovaEventMapper.map(foreign);
-            assertEquals("enter", envelope.getString("kind"));
-            assertEquals(3, envelope.getJSONObject("user").getInteger("guardLevel"), "对外仍是原来的勋章等级");
-            assertTrue(envelope.getJSONObject("data").isEmpty());
             assertEquals(RoomGuardLevel.UNKNOWN, localGuardV2(new PbWriter().varint(5, 1)
                     .message(22, new PbWriter().message(6, new PbWriter().varint(1, 3))).base64()));
         }

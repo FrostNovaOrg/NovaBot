@@ -62,10 +62,10 @@ class LegacyLogNameAndServiceUnitRemovedTest {
         }
 
         try {
-            if (!isLegacyKeyLiteralLine("（旧键 starbot.core.event-stream.path 仍认得）")) {
+            if (!isLegacyKeyLiteralLine("（旧键 starbot.core.config-ui.trusted-proxies 仍认得）")) {
                 fail("判行未命中旧键字面样句");
             }
-            if (isLegacyKeyLiteralLine("novabot.core.event-stream.path ←→ 本文件里的 /nova/events")) {
+            if (isLegacyKeyLiteralLine("novabot.core.config-ui.trusted-proxies")) {
                 fail("判行误中现行键样句");
             }
         } catch (Throwable e) {
@@ -109,8 +109,8 @@ class LegacyLogNameAndServiceUnitRemovedTest {
                 }
             }
             String body = String.join("\n", readLines(caddy));
-            if (!body.contains("novabot.core.event-stream.path")) {
-                fail("Caddyfile 正文不含 novabot.core.event-stream.path");
+            if (!body.contains("server.port")) {
+                fail("Caddyfile 正文不含 server.port");
             }
         } catch (Throwable e) {
             red.add("③ " + (e.getMessage() != null ? e.getMessage() : e.toString()));

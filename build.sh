@@ -258,7 +258,7 @@ mvn "${MAVEN_ARGS[@]}" -f build-tools/nova-plugin-processor/pom.xml ${CLEAN} ins
 # report、console 的测试都得排在 nova-core 的测试后面。
 #
 # 第一段用 -DskipTests 而不是 -Dmaven.test.skip：后者连测试也不编，novacore 的 test-jar
-# 就打不出来，而 nova-core、bilibili、console 的测试要用它。
+# 就打不出来，而 nova-core 和 nova-console 的进程测试要用它。
 # 这一段里 surefire 照样会印出 default-test 那一行和一句 Tests are skipped.，滤掉这两行：
 # 这一步的日志里，default-test 那一行只该出现在真跑了测试的地方，一个模块一次。
 # 只滤标准输出，退码由 pipefail 带出 mvn 的。

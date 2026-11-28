@@ -91,7 +91,7 @@ class ConfigurationGroupsTest {
         assertEquals(ConfigurationGroups.AUTH,
                 groups.groupOf("novabot.core.config-ui.auth.password"));
         assertEquals(ConfigurationGroups.SERVICE,
-                groups.groupOf("novabot.core.event-stream.enabled"));
+                groups.groupOf("server.port"));
     }
 
     @Test

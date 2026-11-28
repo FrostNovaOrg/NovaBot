@@ -6,6 +6,7 @@ import ch.qos.logback.core.read.ListAppender;
 import com.alibaba.fastjson2.JSONArray;
 import com.alibaba.fastjson2.JSONObject;
 import jakarta.servlet.http.Cookie;
+import org.frostnova.nova.core.api.NovaApiConfiguration;
 import org.frostnova.nova.core.api.NovaApiFilter;
 import org.frostnova.nova.core.api.NovaApiProvider;
 import org.frostnova.nova.core.api.NovaApiRegistry;
@@ -29,6 +30,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.support.DefaultListableBeanFactory;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 import org.springframework.mock.web.MockHttpServletResponse;
@@ -113,7 +115,9 @@ class ConfigUiApiTokenControllerTest extends OidcTestSupport {
         auth.setAccounts(accounts);
         auth.setOidcClient(client);
         tokens = new NovaApiTokenStore(state);
-        registry = new NovaApiRegistry(List.of(new ReportApi()));
+        var plugins = new DefaultListableBeanFactory();
+        plugins.registerSingleton("report", new ReportApi());
+        registry = new NovaApiConfiguration().novaApiRegistry(plugins.getBeanProvider(NovaApiProvider.class));
         var files = new ConfigurationFileService(directory.resolve("application.yml"));
         var interceptor = new ConfigUiApiInterceptor(auth, properties, platforms);
         var security = new ConfigUiSecurityFilter("test-operator-token", new IpMatcher(List.of("127.0.0.0/8")), auth,
@@ -204,6 +208,22 @@ class ConfigUiApiTokenControllerTest extends OidcTestSupport {
         assertTrue(message.contains("20") && message.contains("吊销"), message);
         assertEquals(20, body(console(get("/config/api/api-tokens"), member)).getJSONArray("tokens").size());
         assertEquals(20, body(console(get("/config/api/api-tokens"), member)).getIntValue("active"));
+    }
+
+    @Test
+    void retiredScopeOnAnExistingTokenPreservesOtherGrants() throws Exception {
+        ConfigUiSession admin = auth.issueForPassword("127.0.0.1");
+        List<String> grants = List.of("events:read", "report:read");
+        var old = tokens.issue(admin.getAccountId(), "旧脚本", grants, null);
+        JSONObject list = body(console(get("/config/api/api-tokens"), admin));
+        assertEquals(grants, list.getJSONArray("tokens").getJSONObject(0).getList("scopes", String.class));
+        assertTrue(list.getJSONArray("scopes").stream().map(JSONObject.class::cast)
+                .noneMatch(scope -> "events:read".equals(scope.getString("id"))));
+        assertEquals(400, console(issueRequest("新脚本", grants, null), admin).getStatus());
+        assertEquals(200, mvc.perform(get("/nova/api/v1/report/latest")
+                .header(HttpHeaders.AUTHORIZATION, "Bearer " + old.plaintext())).andReturn().getResponse().getStatus());
+        assertEquals(200, console(post("/config/api/api-tokens/" + old.token().id() + "/revoke"), admin).getStatus());
+        assertEquals(401, me(old.plaintext()).getStatus());
     }
 
     // 抓的故障：勾了一项不存在的范围、或者有效期随手填了个数，也照样签出来了。

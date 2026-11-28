@@ -4,7 +4,6 @@ import com.alibaba.fastjson2.JSONArray;
 import com.alibaba.fastjson2.JSONObject;
 import org.frostnova.nova.core.account.AccountLoginProvider;
 import org.frostnova.nova.core.config.NovaCoreProperties;
-import org.frostnova.nova.core.protocol.EventStreamTokenService;
 import org.frostnova.nova.core.service.PushTemplateDefaults;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
@@ -72,7 +71,6 @@ class LoginEndpointsPerAccountTest {
                 RuntimeConfigurationApplier.bench(properties).build(),
                 mock(ObjectProvider.class),
                 mock(ObjectProvider.class),
-                mock(EventStreamTokenService.class),
                 mock(ObjectProvider.class),
                 mock(org.frostnova.nova.core.sender.PushGate.class),
                 mock(org.frostnova.nova.core.service.LiveDataService.class),

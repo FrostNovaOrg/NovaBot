@@ -163,17 +163,6 @@ class ChannelSettingsIntegrationTest {
             assertTrue(config.deleteDatasourceUser("bilibili", "10001", JSONObject.of("version", loaded.get("version")))
                     .getBody().getBooleanValue("success"));
             assertAudit(logs, actor, "bilibili:10001", "删了");
-            logs.list.clear();
-            var tokens = new org.frostnova.nova.core.protocol.EventStreamTokenService(props.getLive());
-            ReflectionTestUtils.setField(config, "eventStreamTokens", tokens);
-            String token = config.issueEventToken(Map.of("label", "只读面板")).getString("token");
-            assertNotNull(token);
-            assertAudit(logs, actor, "指纹", "签发");
-            assertFalse(logs.list.stream().anyMatch(e -> e.getFormattedMessage().contains(token)));
-            logs.list.clear();
-            config.revokeEventToken(org.frostnova.nova.core.lang.SecureToken.fingerprint(token));
-            assertAudit(logs, actor, "指纹", "吊销");
-            assertFalse(logs.list.stream().anyMatch(e -> e.getFormattedMessage().contains(token)));
             assertFalse(logs.list.stream().anyMatch(e -> e.getFormattedMessage().contains("access-secret")));
         } finally {
             logger.detachAppender(logs); logs.stop();

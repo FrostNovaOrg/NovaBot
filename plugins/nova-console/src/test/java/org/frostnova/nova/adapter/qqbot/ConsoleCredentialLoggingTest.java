@@ -21,7 +21,6 @@ import org.frostnova.nova.core.config.ui.auth.ConfigUiAccount;
 import org.frostnova.nova.core.config.ui.auth.ConfigUiAuthService;
 import org.frostnova.nova.core.config.ui.auth.oidc.OidcClient;
 import org.frostnova.nova.core.config.ui.auth.passkey.PasskeyService;
-import org.frostnova.nova.core.web.ReadOnlyTokenController;
 import org.junit.jupiter.api.Test;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.ObjectProvider;
@@ -59,7 +58,7 @@ class ConsoleCredentialLoggingTest {
     private static final String MODEL_KEY = "fixture-model-credential";
     private static final String PUBLIC_APP_ID = "12349876";
     private static final String PUBLIC_QUERY = "fixture-public-query";
-    private static final String PUBLIC_SETTING = "novabot.core.event-stream.require-token";
+    private static final String PUBLIC_SETTING = "novabot.core.config-ui.auth.operator-token";
 
     @Test
     void submittedCredentialsStayOutOfDebugAndTraceLogs() throws Exception {
@@ -89,7 +88,6 @@ class ConsoleCredentialLoggingTest {
                 new ConfigUiAuthController(auth, null, properties),
                 new ConfigUiPasskeyController(passkeys, properties, auth),
                 new ConfigUiOidcController(mock(OidcClient.class), auth, null, properties),
-                new ReadOnlyTokenController(mock(ObjectProvider.class), null),
                 config).setControllerAdvice(new ConsoleCredentialLogAdvice(metadata)).build();
         mvc.getDispatcherServlet().setEnableLoggingRequestDetails(true);
 
@@ -104,6 +102,10 @@ class ConsoleCredentialLoggingTest {
                                 .requestAttr(ConfigUiAccess.ACCOUNT, ConfigUiAccount.local(Instant.EPOCH))
                                 .requestAttr(ConfigUiAccess.FRESH_LOCAL, true)).andReturn();
                         assertEquals(submission.status(), response.getResponse().getStatus(), submission.path());
+                        if (submission.path().equals("/config/api/values")) {
+                            var result = JSONObject.parseObject(response.getResponse().getContentAsString());
+                            assertEquals(Boolean.FALSE, result.getBoolean("success"));
+                        }
                         logs.appender.list.stream()
                                 .filter(event -> submission.values().stream().anyMatch(rendered(event)::contains))
                                 .map(event -> level + " " + submission.path() + " (" + event.getLoggerName() + ")")
@@ -152,7 +154,7 @@ class ConsoleCredentialLoggingTest {
                         .contentType(MediaType.APPLICATION_JSON).content("{\"appSecret\":fixtureMalformedSecret}"),
                         400, List.of("fixtureMalformedSecret"), null),
                 json("/config/api/assistant/key", 200, new JSONObject(), "key", MODEL_KEY),
-                json("/config/api/values", 400, JSONObject.of(PUBLIC_SETTING, "true"),
+                json("/config/api/values", 200, JSONObject.of(PUBLIC_SETTING, "true"),
                         "novabot.adapter.onebot.napcat.token", "fixture-webui-token",
                         "novabot.adapter.onebot.napcat.to_ken", "fixture-relaxed-webui-token",
                         "novabot.adapter.onebot.napcat.totp-secret", "fixture-webui-seed",
@@ -180,8 +182,6 @@ class ConsoleCredentialLoggingTest {
                         "response", JSONObject.of("attestationObject", "fixture-passkey-attestation")),
                 json("/config/api/auth/passkey/login/verify", 401, new JSONObject(),
                         "response", JSONObject.of("signature", "fixture-passkey-assertion")),
-                json("/nova/readonly-token", 400, JSONObject.of("label", "fixture-panel"),
-                        "password", "fixture-readonly-password", "code", "493157"),
                 new Submission("/config/api/oidc/callback", get("/config/api/oidc/callback")
                         .queryParam("code", "fixture-authorization-code")
                         .queryParam("state", "fixture-browser-state").queryParam("view", PUBLIC_QUERY)

@@ -5,7 +5,6 @@ import org.frostnova.nova.core.config.NovaCoreProperties;
 import org.frostnova.nova.core.config.ui.auth.ConfigUiAuthService;
 import org.frostnova.nova.core.datasource.AbstractDataSource;
 import org.frostnova.nova.core.health.HealthProbe;
-import org.frostnova.nova.core.protocol.EventStreamTokenService;
 import org.frostnova.nova.core.sender.PushGate;
 import org.frostnova.nova.core.sender.NovaMessageSender;
 import org.frostnova.nova.core.service.LiveDataService;
@@ -115,7 +114,6 @@ class RuntimeDiskSpaceTest {
                     mock(RuntimeConfigurationApplier.class),
                     mock(ObjectProvider.class),
                     mock(ObjectProvider.class),
-                    new EventStreamTokenService(properties.getLive()),
                     mock(ObjectProvider.class),
                     new PushGate(properties),
                     liveDataService,
@@ -146,7 +144,6 @@ class RuntimeDiskSpaceTest {
                 mock(RuntimeConfigurationApplier.class),
                 mock(ObjectProvider.class),
                 mock(ObjectProvider.class),
-                new EventStreamTokenService(properties.getLive()),
                 mock(ObjectProvider.class),
                 new PushGate(properties),
                 liveDataService,

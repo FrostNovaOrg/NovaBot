@@ -44,8 +44,7 @@ import java.util.Map;
  * 一个不用说明理由就能按的开关，按过之后没人知道当时为什么按。
  * <p>
  * 🔴 本类是 {@code EnvironmentPostProcessor} 而不是普通的 Bean：
- * {@code EventStreamTokenService} 在<b>构造时</b>就读了这个路径，任何 {@code @PostConstruct}
- * 形态的守卫都可能排在它后面。守卫排在被守的东西后面，等于没有守卫。
+ * 守卫在创建 Bean 前检查数据路径，供后续读取运行数据的服务使用。
  */
 public class DataLocationGuard implements EnvironmentPostProcessor {
     /**

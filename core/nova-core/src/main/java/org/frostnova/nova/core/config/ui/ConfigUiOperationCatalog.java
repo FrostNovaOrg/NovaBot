@@ -73,8 +73,6 @@ final class ConfigUiOperationCatalog {
         add("POST", "auth/password/reset", "PASSWORD_RESET", "重设登录口令");
         add("POST", "auth/agreement/accept", "AGREEMENT_ACCEPT", "同意使用协议");
         add("POST", "auth/agreement/revoke", "AGREEMENT_REVOKE", "撤回使用协议");
-        add("POST", "event-tokens", "EVENT_TOKEN_ISSUE", "签发只读口令");
-        add("POST", "event-tokens/{fingerprint}/revoke", "EVENT_TOKEN_REVOKE", "吊销只读口令");
         add("POST", "api-tokens", "API_TOKEN_ISSUE", "签发访问令牌");
         add("POST", "api-tokens/{id}/revoke", "API_TOKEN_REVOKE", "吊销访问令牌");
         add("POST", "api-tokens/remote-access", "API_REMOTE_ACCESS_SAVE", "调整程序接口对任何地址开放的组");
