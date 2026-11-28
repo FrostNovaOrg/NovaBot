@@ -1,4 +1,4 @@
-/** 用户故障：重复失败淹没首页、已配步骤仍催重填、其他登录方式抢走密码提交、取消退出后焦点藏起。 */
+/** 用户故障：重复失败淹没首页、已配步骤仍催重填、其他登录方式抢走密码提交、「我的」入口或焦点不对。 */
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {MiniNode, bracedFrom} from './layout-dom.mjs';
@@ -90,6 +90,23 @@ if (mode === 'home') {
   check(() => assert.ok(panel.classList.contains('open') && document.activeElement === logout
     || !panel.classList.contains('open') && document.activeElement === toggle,
     '取消退出后，焦点必须落在可见的退出按钮或我的按钮'));
+  const sideFoot = el('div');
+  sideFoot.innerHTML = read('index.html').match(/id="mine-panel">\s*<div class="side-foot">([\s\S]*?)<div class="verline">/)[1];
+  panel.appendChild(sideFoot);
+  const tokens = panel.querySelector('#side-api-tokens');
+  check(() => assert.equal(tokens?.getAttribute('href'), '#/api-tokens', '访问令牌入口在侧栏和「我的」共用区域'));
+  const store = {};
+  const applyRoleView = compile(read('main.js'), ['function applyRoleView('], {
+    store, $: selector => panel.querySelector(selector), document: {querySelectorAll: () => []},
+  });
+  const visibility = [];
+  for (const role of ['ADMIN', 'MEMBER', 'ADMIN', undefined]) {
+    store.role = role;
+    applyRoleView();
+    visibility.push(!tokens.hidden && tokens.style.display !== 'none');
+  }
+  check(() => assert.deepEqual(visibility, [false, true, false, false],
+    '访问令牌只在成员的侧栏和「我的」显示，切换身份后跟着更新'));
 } else if (mode === 'setup') {
   const src = read('setup.js');
   let skip;

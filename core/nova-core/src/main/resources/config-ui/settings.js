@@ -948,6 +948,10 @@ function buildNav(groups, advanced) {
   if (document.querySelector('[data-grp="members"]')) {
     nav.appendChild(buildNavLink({group: 'members', title: '成员'}));
   }
+  const tokens = el('a', 'pill');
+  tokens.setAttribute('href', '#/api-tokens');
+  tokens.textContent = '访问令牌 →';
+  nav.appendChild(tokens);
 
   if (advanced.length) {
     const part = el('div', 'grpnav-advanced hide');

@@ -43,7 +43,12 @@ const MEMBER_BUILTIN_PAGES = new Set(['home', 'api-tokens']);
 
 /** 身份到达后再显示导航与首页，避免成员先看到实例管理入口。 */
 function applyRoleView() {
-  if (store.role !== 'MEMBER') {
+  const member = store.role === 'MEMBER';
+  const tokens = $('#side-api-tokens');
+  if (tokens) tokens.style.display = member ? '' : 'none';
+  const back = $('#api-tokens-back');
+  if (back) back.hidden = member;
+  if (!member) {
     document.querySelectorAll('#nav a').forEach(link => { link.style.display = ''; });
     return;
   }
@@ -825,12 +830,13 @@ function applyRoute(withData = true) {
   route = name;
 
   const parent = topPage?.meta.parent;
-  const navPage = parent && !navEntry(name) && navEntry(parent) ? parent : name;
+  let navPage = parent && !navEntry(name) && navEntry(parent) ? parent : name;
+  if (name === 'api-tokens' && store.role !== 'MEMBER') navPage = 'settings';
   document.querySelectorAll('#nav a').forEach(a => {
     if (a.dataset.page === navPage) a.setAttribute('aria-current', 'page');
     else a.removeAttribute('aria-current');
   });
-  // 侧栏底部的「访问令牌」不在导航条里，选中标记照导航那一套另记一次
+  // 成员的「访问令牌」在侧栏底部，选中标记另记一次
   document.querySelectorAll('#side-api-tokens').forEach(a => {
     if (navPage === 'api-tokens') a.setAttribute('aria-current', 'page');
     else a.removeAttribute('aria-current');
