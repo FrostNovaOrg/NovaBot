@@ -4,13 +4,13 @@ import jakarta.servlet.ServletContext;
 import org.frostnova.nova.adapter.outbox.OutboxRecord.Status;
 import org.frostnova.nova.adapter.outbox.OutboxRecord.Streamer;
 import org.frostnova.nova.core.api.NovaApiBytes;
-import org.frostnova.nova.core.api.NovaApiException;
+import org.frostnova.nova.core.plugin.http.NovaApiException;
 import org.frostnova.nova.core.api.NovaApiFilter;
 import org.frostnova.nova.core.api.NovaApiPage;
-import org.frostnova.nova.core.api.NovaApiProvider;
-import org.frostnova.nova.core.api.NovaApiRequest;
-import org.frostnova.nova.core.api.NovaApiRoute;
-import org.frostnova.nova.core.api.NovaApiScope;
+import org.frostnova.nova.core.plugin.http.NovaApiProvider;
+import org.frostnova.nova.core.plugin.http.NovaApiRequest;
+import org.frostnova.nova.core.plugin.http.NovaApiRoute;
+import org.frostnova.nova.core.plugin.http.NovaApiScope;
 import org.frostnova.nova.core.plugin.NovaComponent;
 import org.springframework.http.MediaType;
 

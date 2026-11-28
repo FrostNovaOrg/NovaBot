@@ -1,7 +1,7 @@
 package org.frostnova.nova.report.controller;
 
-import org.frostnova.nova.core.config.ui.ConfigUiPermissionProvider;
-import org.frostnova.nova.core.config.ui.ConfigUiPermissions.Subject;
+import org.frostnova.nova.core.plugin.console.ConfigUiPermissionProvider;
+import org.frostnova.nova.core.plugin.console.Subject;
 import org.frostnova.nova.core.plugin.NovaComponent;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 

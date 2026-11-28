@@ -1,5 +1,6 @@
 package org.frostnova.nova.core.config.ui;
 
+import org.frostnova.nova.core.plugin.console.PushTargetDirectory;
 import org.frostnova.nova.core.datasource.AbstractDataSource;
 import org.junit.jupiter.api.Test;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;

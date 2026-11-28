@@ -1,5 +1,6 @@
 package org.frostnova.nova.core.config.ui;
 
+import org.frostnova.nova.core.plugin.console.ConsolePaths;
 import org.frostnova.nova.core.config.NovaCoreProperties;
 import org.frostnova.nova.core.config.ui.auth.ConfigUiAuthService;
 import org.frostnova.nova.core.config.ui.auth.ConfigUiSession;
@@ -38,7 +39,7 @@ class TokenModeCrossOriginWriteTest {
 
     private static final String HOST = "127.0.0.1:8766";
 
-    private static final String PATH = ConfigUiController.BASE_PATH + "/api/values";
+    private static final String PATH = ConsolePaths.BASE_PATH + "/api/values";
 
     private ConfigUiSecurityFilter tokenFormFilter() {
         NovaCoreProperties.ConfigUi.Auth auth = new NovaCoreProperties.ConfigUi.Auth();

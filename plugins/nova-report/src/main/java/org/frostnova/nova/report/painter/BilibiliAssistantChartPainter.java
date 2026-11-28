@@ -1,6 +1,6 @@
 package org.frostnova.nova.report.painter;
 
-import org.frostnova.nova.core.assistant.AssistantChartRenderer;
+import org.frostnova.nova.core.plugin.report.AssistantChartRenderer;
 import org.frostnova.nova.core.model.TextWithStyle;
 import org.frostnova.nova.core.plugin.NovaComponent;
 import org.frostnova.nova.report.factory.NovaCommonPainterFactory;

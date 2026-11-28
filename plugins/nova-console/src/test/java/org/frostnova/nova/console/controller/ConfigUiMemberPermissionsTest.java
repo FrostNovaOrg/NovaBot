@@ -1,5 +1,8 @@
 package org.frostnova.nova.console.controller;
 
+import org.frostnova.nova.core.plugin.console.Access;
+import org.frostnova.nova.core.plugin.console.ConfigUiAccount;
+import org.frostnova.nova.core.plugin.console.ConfigUiPermissionProvider;
 import com.alibaba.fastjson2.JSONObject;
 import org.frostnova.nova.core.config.NovaCoreProperties;
 import org.frostnova.nova.core.config.ui.*;
@@ -41,7 +44,6 @@ class ConfigUiMemberPermissionsTest {
             GET oidc/callback
             POST oidc/backchannel-logout
             GET auth/agreement
-            GET outbox/conversations
             GET vocab
             GET platforms
             GET session-check
@@ -96,6 +98,7 @@ class ConfigUiMemberPermissionsTest {
             GET push-history
             GET outbox/records
             GET outbox/summary
+            GET outbox/conversations
             GET outbox/records/{num}/images/{segment}
             GET at-all/quota
             GET bot/targets/lookup
@@ -240,15 +243,15 @@ class ConfigUiMemberPermissionsTest {
         assertEquals(expected, mappings.keySet());
         var entries = permissions.entries();
         assertEquals(expected, new TreeSet<>(entries.keySet()));
-        EVERYONE.forEach(route -> assertEquals(ConfigUiPermissions.Access.EVERYONE, entries.get(route).access(), route));
-        SCOPED.forEach(route -> assertEquals(ConfigUiPermissions.Access.STREAMER, entries.get(route).access(), route));
+        EVERYONE.forEach(route -> assertEquals(Access.EVERYONE, entries.get(route).access(), route));
+        SCOPED.forEach(route -> assertEquals(Access.STREAMER, entries.get(route).access(), route));
         FILTERED.forEach(route -> assertEquals("FILTERED", entries.get(route).access().name(), route));
-        ADMIN.forEach(route -> assertEquals(ConfigUiPermissions.Access.ADMIN, entries.get(route).access(), route));
+        ADMIN.forEach(route -> assertEquals(Access.ADMIN, entries.get(route).access(), route));
         System.out.println("Config handlers: " + mappings.size() + "; everyone="
-                + entries.values().stream().filter(rule -> rule.access() == ConfigUiPermissions.Access.EVERYONE).count()
-                + "; streamer=" + entries.values().stream().filter(rule -> rule.access() == ConfigUiPermissions.Access.STREAMER).count()
+                + entries.values().stream().filter(rule -> rule.access() == Access.EVERYONE).count()
+                + "; streamer=" + entries.values().stream().filter(rule -> rule.access() == Access.STREAMER).count()
                 + "; filtered=" + entries.values().stream().filter(rule -> rule.access().name().equals("FILTERED")).count()
-                + "; admin=" + entries.values().stream().filter(rule -> rule.access() == ConfigUiPermissions.Access.ADMIN).count());
+                + "; admin=" + entries.values().stream().filter(rule -> rule.access() == Access.ADMIN).count());
     }
 
     // 成员不能改实例、管理账号或看日志；管理员仍能到达每一个原处理器。

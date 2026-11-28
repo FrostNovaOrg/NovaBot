@@ -1,5 +1,6 @@
 package org.frostnova.nova.report.painter;
 
+import org.frostnova.nova.core.plugin.report.LiveHighlight;
 import com.alibaba.fastjson2.JSON;
 import org.frostnova.nova.core.datasource.AbstractDataSource;
 import org.frostnova.nova.core.model.PushUser;
@@ -22,12 +23,12 @@ import org.frostnova.nova.bilibili.util.DurationFormatUtil;
 import org.frostnova.nova.core.analytics.LiveHighlightFinder;
 import org.frostnova.nova.core.model.DanmuRecord;
 import org.frostnova.nova.core.model.LiveGap;
-import org.frostnova.nova.core.analytics.LiveGiftTotal;
+import org.frostnova.nova.core.plugin.data.LiveGiftTotal;
 import org.frostnova.nova.core.model.LiveStreamerInfo;
 import org.frostnova.nova.core.model.TextWithStyle;
 import org.frostnova.nova.core.model.UserScore;
 import org.frostnova.nova.core.plugin.NovaComponent;
-import org.frostnova.nova.core.service.LiveDataService;
+import org.frostnova.nova.core.plugin.data.LiveDataService;
 import org.frostnova.nova.core.service.LiveRoomInfoHistory;
 import org.frostnova.nova.core.service.StreamerNames;
 import org.frostnova.nova.core.config.NovaCoreProperties;
@@ -1226,7 +1227,7 @@ public class BilibiliLiveReportPainter {
 
         // 判据（几个、隔多远、几倍、最少几条）取自核心的那一份默认值，此处不另抄一套：
         // 明细留档里的高能时刻走的是同一组数，两边各写一份就会挑出两组不同的时刻
-        List<LiveHighlightFinder.Highlight> highlights = LiveHighlightFinder.find(
+        List<LiveHighlight> highlights = LiveHighlightFinder.find(
                 liveDataService.getLiveSeries(platform, uid, BilibiliLiveMetric.DANMU_COUNT),
                 LiveDataService.SERIES_BUCKET_MILLIS, start.get(), end.get());
         if (highlights.isEmpty()) {
@@ -1246,7 +1247,7 @@ public class BilibiliLiveReportPainter {
     /**
      * 绘制高能时刻的一行：名次、距开播时长、钟表时间与弹幕密度
      */
-    private void drawHighlightRow(CommonPainter painter, int rank, LiveHighlightFinder.Highlight highlight, long start) {
+    private void drawHighlightRow(CommonPainter painter, int rank, LiveHighlight highlight, long start) {
         int y = painter.getY();
 
         painter.drawTextWithStyle(List.of(new TextWithStyle(String.valueOf(rank), 24, painter.palette().rank(rank), Font.BOLD)),

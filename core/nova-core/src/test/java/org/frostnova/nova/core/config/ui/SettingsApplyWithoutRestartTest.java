@@ -1,5 +1,6 @@
 package org.frostnova.nova.core.config.ui;
 
+import org.frostnova.nova.core.plugin.console.ConsolePaths;
 import ch.qos.logback.classic.Level;
 import ch.qos.logback.classic.Logger;
 import ch.qos.logback.classic.LoggerContext;
@@ -9,11 +10,11 @@ import ch.qos.logback.classic.spi.ThrowableProxyUtil;
 import ch.qos.logback.core.read.ListAppender;
 import com.alibaba.fastjson2.JSON;
 import com.alibaba.fastjson2.JSONObject;
-import org.frostnova.nova.core.alert.AlertChannel;
+import org.frostnova.nova.core.plugin.health.AlertChannel;
 import org.frostnova.nova.core.alert.AlertService;
 import org.frostnova.nova.core.config.LogLevelApplier;
 import org.frostnova.nova.core.config.NovaCoreProperties;
-import org.frostnova.nova.core.config.ui.auth.ConfigUiAccount;
+import org.frostnova.nova.core.plugin.console.ConfigUiAccount;
 import org.frostnova.nova.core.config.ui.auth.ConfigUiAuthService;
 import org.frostnova.nova.core.config.ui.auth.ConfigUiSession;
 import org.frostnova.nova.core.config.ui.auth.ConfigUiSessionStore;
@@ -23,7 +24,7 @@ import org.frostnova.nova.core.service.AutoSaveIntervalListener;
 import org.frostnova.nova.core.service.DefaultLiveDataService;
 import org.frostnova.nova.core.service.NovaMailService;
 import org.frostnova.nova.core.service.NovaStateStore;
-import org.frostnova.nova.core.timeline.TimelineWriter;
+import org.frostnova.nova.core.plugin.data.TimelineWriter;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
@@ -517,8 +518,8 @@ class SettingsApplyWithoutRestartTest {
          */
         private boolean blockedByAllowList(ConfigUiSecurityFilter filter, String remote, String forwardedFor)
                 throws Exception {
-            MockHttpServletRequest request = new MockHttpServletRequest("GET", ConfigUiController.BASE_PATH + "/api/status");
-            request.setRequestURI(ConfigUiController.BASE_PATH + "/api/status");
+            MockHttpServletRequest request = new MockHttpServletRequest("GET", ConsolePaths.BASE_PATH + "/api/status");
+            request.setRequestURI(ConsolePaths.BASE_PATH + "/api/status");
             request.setRemoteAddr(remote);
             if (forwardedFor != null) {
                 request.addHeader("X-Forwarded-For", forwardedFor);

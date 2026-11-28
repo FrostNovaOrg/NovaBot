@@ -1,5 +1,6 @@
 package org.frostnova.nova.core.config.ui;
 
+import org.frostnova.nova.core.plugin.console.ConfigurationKeyAliasContributor;
 import com.alibaba.fastjson2.JSONObject;
 import ch.qos.logback.classic.Level;
 import ch.qos.logback.classic.Logger;

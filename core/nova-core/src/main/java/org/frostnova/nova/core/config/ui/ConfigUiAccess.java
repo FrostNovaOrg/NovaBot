@@ -1,7 +1,7 @@
 package org.frostnova.nova.core.config.ui;
 
 import jakarta.servlet.http.HttpServletRequest;
-import org.frostnova.nova.core.config.ui.auth.ConfigUiAccount;
+import org.frostnova.nova.core.plugin.console.ConfigUiAccount;
 import org.frostnova.nova.core.config.ui.auth.ConfigUiSession;
 import org.frostnova.nova.core.datasource.DataSourceServiceRegistry;
 import org.springframework.http.HttpStatus;
@@ -48,7 +48,7 @@ public final class ConfigUiAccess {
         return member == null || org.frostnova.nova.core.config.ui.auth.ConfigUiStreamerId.owns(member, platform, uid, platforms);
     }
 
-    public static boolean visible(org.frostnova.nova.core.timeline.TimelineEvent event) {
+    public static boolean visible(org.frostnova.nova.core.plugin.data.TimelineEvent event) {
         var member = memberAccount();
         if (member == null) return true;
         if (event.streamer() == null) return false;

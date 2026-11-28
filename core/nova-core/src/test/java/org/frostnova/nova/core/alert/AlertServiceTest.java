@@ -1,14 +1,15 @@
 package org.frostnova.nova.core.alert;
 
+import org.frostnova.nova.core.plugin.health.AlertChannel;
 import ch.qos.logback.classic.LoggerContext;
 import ch.qos.logback.classic.encoder.PatternLayoutEncoder;
 import ch.qos.logback.classic.spi.ILoggingEvent;
 import ch.qos.logback.core.OutputStreamAppender;
 import ch.qos.logback.core.read.ListAppender;
 import org.frostnova.nova.core.config.NovaCoreProperties;
-import org.frostnova.nova.core.timeline.TimelineEvent;
-import org.frostnova.nova.core.timeline.TimelineEventType;
-import org.frostnova.nova.core.timeline.TimelineWriter;
+import org.frostnova.nova.core.plugin.data.TimelineEvent;
+import org.frostnova.nova.core.plugin.data.TimelineEventType;
+import org.frostnova.nova.core.plugin.data.TimelineWriter;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;

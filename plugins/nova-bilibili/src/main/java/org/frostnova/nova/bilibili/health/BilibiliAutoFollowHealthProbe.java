@@ -1,8 +1,8 @@
 package org.frostnova.nova.bilibili.health;
 
 import org.frostnova.nova.bilibili.service.BilibiliDynamicService;
-import org.frostnova.nova.core.health.HealthProbe;
-import org.frostnova.nova.core.health.HealthStatus;
+import org.frostnova.nova.core.plugin.health.HealthProbe;
+import org.frostnova.nova.core.plugin.health.HealthStatus;
 import org.frostnova.nova.core.plugin.NovaComponent;
 import org.springframework.beans.factory.annotation.Autowired;
 

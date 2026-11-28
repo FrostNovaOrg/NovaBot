@@ -1,5 +1,7 @@
 package org.frostnova.nova.core.analytics;
 
+import org.frostnova.nova.core.plugin.report.LiveMetricCatalog;
+import org.frostnova.nova.core.plugin.report.StreamerCoverage;
 import org.frostnova.nova.core.model.LiveSession;
 
 import java.time.Instant;
@@ -21,7 +23,7 @@ public final class StreamerStartSlots {
     public record Top(int weekday, int startHour, int sessions, double value) {}
     public record Result(long from, long to, List<Cell> cells, List<Top> topRevenue, List<Top> topMessages,
                          int sessions, long durationSeconds, StreamerInsights.Capture capture,
-                         StreamerInsights.Coverage coverage) {}
+                         StreamerCoverage coverage) {}
 
     /** 输入场次须属于同一主播；区间含起点、不含终点。指标口径仅来自平台插件。 */
     public Result calculate(Collection<LiveSession> sessions, Instant from, Instant to,

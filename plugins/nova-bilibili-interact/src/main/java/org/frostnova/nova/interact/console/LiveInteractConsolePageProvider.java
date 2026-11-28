@@ -1,8 +1,8 @@
 package org.frostnova.nova.interact.console;
 
-import org.frostnova.nova.core.config.ui.ConfigUiOperationProvider;
-import org.frostnova.nova.core.config.ui.page.ConsolePageProvider;
-import org.frostnova.nova.core.config.ui.page.ConsolePageSlot;
+import org.frostnova.nova.core.plugin.console.ConfigUiOperationProvider;
+import org.frostnova.nova.core.plugin.console.ConsolePageProvider;
+import org.frostnova.nova.core.plugin.console.ConsolePageSlot;
 import org.frostnova.nova.core.plugin.NovaComponent;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 

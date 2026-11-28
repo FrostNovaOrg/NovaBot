@@ -92,6 +92,8 @@ nova-example-plugin/
 
 ### 本仓库提供的扩展点
 
+插件扩展点位于 `org.frostnova.nova.core.plugin` 的各功能包下。`novacore` 提供配置字段注解（`plugin.config`）和直播平台数据源接口与注解（`plugin.datasource`），其余扩展点由 `nova-core` 提供。完整包名见[插件接口位置对照表](https://github.com/FrostNovaOrg/NovaBot/blob/main/docs/plugin-interface-locations.md)。
+
 除了监听事件，插件还可以实现下列接口来接入核心的能力。实现类同样用 `@NovaComponent` 注册，
 核心用 `ObjectProvider` 取——**没有实现时是空流而不是启动失败**，所以插件装不装都不影响核心启动。
 自 5.4.0 起旧名 `@StarBotComponent`、`StarBotEventHandler`、`StarBotCommand` 已删除，须改用下表新名并改 import 重新编译。

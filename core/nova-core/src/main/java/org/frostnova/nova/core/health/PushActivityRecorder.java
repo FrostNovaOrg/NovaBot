@@ -1,8 +1,8 @@
 package org.frostnova.nova.core.health;
 
-import org.frostnova.nova.core.timeline.TimelineEvent;
-import org.frostnova.nova.core.timeline.TimelineEventType;
-import org.frostnova.nova.core.timeline.TimelineWriter;
+import org.frostnova.nova.core.plugin.data.TimelineEvent;
+import org.frostnova.nova.core.plugin.data.TimelineEventType;
+import org.frostnova.nova.core.plugin.data.TimelineWriter;
 import lombok.Getter;
 import org.frostnova.nova.core.model.PushTarget;
 import org.frostnova.nova.core.model.PushUser;

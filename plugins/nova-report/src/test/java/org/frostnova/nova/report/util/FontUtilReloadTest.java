@@ -2,8 +2,8 @@ package org.frostnova.nova.report.util;
 
 import org.frostnova.nova.core.config.NovaCoreProperties;
 import org.frostnova.nova.core.config.ui.RuntimeConfigurationApplier;
-import org.frostnova.nova.core.config.ui.RuntimeConfigurationApplierContributor;
-import org.frostnova.nova.core.timeline.TimelineWriter;
+import org.frostnova.nova.core.plugin.console.RuntimeConfigurationApplierContributor;
+import org.frostnova.nova.core.plugin.data.TimelineWriter;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;

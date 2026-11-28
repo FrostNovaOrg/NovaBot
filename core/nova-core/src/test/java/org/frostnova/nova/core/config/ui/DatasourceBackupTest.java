@@ -4,14 +4,14 @@ import com.alibaba.fastjson2.JSONArray;
 import com.alibaba.fastjson2.JSONObject;
 import org.frostnova.nova.core.alert.AlertService;
 import org.frostnova.nova.core.config.NovaCoreProperties;
-import org.frostnova.nova.core.config.ui.auth.ConfigUiAccount;
+import org.frostnova.nova.core.plugin.console.ConfigUiAccount;
 import org.frostnova.nova.core.config.ui.auth.ConfigUiAuthService;
 import org.frostnova.nova.core.datasource.AbstractDataSource;
-import org.frostnova.nova.core.health.HealthProbe;
+import org.frostnova.nova.core.plugin.health.HealthProbe;
 import org.frostnova.nova.core.service.PushTemplateDefaults;
 import org.frostnova.nova.core.service.NovaSenderService;
-import org.frostnova.nova.core.timeline.TimelineEvent;
-import org.frostnova.nova.core.timeline.TimelineEventType;
+import org.frostnova.nova.core.plugin.data.TimelineEvent;
+import org.frostnova.nova.core.plugin.data.TimelineEventType;
 import org.frostnova.nova.core.timeline.TimelineStore;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
@@ -615,7 +615,7 @@ class DatasourceBackupTest {
     @Test
     void summaryReportsCustomTemplatesUsingCurrentDefaultsAndKeepsOnlyDisplayFields() throws IOException {
         seedTwoUsers();
-        var handler = mock(org.frostnova.nova.core.handler.NovaEventHandler.class);
+        var handler = mock(org.frostnova.nova.core.plugin.push.NovaEventHandler.class);
         when(handlerService.getHandler("test.Handler")).thenReturn(java.util.Optional.of(handler));
         when(handler.getDefaultParams()).thenReturn(new JSONObject().fluentPut("message", "private-template"));
         JSONObject summary = controller.datasourceUsers().getJSONArray("users").getJSONObject(0);

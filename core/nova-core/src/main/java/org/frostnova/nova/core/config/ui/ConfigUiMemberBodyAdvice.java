@@ -1,7 +1,9 @@
 package org.frostnova.nova.core.config.ui;
 
+import org.frostnova.nova.core.plugin.console.Access;
+import org.frostnova.nova.core.plugin.console.Subject;
 import com.alibaba.fastjson2.JSONObject;
-import org.frostnova.nova.core.config.ui.auth.ConfigUiAccount;
+import org.frostnova.nova.core.plugin.console.ConfigUiAccount;
 import org.frostnova.nova.core.config.ui.auth.ConfigUiStreamerId;
 import org.frostnova.nova.core.datasource.DataSourceServiceRegistry;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -68,10 +70,10 @@ public class ConfigUiMemberBodyAdvice extends RequestBodyAdviceAdapter {
      * @param subject 主播取法
      * @return 核得了时为真
      */
-    public static boolean checks(HandlerMethod handler, ConfigUiPermissions.Subject subject) {
+    public static boolean checks(HandlerMethod handler, Subject subject) {
         for (MethodParameter parameter : handler.getMethodParameters()) {
             RequestBody body = parameter.getParameterAnnotation(RequestBody.class);
-            if (body != null && reads(parameter) && (body.required() || subject == ConfigUiPermissions.Subject.PREVIEW)) return true;
+            if (body != null && reads(parameter) && (body.required() || subject == Subject.PREVIEW)) return true;
         }
         return false;
     }
@@ -82,7 +84,7 @@ public class ConfigUiMemberBodyAdvice extends RequestBodyAdviceAdapter {
         var request = ConfigUiAccess.request();
         if (request == null || !ConfigUiAccess.member(request)) return body;
         var rule = permissions.rule(request);
-        if (rule.access() != ConfigUiPermissions.Access.STREAMER) return body;
+        if (rule.access() != Access.STREAMER) return body;
         var account = (ConfigUiAccount) request.getAttribute(ConfigUiAccess.ACCOUNT);
         var json = (JSONObject) body;
         boolean allowed;

@@ -342,7 +342,8 @@ async function mutate(target, path, options) {
 function showConversations(items) {
   const host = part('.ob-conversations');
   host.replaceChildren();
-  if (!items.length) host.append(label('p', '还没有登记外发会话。' + guide, 'hint'));
+  if (!items.length) host.append(label('p', isAdmin() ? '还没有登记外发会话。' + guide
+    : '还没有外发会话分给你的主播，需要的话请联系管理员。', 'hint'));
   for (const item of items) {
     const row = el('article', 'ob-conv');
     const title = el('header', 'ob-toolbar');

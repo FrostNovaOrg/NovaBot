@@ -14,7 +14,7 @@ import org.frostnova.nova.bilibili.model.Dynamic;
 import org.frostnova.nova.bilibili.util.BilibiliApiUtil;
 import org.frostnova.nova.core.config.NovaCoreProperties;
 import org.frostnova.nova.core.config.ui.RuntimeConfigurationApplier;
-import org.frostnova.nova.core.config.ui.RuntimeConfigurationApplierContributor;
+import org.frostnova.nova.core.plugin.console.RuntimeConfigurationApplierContributor;
 import org.frostnova.nova.core.enums.PushTargetType;
 import org.frostnova.nova.core.model.LiveStreamerInfo;
 import org.frostnova.nova.core.model.Message;
@@ -22,10 +22,10 @@ import org.frostnova.nova.core.model.PushMessage;
 import org.frostnova.nova.core.model.PushTarget;
 import org.frostnova.nova.core.sender.NovaMessageSender;
 import org.frostnova.nova.core.service.AtSubscriptionService;
-import org.frostnova.nova.core.service.LiveDataService;
+import org.frostnova.nova.core.plugin.data.LiveDataService;
 import org.frostnova.nova.core.service.StreamerNames;
-import org.frostnova.nova.core.timeline.TimelineEvent;
-import org.frostnova.nova.core.timeline.TimelineWriter;
+import org.frostnova.nova.core.plugin.data.TimelineEvent;
+import org.frostnova.nova.core.plugin.data.TimelineWriter;
 import org.frostnova.nova.report.painter.BilibiliDynamicPainter;
 import org.frostnova.nova.report.painter.ReportPalettes;
 import org.junit.jupiter.api.AfterEach;
@@ -151,9 +151,9 @@ class DynamicBlockWordsTest {
         var request = new org.springframework.mock.web.MockHttpServletRequest();
         request.setAttribute(org.frostnova.nova.core.config.ui.ConfigUiAccess.PLATFORMS, platforms);
         request.setAttribute(org.frostnova.nova.core.config.ui.ConfigUiAccess.ACCOUNT,
-                new org.frostnova.nova.core.config.ui.auth.ConfigUiAccount("member-a",
-                        org.frostnova.nova.core.config.ui.auth.ConfigUiAccount.Role.MEMBER,
-                        org.frostnova.nova.core.config.ui.auth.ConfigUiAccount.Status.ENABLED,
+                new org.frostnova.nova.core.plugin.console.ConfigUiAccount("member-a",
+                        org.frostnova.nova.core.plugin.console.ConfigUiAccount.Role.MEMBER,
+                        org.frostnova.nova.core.plugin.console.ConfigUiAccount.Status.ENABLED,
                         "Member A", null, null, null, List.of("bilibili:" + UID), java.time.Instant.EPOCH, null, true));
         org.springframework.web.context.request.RequestContextHolder.setRequestAttributes(
                 new org.springframework.web.context.request.ServletRequestAttributes(request));

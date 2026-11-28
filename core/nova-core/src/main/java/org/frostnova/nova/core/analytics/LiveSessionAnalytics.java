@@ -1,5 +1,6 @@
 package org.frostnova.nova.core.analytics;
 
+import org.frostnova.nova.core.plugin.report.LiveMetricCatalog;
 import org.frostnova.nova.core.model.LiveSession;
 import lombok.NonNull;
 

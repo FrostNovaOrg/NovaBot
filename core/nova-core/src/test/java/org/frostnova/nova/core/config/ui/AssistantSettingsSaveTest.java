@@ -12,7 +12,7 @@ import org.frostnova.nova.core.assistant.AssistantKeyStore;
 import org.frostnova.nova.core.assistant.AssistantProperties;
 import org.frostnova.nova.core.assistant.AssistantUsageStore;
 import org.frostnova.nova.core.config.NovaCoreProperties;
-import org.frostnova.nova.core.config.ui.auth.ConfigUiAccount;
+import org.frostnova.nova.core.plugin.console.ConfigUiAccount;
 import org.frostnova.nova.core.datasource.AbstractDataSource;
 import org.frostnova.nova.core.service.StreamerNames;
 import org.junit.jupiter.api.AfterEach;

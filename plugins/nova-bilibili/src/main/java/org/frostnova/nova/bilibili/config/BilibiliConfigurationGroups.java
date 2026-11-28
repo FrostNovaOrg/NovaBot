@@ -1,6 +1,7 @@
 package org.frostnova.nova.bilibili.config;
 
-import org.frostnova.nova.core.config.ui.ConfigurationGroupContributor;
+import org.frostnova.nova.core.plugin.console.ConfigurationGroup;
+import org.frostnova.nova.core.plugin.console.ConfigurationGroupContributor;
 import org.frostnova.nova.core.config.ui.ConfigurationGroups;
 import org.frostnova.nova.core.plugin.NovaComponent;
 
@@ -18,8 +19,8 @@ public class BilibiliConfigurationGroups implements ConfigurationGroupContributo
     private static final String PREFIX = "novabot.bilibili";
 
     @Override
-    public Map<String, ConfigurationGroups.Group> prefixes() {
-        Map<String, ConfigurationGroups.Group> prefixes = new LinkedHashMap<>();
+    public Map<String, ConfigurationGroup> prefixes() {
+        Map<String, ConfigurationGroup> prefixes = new LinkedHashMap<>();
         prefixes.put(PREFIX + ".account", ConfigurationGroups.COLLECT);
         prefixes.put(PREFIX + ".live", ConfigurationGroups.COLLECT);
         prefixes.put(PREFIX + ".dynamic", ConfigurationGroups.COLLECT);

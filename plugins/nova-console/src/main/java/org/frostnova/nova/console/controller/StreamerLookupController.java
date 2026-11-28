@@ -1,15 +1,15 @@
 package org.frostnova.nova.console.controller;
 
+import org.frostnova.nova.core.plugin.console.ConsolePaths;
 import com.alibaba.fastjson2.JSONObject;
 import jakarta.servlet.http.HttpServletRequest;
 import org.frostnova.nova.core.config.ui.ConfigUiAccess;
-import org.frostnova.nova.core.config.ui.ConfigUiController;
 import org.frostnova.nova.core.datasource.DataSourceServiceRegistry;
 import org.frostnova.nova.core.model.PushUser;
 import org.frostnova.nova.core.model.StreamerReference;
 import org.frostnova.nova.core.plugin.NovaComponent;
-import org.frostnova.nova.core.datasource.DataSourceService;
-import org.frostnova.nova.core.datasource.DataSourceService.StreamerWithFans;
+import org.frostnova.nova.core.plugin.datasource.DataSourceService;
+import org.frostnova.nova.core.plugin.datasource.DataSourceService.StreamerWithFans;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -29,7 +29,7 @@ import java.util.regex.Pattern;
 @Slf4j
 @NovaComponent
 @RestController
-@RequestMapping(ConfigUiController.BASE_PATH)
+@RequestMapping(ConsolePaths.BASE_PATH)
 @ConditionalOnProperty(name = "novabot.core.config-ui.enabled", havingValue = "true", matchIfMissing = true)
 public class StreamerLookupController {
     /**

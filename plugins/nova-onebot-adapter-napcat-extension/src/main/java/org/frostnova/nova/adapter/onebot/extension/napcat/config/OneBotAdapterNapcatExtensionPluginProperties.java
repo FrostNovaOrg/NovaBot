@@ -1,9 +1,9 @@
 package org.frostnova.nova.adapter.onebot.extension.napcat.config;
 
-import org.frostnova.nova.core.properties.ConfigEffect;
-import org.frostnova.nova.core.properties.ConfigLabel;
-import org.frostnova.nova.core.properties.ConfigSummary;
-import org.frostnova.nova.core.properties.ConfigLevel;
+import org.frostnova.nova.core.plugin.config.ConfigEffect;
+import org.frostnova.nova.core.plugin.config.ConfigLabel;
+import org.frostnova.nova.core.plugin.config.ConfigSummary;
+import org.frostnova.nova.core.plugin.config.ConfigLevel;
 import org.frostnova.nova.core.plugin.NovaComponent;
 import lombok.Getter;
 import lombok.Setter;

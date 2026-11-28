@@ -1,5 +1,6 @@
 package org.frostnova.nova.core.config.ui;
 
+import org.frostnova.nova.core.plugin.console.ConsolePaths;
 import com.alibaba.fastjson2.JSONObject;
 import org.frostnova.nova.core.command.CommandSettingsService;
 import org.frostnova.nova.core.config.ui.auth.ConfigUiStreamerId;
@@ -36,7 +37,7 @@ public class ConfigUiSessionSettingsController {
         this.settings = new OfficialGroupSettings(state, revenue, quiet);
     }
 
-    @PostMapping(ConfigUiController.BASE_PATH + "/api/state/copy-to-official-group")
+    @PostMapping(ConsolePaths.BASE_PATH + "/api/state/copy-to-official-group")
     public ResponseEntity<JSONObject> copyToOfficialGroup(@RequestBody JSONObject body) {
         String platform = body.get("platform") instanceof String value ? value : "";
         Long num = ConfigUiStreamerId.positiveDecimal(body.get("num"));

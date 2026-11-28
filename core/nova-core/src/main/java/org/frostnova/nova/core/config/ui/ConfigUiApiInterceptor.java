@@ -1,11 +1,14 @@
 package org.frostnova.nova.core.config.ui;
 
+import org.frostnova.nova.core.plugin.console.Access;
+import org.frostnova.nova.core.plugin.console.ConsolePaths;
+import org.frostnova.nova.core.plugin.console.Subject;
 import com.alibaba.fastjson2.JSONArray;
 import com.alibaba.fastjson2.JSONObject;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import org.frostnova.nova.core.config.NovaCoreProperties;
-import org.frostnova.nova.core.config.ui.auth.ConfigUiAccount;
+import org.frostnova.nova.core.plugin.console.ConfigUiAccount;
 import org.frostnova.nova.core.config.ui.auth.ConfigUiAuthService;
 import org.frostnova.nova.core.config.ui.auth.ConfigUiStreamerId;
 import org.frostnova.nova.core.enums.PushTargetType;
@@ -73,40 +76,40 @@ public class ConfigUiApiInterceptor implements HandlerInterceptor, WebMvcConfigu
     @Override
     public boolean preHandle(HttpServletRequest request, HttpServletResponse response, Object handler) throws Exception {
         String path = ConfigUiPermissions.pattern(request);
-        if (!path.equals(ConfigUiController.BASE_PATH) && !path.startsWith(ConfigUiController.BASE_PATH + "/")) return true;
-        if (path.equals(ConfigUiController.BASE_PATH + "/api/auth/state") && sessionCheckUsed.get()) {
+        if (!path.equals(ConsolePaths.BASE_PATH) && !path.startsWith(ConsolePaths.BASE_PATH + "/")) return true;
+        if (path.equals(ConsolePaths.BASE_PATH + "/api/auth/state") && sessionCheckUsed.get()) {
             request.setAttribute(SESSION_CHECK_USED, true);
         }
         request.setAttribute(ConfigUiAccess.PLATFORMS, platforms);
         var rule = permissions.rule(request);
         if (auth.isEnabled() && ConfigUiSecurityFilter.PUBLIC_API.contains(path)
-                && rule.access() == ConfigUiPermissions.Access.EVERYONE) return true;
+                && rule.access() == Access.EVERYONE) return true;
         if (!(request.getAttribute(ConfigUiAccess.ACCOUNT) instanceof ConfigUiAccount account)) {
             return reject(request, response, 401, "尚未登录");
         }
         if (account.role() != ConfigUiAccount.Role.MEMBER) return true;
-        if (rule.access() == ConfigUiPermissions.Access.ADMIN) {
+        if (rule.access() == Access.ADMIN) {
             return reject(request, response, 403, MEMBER_DENIED);
         }
-        if (rule.access() != ConfigUiPermissions.Access.STREAMER) return true;
+        if (rule.access() != Access.STREAMER) return true;
         String platform;
         Long uid;
-        if (rule.subject() == ConfigUiPermissions.Subject.PATH) {
+        if (rule.subject() == Subject.PATH) {
             @SuppressWarnings("unchecked")
             var variables = (Map<String, String>) request.getAttribute(HandlerMapping.URI_TEMPLATE_VARIABLES_ATTRIBUTE);
             platform = variables.get("platform");
             // Datasource handlers read strings; the other handlers bind uid as a Long using Spring conversion.
-            uid = path.startsWith(ConfigUiController.BASE_PATH + "/api/datasource/")
+            uid = path.startsWith(ConsolePaths.BASE_PATH + "/api/datasource/")
                     ? ConfigUiStreamerId.positiveDecimal(variables.get("uid")) : mvcLong(variables.get("uid"));
-        } else if (rule.subject() == ConfigUiPermissions.Subject.QUERY) {
+        } else if (rule.subject() == Subject.QUERY) {
             platform = mvcParameter(request, "platform", String.class);
             uid = mvcParameter(request, "uid", Long.class);
         } else return true; // Body subjects are checked after HTTP message conversion.
         if (!ConfigUiStreamerId.owns(account, platform, uid, platforms.platforms())) {
             return reject(request, response, 404, ConfigUiMemberBodyAdvice.MISSING_STREAMER);
         }
-        if ((path.equals(ConfigUiController.BASE_PATH + "/api/weekly-report/{platform}/{uid}/trial")
-                || path.equals(ConfigUiController.BASE_PATH + "/api/live-report/{platform}/{uid}/send-latest"))
+        if ((path.equals(ConsolePaths.BASE_PATH + "/api/weekly-report/{platform}/{uid}/trial")
+                || path.equals(ConsolePaths.BASE_PATH + "/api/live-report/{platform}/{uid}/send-latest"))
                 && !ownTarget(platform, uid, request)) {
             return reject(request, response, 403, "只能发送到这位主播自己的通道");
         }

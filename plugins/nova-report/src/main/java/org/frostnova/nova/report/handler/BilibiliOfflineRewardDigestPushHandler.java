@@ -7,7 +7,7 @@ import org.frostnova.nova.bilibili.event.live.BilibiliOfflineRewardDigestEvent;
 import org.frostnova.nova.bilibili.handler.PushHandlerSupport;
 import org.frostnova.nova.bilibili.util.BilibiliApiUtil;
 import org.frostnova.nova.core.event.NovaExternalBaseEvent;
-import org.frostnova.nova.core.handler.NovaEventHandler;
+import org.frostnova.nova.core.plugin.push.NovaEventHandler;
 import org.frostnova.nova.core.model.Message;
 import org.frostnova.nova.core.model.PushMessage;
 import org.frostnova.nova.core.model.HandlerOption;

@@ -1,10 +1,10 @@
 package org.frostnova.nova.bilibili.controller;
 
+import org.frostnova.nova.core.plugin.console.ConsolePaths;
 import com.github.benmanes.caffeine.cache.Cache;
 import com.github.benmanes.caffeine.cache.Caffeine;
 import com.github.benmanes.caffeine.cache.Expiry;
 import org.frostnova.nova.bilibili.util.BilibiliApiUtil;
-import org.frostnova.nova.core.config.ui.ConfigUiController;
 import org.frostnova.nova.core.datasource.AbstractDataSource;
 import org.frostnova.nova.core.model.PushUser;
 import org.frostnova.nova.core.plugin.NovaComponent;
@@ -27,7 +27,7 @@ import java.util.Optional;
 @RestController
 @NovaComponent
 @ConditionalOnProperty(name = "novabot.core.config-ui.enabled", havingValue = "true", matchIfMissing = true)
-@RequestMapping(ConfigUiController.BASE_PATH + "/api/streamers")
+@RequestMapping(ConsolePaths.BASE_PATH + "/api/streamers")
 public class StreamerAvatarController {
     private static final int MAX_IMAGE_BYTES = 2 * 1024 * 1024;
     private static final int CACHE_SIZE = 16;

@@ -1,10 +1,11 @@
 package org.frostnova.nova.core.handler;
 
+import org.frostnova.nova.core.plugin.push.NovaEventHandler;
 import com.alibaba.fastjson2.JSONObject;
 import org.frostnova.nova.core.event.NovaExternalBaseEvent;
 import org.frostnova.nova.core.model.PushMessage;
 import org.frostnova.nova.core.model.HandlerOption;
-import org.frostnova.nova.core.service.WeeklyReportLayout;
+import org.frostnova.nova.core.plugin.report.WeeklyReportLayout;
 import org.springframework.stereotype.Component;
 
 import java.util.List;

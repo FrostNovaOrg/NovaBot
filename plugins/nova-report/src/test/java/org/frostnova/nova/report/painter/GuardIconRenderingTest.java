@@ -2,8 +2,8 @@ package org.frostnova.nova.report.painter;
 
 import org.frostnova.nova.bilibili.config.NovaBilibiliProperties;
 import org.frostnova.nova.bilibili.util.BilibiliApiUtil;
-import org.frostnova.nova.core.analytics.LiveDetail;
-import org.frostnova.nova.core.service.LiveDataService;
+import org.frostnova.nova.core.plugin.report.LiveDetail;
+import org.frostnova.nova.core.plugin.data.LiveDataService;
 import org.frostnova.nova.core.service.LiveRoomInfoHistory;
 import org.frostnova.nova.report.factory.NovaCommonPainterFactory;
 import org.frostnova.nova.report.util.FontUtil;

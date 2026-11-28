@@ -480,8 +480,8 @@ class BilibiliLiveReportPainterTest {
         context.refresh();
         org.frostnova.nova.core.config.ui.RuntimeConfigurationApplier applier =
                 new org.frostnova.nova.core.config.ui.RuntimeConfigurationApplier(new NovaCoreProperties(),
-                        context.getBeanProvider(org.frostnova.nova.core.config.ui.RuntimeConfigurationApplierContributor.class),
-                        org.frostnova.nova.core.timeline.TimelineWriter.NONE);
+                        context.getBeanProvider(org.frostnova.nova.core.plugin.console.RuntimeConfigurationApplierContributor.class),
+                        org.frostnova.nova.core.plugin.data.TimelineWriter.NONE);
         String key = "novabot.bilibili.live.report-logo-path";
         BilibiliLiveReportPainter reports = new BilibiliLiveReportPainter(factory, api, liveDataService, fontUtil,
                 properties, roomInfoHistory);

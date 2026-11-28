@@ -7,6 +7,8 @@ import org.frostnova.nova.core.config.ui.ConfigUiControllerFixture;
 import org.frostnova.nova.core.config.ui.ConfigurationValidator;
 import org.frostnova.nova.core.datasource.*;
 import org.frostnova.nova.core.model.PushUser;
+import org.frostnova.nova.core.plugin.datasource.DataSourceService;
+import org.frostnova.nova.core.plugin.datasource.DataSourceServiceConfig;
 import org.frostnova.nova.core.service.NovaEventHandlerService;
 import org.frostnova.nova.core.service.PushTemplateDefaults;
 import org.junit.jupiter.api.Test;

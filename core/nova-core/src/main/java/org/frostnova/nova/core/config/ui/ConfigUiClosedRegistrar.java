@@ -1,5 +1,6 @@
 package org.frostnova.nova.core.config.ui;
 
+import org.frostnova.nova.core.plugin.console.ConsolePaths;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.boot.web.servlet.FilterRegistrationBean;
 import org.springframework.context.annotation.Bean;
@@ -31,7 +32,7 @@ public class ConfigUiClosedRegistrar {
     public FilterRegistrationBean<ConfigUiClosedFilter> configUiClosedFilterRegistration() {
         FilterRegistrationBean<ConfigUiClosedFilter> registration =
                 new FilterRegistrationBean<>(new ConfigUiClosedFilter());
-        registration.addUrlPatterns(ConfigUiController.BASE_PATH, ConfigUiController.BASE_PATH + "/*");
+        registration.addUrlPatterns(ConsolePaths.BASE_PATH, ConsolePaths.BASE_PATH + "/*");
         registration.setOrder(FILTER_ORDER);
         registration.setName("configUiClosedFilter");
         return registration;

@@ -4,7 +4,7 @@ import com.alibaba.fastjson2.JSONArray;
 import com.alibaba.fastjson2.JSONObject;
 import org.frostnova.nova.core.config.NovaCoreProperties;
 import org.frostnova.nova.core.datasource.AbstractDataSource;
-import org.frostnova.nova.core.health.HealthProbe;
+import org.frostnova.nova.core.plugin.health.HealthProbe;
 import org.frostnova.nova.core.service.NovaSenderService;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;

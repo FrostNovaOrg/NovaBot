@@ -1,25 +1,26 @@
 package org.frostnova.nova.core.config.ui;
 
+import org.frostnova.nova.core.plugin.console.ConsolePaths;
 import com.alibaba.fastjson2.JSONArray;
 import com.alibaba.fastjson2.JSONObject;
-import org.frostnova.nova.core.alert.AlertChannel;
+import org.frostnova.nova.core.plugin.health.AlertChannel;
 import org.frostnova.nova.core.alert.AlertService;
 import org.frostnova.nova.core.alert.MailAlertChannel;
 import org.frostnova.nova.core.config.NovaCoreProperties;
 import org.frostnova.nova.core.config.ui.auth.ConfigUiAuthService;
 import org.frostnova.nova.core.datasource.AbstractDataSource;
-import org.frostnova.nova.core.health.HealthProbe;
-import org.frostnova.nova.core.health.HealthStatus;
+import org.frostnova.nova.core.plugin.health.HealthProbe;
+import org.frostnova.nova.core.plugin.health.HealthStatus;
 import org.frostnova.nova.core.model.PushUser;
 import org.frostnova.nova.core.sender.PushGate;
 import org.frostnova.nova.core.sender.NovaMessageSender;
-import org.frostnova.nova.core.service.LiveDataService;
+import org.frostnova.nova.core.plugin.data.LiveDataService;
 import org.frostnova.nova.core.service.NovaMailService;
 import org.frostnova.nova.core.service.NovaSenderService;
-import org.frostnova.nova.core.timeline.TimelineEvent;
-import org.frostnova.nova.core.timeline.TimelineEventType;
+import org.frostnova.nova.core.plugin.data.TimelineEvent;
+import org.frostnova.nova.core.plugin.data.TimelineEventType;
 import org.frostnova.nova.core.timeline.TimelineStore;
-import org.frostnova.nova.core.timeline.TimelineWriter;
+import org.frostnova.nova.core.plugin.data.TimelineWriter;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -539,7 +540,7 @@ class HomeStatusFieldsTest {
         probes = List.of(claimed, probe("通用机器人探针", HealthProbe.Scope.BOT, false));
 
         var response = MockMvcBuilders.standaloneSetup(controller()).build()
-                .perform(get(ConfigUiController.BASE_PATH + "/api/status"))
+                .perform(get(ConsolePaths.BASE_PATH + "/api/status"))
                 .andExpect(status().isOk()).andReturn().getResponse();
         JSONArray health = JSONObject.parseObject(response.getContentAsString(StandardCharsets.UTF_8))
                 .getJSONArray("health");
@@ -557,7 +558,7 @@ class HomeStatusFieldsTest {
         probes = List.of(inactive, probe("直播间连接", HealthProbe.Scope.PLATFORM, false));
 
         var response = MockMvcBuilders.standaloneSetup(controller()).build()
-                .perform(get(ConfigUiController.BASE_PATH + "/api/status"))
+                .perform(get(ConsolePaths.BASE_PATH + "/api/status"))
                 .andExpect(status().isOk())
                 .andReturn().getResponse();
         JSONArray health = JSONObject.parseObject(response.getContentAsString(StandardCharsets.UTF_8))

@@ -5,10 +5,10 @@ import com.alibaba.fastjson2.JSONObject;
 import org.frostnova.nova.bilibili.console.BilibiliConsolePageProvider;
 import org.frostnova.nova.bilibili.event.live.BilibiliLiveOffEvent;
 import org.frostnova.nova.bilibili.service.BilibiliDataSourceService;
-import org.frostnova.nova.core.config.ui.page.ConsolePageSlot;
+import org.frostnova.nova.core.plugin.console.ConsolePageSlot;
 import org.frostnova.nova.core.model.LiveStreamerInfo;
 import org.frostnova.nova.core.model.PushUser;
-import org.frostnova.nova.core.datasource.DataSourceServiceConfig;
+import org.frostnova.nova.core.plugin.datasource.DataSourceServiceConfig;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 

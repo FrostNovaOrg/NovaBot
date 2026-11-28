@@ -1,12 +1,12 @@
 package org.frostnova.nova.console.controller;
 
+import org.frostnova.nova.core.plugin.console.ConsolePaths;
 import com.alibaba.fastjson2.JSONArray;
 import com.alibaba.fastjson2.JSONObject;
-import org.frostnova.nova.core.config.ui.ConfigUiController;
 import org.frostnova.nova.core.config.ui.ConfigUiAccess;
 import org.frostnova.nova.core.config.ui.ConfigurationFileService;
 import org.frostnova.nova.core.config.ui.RuntimeConfigurationApplier;
-import org.frostnova.nova.core.handler.NovaEventHandler;
+import org.frostnova.nova.core.plugin.push.NovaEventHandler;
 import org.frostnova.nova.core.health.PushActivityRecorder;
 import org.frostnova.nova.core.plugin.NovaComponent;
 import org.frostnova.nova.core.service.PushTemplateDefaults;
@@ -37,7 +37,7 @@ import java.util.Optional;
 @Slf4j
 @NovaComponent
 @RestController
-@RequestMapping(ConfigUiController.BASE_PATH)
+@RequestMapping(ConsolePaths.BASE_PATH)
 @ConditionalOnProperty(name = "novabot.core.config-ui.enabled", havingValue = "true", matchIfMissing = true)
 public class PushController {
     /**

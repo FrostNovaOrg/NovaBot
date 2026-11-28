@@ -1,5 +1,6 @@
 package org.frostnova.nova.core.config.ui;
 
+import org.frostnova.nova.core.plugin.console.ConsolePaths;
 import com.alibaba.fastjson2.JSONObject;
 import org.frostnova.nova.core.config.NovaCoreProperties;
 import org.frostnova.nova.core.config.ui.auth.ConfigUiAuthService;
@@ -156,7 +157,7 @@ class ConfigUiAgreementGateTest {
         JSONObject body = new JSONObject();
         body.put("password", PASSWORD);
 
-        MockHttpServletRequest request = new MockHttpServletRequest("POST", ConfigUiController.BASE_PATH + "/api/auth/login");
+        MockHttpServletRequest request = new MockHttpServletRequest("POST", ConsolePaths.BASE_PATH + "/api/auth/login");
         request.setRemoteAddr("127.0.0.1");
 
         return controller.login(body, request);
@@ -259,7 +260,7 @@ class ConfigUiAgreementGateTest {
     private MockHttpServletResponse accept(ConfigUiSecurityFilter filter, ConfigUiAuthController target,
                                            String sessionId, String csrf, String token) throws Exception {
         MockHttpServletRequest request = new MockHttpServletRequest(
-                "POST", ConfigUiController.BASE_PATH + "/api/auth/agreement/accept");
+                "POST", ConsolePaths.BASE_PATH + "/api/auth/agreement/accept");
         request.setRemoteAddr("127.0.0.1");
 
         if (sessionId != null) {
@@ -304,7 +305,7 @@ class ConfigUiAgreementGateTest {
     private MockHttpServletResponse revoke(ConfigUiSecurityFilter filter, ConfigUiAuthController target,
                                            String sessionId, String csrf, String token) throws Exception {
         MockHttpServletRequest request = new MockHttpServletRequest(
-                "POST", ConfigUiController.BASE_PATH + "/api/auth/agreement/revoke");
+                "POST", ConsolePaths.BASE_PATH + "/api/auth/agreement/revoke");
         request.setRemoteAddr("127.0.0.1");
 
         if (sessionId != null) {
@@ -331,7 +332,7 @@ class ConfigUiAgreementGateTest {
      */
     private MockHttpServletRequest revokeRequest(ConfigUiSession.Channel channel) {
         MockHttpServletRequest request = new MockHttpServletRequest(
-                "POST", ConfigUiController.BASE_PATH + "/api/auth/agreement/revoke");
+                "POST", ConsolePaths.BASE_PATH + "/api/auth/agreement/revoke");
         request.setRemoteAddr("127.0.0.1");
         if (channel != null) {
             request.setAttribute(ConfigUiSecurityFilter.CHANNEL_ATTRIBUTE, channel.wire());
@@ -383,22 +384,22 @@ class ConfigUiAgreementGateTest {
 
         // 阳性对照：撤回之前这两把会话都读得到控制台。少了这一步，下面那两条 403
         // 可能只是因为这条请求本来就走不通
-        assertEquals(200, visitWithSession(ConfigUiController.BASE_PATH + "/api/status", mine).getStatus(),
+        assertEquals(200, visitWithSession(ConsolePaths.BASE_PATH + "/api/status", mine).getStatus(),
                 "撤回之前，自己这把会话进得去");
-        assertEquals(200, visitWithSession(ConfigUiController.BASE_PATH + "/api/status", other).getStatus(),
+        assertEquals(200, visitWithSession(ConsolePaths.BASE_PATH + "/api/status", other).getStatus(),
                 "撤回之前，别处那把会话也进得去");
 
         assertEquals(200, revoke(filter(), controller, mine, csrfOf(mine), null).getStatus(), "撤回本身要办成");
 
-        assertEquals(401, visitWithSession(ConfigUiController.BASE_PATH + "/api/status", mine).getStatus(),
+        assertEquals(401, visitWithSession(ConsolePaths.BASE_PATH + "/api/status", mine).getStatus(),
                 "点撤回的那一把会话当场结束：人刚说了「我不同意了」，不该还留着一把开着的钥匙");
 
-        MockHttpServletResponse api = visitWithSession(ConfigUiController.BASE_PATH + "/api/status", other);
+        MockHttpServletResponse api = visitWithSession(ConsolePaths.BASE_PATH + "/api/status", other);
         assertEquals(403, api.getStatus(), "别处那把会话还在，但控制台已经关上了");
         assertTrue(api.getContentAsString().contains("请先阅读并同意使用协议"),
                 "话要说清是卡在哪一步，否则那边只会以为面板坏了");
 
-        MockHttpServletResponse home = visitWithSession(ConfigUiController.BASE_PATH, other);
+        MockHttpServletResponse home = visitWithSession(ConsolePaths.BASE_PATH, other);
         assertEquals(200, home.getStatus(), "面板首页给页面");
         assertTrue(home.getContentAsString().contains("id=\"agreement\""),
                 "给的该是带协议面板的那一页——撤回之后所有人都要重新同意一次");
@@ -554,12 +555,12 @@ class ConfigUiAgreementGateTest {
         String sessionId = sessionIdOf(outcome.getHeaders().getFirst(HttpHeaders.SET_COOKIE));
         assertNotNull(sessionId, "前提：口令登录要能拿到会话");
 
-        MockHttpServletResponse api = visitWithSession(ConfigUiController.BASE_PATH + "/api/status", sessionId);
+        MockHttpServletResponse api = visitWithSession(ConsolePaths.BASE_PATH + "/api/status", sessionId);
         assertEquals(403, api.getStatus(), "会话在手也不行：协议这道闸拦的是控制台里的东西");
         assertTrue(api.getContentAsString().contains("请先阅读并同意使用协议"),
                 "话要说清是卡在哪一步：「没登录」与「还没同意」要去做的事完全不同");
 
-        MockHttpServletResponse home = visitWithSession(ConfigUiController.BASE_PATH, sessionId);
+        MockHttpServletResponse home = visitWithSession(ConsolePaths.BASE_PATH, sessionId);
         assertEquals(200, home.getStatus(), "面板首页要给页面，协议面板就在那一页上");
         assertTrue(home.getContentAsString().contains("id=\"agreement\""),
                 "此刻该给出带协议面板的那一页，而不是控制台本身");
@@ -570,7 +571,7 @@ class ConfigUiAgreementGateTest {
                 "记录要写下人是从哪条通道进来的，否则日后仍然答不上「这是谁点的」");
         assertFalse(agreement().getAcceptedAt().isBlank(), "时间也要留下");
 
-        assertEquals(200, visitWithSession(ConfigUiController.BASE_PATH + "/api/status", sessionId).getStatus(),
+        assertEquals(200, visitWithSession(ConsolePaths.BASE_PATH + "/api/status", sessionId).getStatus(),
                 "阳性对照：这一条不通过，上面那两条「没同意就进不去」说明不了任何事");
     }
 
@@ -580,11 +581,11 @@ class ConfigUiAgreementGateTest {
         ResponseEntity<JSONObject> outcome = login();
         String sessionId = sessionIdOf(outcome.getHeaders().getFirst(HttpHeaders.SET_COOKIE));
         assertNotNull(sessionId, "前提：口令登录要能拿到会话");
-        assertEquals(403, visitWithSession(ConfigUiController.BASE_PATH + "/api/status", sessionId).getStatus(),
+        assertEquals(403, visitWithSession(ConsolePaths.BASE_PATH + "/api/status", sessionId).getStatus(),
                 "前提：此刻协议闸确实关着，否则下面那条说明不了任何事");
 
         MockHttpServletRequest request = new MockHttpServletRequest(
-                "POST", ConfigUiController.BASE_PATH + "/api/auth/logout");
+                "POST", ConsolePaths.BASE_PATH + "/api/auth/logout");
         request.setRemoteAddr("127.0.0.1");
         request.setCookies(new Cookie(ConfigUiSecurityFilter.SESSION_COOKIE, sessionId));
         request.addHeader(ConfigUiSecurityFilter.CSRF_HEADER, csrfOf(sessionId));
@@ -610,14 +611,14 @@ class ConfigUiAgreementGateTest {
     @Test
     @DisplayName("🔴 启动令牌通道：令牌换到会话，协议照样先出现，同意记在这条通道名下")
     void theOperatorTokenChannelAcceptsUnderItsOwnName() throws Exception {
-        MockHttpServletResponse page = visitWithToken(ConfigUiController.BASE_PATH);
+        MockHttpServletResponse page = visitWithToken(ConsolePaths.BASE_PATH);
         assertEquals(200, page.getStatus(), "面板首页给页面，协议面板就在那一页上");
         assertTrue(page.getContentAsString().contains("id=\"agreement\""), "给的该是带协议面板的那一页");
 
         String sessionId = sessionIdOf(page.getHeader("Set-Cookie"));
         assertNotNull(sessionId, "令牌验过了就该发会话：先认出是谁，才谈得上问他同不同意");
 
-        assertEquals(403, visitWithSession(ConfigUiController.BASE_PATH + "/api/session-check", sessionId).getStatus(),
+        assertEquals(403, visitWithSession(ConsolePaths.BASE_PATH + "/api/session-check", sessionId).getStatus(),
                 "会话此刻只够用来看协议，控制台里的东西一样不给");
 
         MockHttpServletResponse accepted = accept(filter(), controller, sessionId, csrfOf(sessionId), null);
@@ -625,7 +626,7 @@ class ConfigUiAgreementGateTest {
         assertEquals("operator-token", agreement().getAcceptedBy(),
                 "这条通道绕过了口令与二次验证，记录里就该写明同意是从它那里来的");
 
-        assertEquals(200, visitWithSession(ConfigUiController.BASE_PATH + "/api/session-check", sessionId).getStatus(),
+        assertEquals(200, visitWithSession(ConsolePaths.BASE_PATH + "/api/session-check", sessionId).getStatus(),
                 "阳性对照：同意之后这条运维通道要照常可用——关的是协议这道闸，不是那条通道");
     }
 
@@ -702,16 +703,16 @@ class ConfigUiAgreementGateTest {
         // 先在同意之后拿一个会话，再把记录改回未同意——文案改版之后正是这副样子
         markAccepted();
         ConfigUiSession session = authService.issueForOperator("127.0.0.1");
-        assertEquals(200, visitWithSession(ConfigUiController.BASE_PATH + "/api/session-check", session.getId()).getStatus(),
+        assertEquals(200, visitWithSession(ConsolePaths.BASE_PATH + "/api/session-check", session.getId()).getStatus(),
                 "前提：这个会话本来是通的");
 
         agreement().setAcceptedVersion(0);
 
-        assertEquals(403, visitWithSession(ConfigUiController.BASE_PATH + "/api/session-check", session.getId()).getStatus(),
+        assertEquals(403, visitWithSession(ConsolePaths.BASE_PATH + "/api/session-check", session.getId()).getStatus(),
                 "改版之后控制台要重新关上，等人再确认一次");
 
         markAccepted();
-        assertEquals(200, visitWithSession(ConfigUiController.BASE_PATH + "/api/session-check", session.getId()).getStatus(),
+        assertEquals(200, visitWithSession(ConsolePaths.BASE_PATH + "/api/session-check", session.getId()).getStatus(),
                 "但会话本身始终有效：把正在用面板的人当场注销掉，不是一份协议该干的事");
     }
 
@@ -728,7 +729,7 @@ class ConfigUiAgreementGateTest {
 
         String sessionId = sessionIdOf(login().getHeaders().getFirst(HttpHeaders.SET_COOKIE));
         assertNotNull(sessionId, "重新确认期间登录照常：要先认出人，才谈得上问他同不同意");
-        assertEquals(403, visitWithSession(ConfigUiController.BASE_PATH + "/api/status", sessionId).getStatus(),
+        assertEquals(403, visitWithSession(ConsolePaths.BASE_PATH + "/api/status", sessionId).getStatus(),
                 "但控制台在他确认之前一直关着");
     }
 
@@ -749,7 +750,7 @@ class ConfigUiAgreementGateTest {
     @DisplayName("🔴 未配口令那一形态：凭令牌进来也先看协议，令牌 Cookie 照旧先写下")
     void theTokenFormShowsTheAgreementFirst() throws Exception {
         MockHttpServletResponse response = new MockHttpServletResponse();
-        MockFilterChain chain = tokenFormVisit("GET", ConfigUiController.BASE_PATH, true, response, consoleHome());
+        MockFilterChain chain = tokenFormVisit("GET", ConsolePaths.BASE_PATH, true, response, consoleHome());
 
         assertEquals(200, response.getStatus(), "面板首页给页面，协议面板就在那一页上");
         assertTrue(response.getContentAsString().contains("id=\"agreement\""),
@@ -764,7 +765,7 @@ class ConfigUiAgreementGateTest {
     @DisplayName("🔴 未配口令那一形态：没同意协议时接口一律 403，协议自己那几条除外")
     void theTokenFormRefusesApisUntilAccepted() throws Exception {
         MockHttpServletResponse blocked = new MockHttpServletResponse();
-        MockFilterChain chain = tokenFormVisit("GET", ConfigUiController.BASE_PATH + "/api/status", true, blocked, null);
+        MockFilterChain chain = tokenFormVisit("GET", ConsolePaths.BASE_PATH + "/api/status", true, blocked, null);
 
         assertEquals(403, blocked.getStatus(), "令牌对不对都不重要，没同意协议就不该读到控制台的任何数据");
         assertTrue(blocked.getContentAsString().contains("请先阅读并同意使用协议"),
@@ -773,9 +774,9 @@ class ConfigUiAgreementGateTest {
 
         // 协议面板自己要用的三条：问状态、取文案、点同意。它们要是也被拦下，面板就成了一张死页
         List<String[]> open = List.of(
-                new String[]{"GET", ConfigUiController.BASE_PATH + "/api/auth/state"},
-                new String[]{"GET", ConfigUiController.BASE_PATH + "/api/auth/agreement"},
-                new String[]{"POST", ConfigUiController.BASE_PATH + "/api/auth/agreement/accept"});
+                new String[]{"GET", ConsolePaths.BASE_PATH + "/api/auth/state"},
+                new String[]{"GET", ConsolePaths.BASE_PATH + "/api/auth/agreement"},
+                new String[]{"POST", ConsolePaths.BASE_PATH + "/api/auth/agreement/accept"});
 
         for (String[] endpoint : open) {
             MockFilterChain passed = tokenFormVisit(endpoint[0], endpoint[1], true, new MockHttpServletResponse(), null);
@@ -790,7 +791,7 @@ class ConfigUiAgreementGateTest {
 
         // 地址栏里不再带 token，只有上一趟写下的那枚 Cookie——同意之后浏览器回来时就是这副样子
         MockHttpServletResponse response = new MockHttpServletResponse();
-        MockFilterChain chain = tokenFormVisit("GET", ConfigUiController.BASE_PATH, false, response, consoleHome());
+        MockFilterChain chain = tokenFormVisit("GET", ConsolePaths.BASE_PATH, false, response, consoleHome());
 
         assertNotNull(chain.getRequest(),
                 "阳性对照：这一条不通过，上面那两条「没同意就进不去」说明不了任何事");

@@ -1,11 +1,11 @@
 package org.frostnova.nova.core.assistant;
 
 import lombok.Getter;
-import org.frostnova.nova.core.properties.ConfigChoices;
-import org.frostnova.nova.core.properties.ConfigEffect;
-import org.frostnova.nova.core.properties.ConfigLabel;
-import org.frostnova.nova.core.properties.ConfigLevel;
-import org.frostnova.nova.core.properties.ConfigSummary;
+import org.frostnova.nova.core.plugin.config.ConfigChoices;
+import org.frostnova.nova.core.plugin.config.ConfigEffect;
+import org.frostnova.nova.core.plugin.config.ConfigLabel;
+import org.frostnova.nova.core.plugin.config.ConfigLevel;
+import org.frostnova.nova.core.plugin.config.ConfigSummary;
 import org.springframework.boot.context.properties.ConfigurationProperties;
 
 import java.math.BigDecimal;

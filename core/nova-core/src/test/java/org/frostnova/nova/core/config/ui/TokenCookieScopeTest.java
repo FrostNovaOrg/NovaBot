@@ -1,5 +1,6 @@
 package org.frostnova.nova.core.config.ui;
 
+import org.frostnova.nova.core.plugin.console.ConsolePaths;
 import org.frostnova.nova.core.config.NovaCoreProperties;
 import org.frostnova.nova.core.config.ui.auth.ConfigUiAuthService;
 import org.frostnova.nova.core.config.ui.auth.ConfigUiSession;
@@ -108,28 +109,28 @@ class TokenCookieScopeTest {
 
         MockHttpServletResponse https = new MockHttpServletResponse();
         MockFilterChain chain = new MockFilterChain();
-        filter.doFilter(request("GET", ConfigUiController.BASE_PATH, TOKEN, true), https, chain);
+        filter.doFilter(request("GET", ConsolePaths.BASE_PATH, TOKEN, true), https, chain);
 
         assertNotNull(chain.getRequest(), "前提：令牌对时这一趟要放行，否则下面量到的是那张拒绝页");
         Cookie written = https.getCookie(COOKIE_NAME);
         assertNotNull(written, "凭令牌进来那一趟要把令牌 Cookie 写下，此后每一趟都靠它");
         assertTrue(written.getSecure(),
                 "走 https 时不带 Secure 的话，同域名下只要有一次明文请求，浏览器就会把令牌随它送出去");
-        assertEquals(ConfigUiController.BASE_PATH, written.getPath(),
+        assertEquals(ConsolePaths.BASE_PATH, written.getPath(),
                 "路径缩到 /config：写「/」的话，同一台机器上别的路径也收得到这份令牌");
         assertTrue(written.isHttpOnly(), "照旧挡住页面脚本读取");
         assertEquals("Strict", written.getAttribute("SameSite"), "照旧让跨站请求带不上它");
 
         MockHttpServletResponse http = new MockHttpServletResponse();
         MockFilterChain plain = new MockFilterChain();
-        filter.doFilter(request("GET", ConfigUiController.BASE_PATH, TOKEN, false), http, plain);
+        filter.doFilter(request("GET", ConsolePaths.BASE_PATH, TOKEN, false), http, plain);
 
         assertNotNull(plain.getRequest(), "http 下照旧能进，不是把明文那条路整个关掉");
         Cookie plainWritten = http.getCookie(COOKIE_NAME);
         assertNotNull(plainWritten, "http 下也照旧写下");
         assertFalse(plainWritten.getSecure(),
                 "Secure 跟着连接走：http 那一趟带上它，浏览器拒收这份 Cookie，人就被自己那道标记关在门外");
-        assertEquals(ConfigUiController.BASE_PATH, plainWritten.getPath(), "两种连接下的路径一致");
+        assertEquals(ConsolePaths.BASE_PATH, plainWritten.getPath(), "两种连接下的路径一致");
     }
 
     @Test
@@ -138,7 +139,7 @@ class TokenCookieScopeTest {
         ConfigUiSecurityFilter filter = tokenFormFilter();
 
         // 浏览器里还留着旧版那份时带着启动令牌来：值多半已经不是这一把了
-        MockHttpServletRequest visit = request("GET", ConfigUiController.BASE_PATH, TOKEN, true);
+        MockHttpServletRequest visit = request("GET", ConsolePaths.BASE_PATH, TOKEN, true);
         visit.setCookies(staleCookie());
         MockHttpServletResponse response = new MockHttpServletResponse();
         MockFilterChain chain = new MockFilterChain();
@@ -157,14 +158,14 @@ class TokenCookieScopeTest {
 
         Cookie written = response.getCookie(COOKIE_NAME);
         assertNotNull(written, "新的一趟照旧把令牌 Cookie 写下");
-        assertEquals(ConfigUiController.BASE_PATH, written.getPath(), "新的这份只落在 /config 下");
+        assertEquals(ConsolePaths.BASE_PATH, written.getPath(), "新的这份只落在 /config 下");
 
-        assertTrue(cleared.stream().noneMatch(header -> parts(header).contains("Path=" + ConfigUiController.BASE_PATH)),
+        assertTrue(cleared.stream().noneMatch(header -> parts(header).contains("Path=" + ConsolePaths.BASE_PATH)),
                 "清的不能是刚写下的那份：路径写成 /config 的话，下一趟连门都进不来");
 
         // 两份并存的那一趟，浏览器按 RFC 6265 §5.4 把路径长的送在前：/config 那份排在「/」前面
-        MockHttpServletRequest next = request("GET", ConfigUiController.BASE_PATH, null, true);
-        next.setCookies(cookie(TOKEN, ConfigUiController.BASE_PATH), staleCookie());
+        MockHttpServletRequest next = request("GET", ConsolePaths.BASE_PATH, null, true);
+        next.setCookies(cookie(TOKEN, ConsolePaths.BASE_PATH), staleCookie());
         MockFilterChain after = new MockFilterChain();
         filter.doFilter(next, new MockHttpServletResponse(), after);
 

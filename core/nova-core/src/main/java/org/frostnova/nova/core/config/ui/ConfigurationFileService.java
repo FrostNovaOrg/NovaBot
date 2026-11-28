@@ -1,12 +1,13 @@
 package org.frostnova.nova.core.config.ui;
 
+import org.frostnova.nova.core.plugin.console.BotConnectionContributor;
 import org.frostnova.nova.core.properties.DatasourceProperties;
 import org.frostnova.nova.core.properties.NovaBotPrefixes;
 import org.frostnova.nova.core.protocol.StandbyPhases;
 import org.frostnova.nova.core.config.NovaCoreProperties;
-import org.frostnova.nova.core.timeline.TimelineEvent;
-import org.frostnova.nova.core.timeline.TimelineEventType;
-import org.frostnova.nova.core.timeline.TimelineWriter;
+import org.frostnova.nova.core.plugin.data.TimelineEvent;
+import org.frostnova.nova.core.plugin.data.TimelineEventType;
+import org.frostnova.nova.core.plugin.data.TimelineWriter;
 import org.frostnova.nova.core.util.DurableFiles;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.ObjectProvider;

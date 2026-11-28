@@ -1,9 +1,9 @@
 package org.frostnova.nova.bilibili.command;
 
-import org.frostnova.nova.core.command.CommandContext;
-import org.frostnova.nova.core.command.CommandReply;
+import org.frostnova.nova.core.plugin.command.CommandContext;
+import org.frostnova.nova.core.plugin.command.CommandReply;
 import org.frostnova.nova.core.datasource.AbstractDataSource;
-import org.frostnova.nova.core.handler.NovaEventHandler;
+import org.frostnova.nova.core.plugin.push.NovaEventHandler;
 import org.frostnova.nova.core.model.PushMessage;
 import org.frostnova.nova.core.model.PushTarget;
 import org.frostnova.nova.core.model.PushUser;

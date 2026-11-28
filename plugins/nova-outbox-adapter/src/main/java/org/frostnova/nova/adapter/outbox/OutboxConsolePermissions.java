@@ -1,7 +1,7 @@
 package org.frostnova.nova.adapter.outbox;
 
-import org.frostnova.nova.core.config.ui.ConfigUiController;
-import org.frostnova.nova.core.config.ui.ConfigUiPermissionProvider;
+import org.frostnova.nova.core.plugin.console.ConsolePaths;
+import org.frostnova.nova.core.plugin.console.ConfigUiPermissionProvider;
 import org.frostnova.nova.core.plugin.NovaComponent;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 
@@ -11,7 +11,7 @@ import java.util.List;
 @NovaComponent
 @ConditionalOnProperty(name = "novabot.core.config-ui.enabled", havingValue = "true", matchIfMissing = true)
 public class OutboxConsolePermissions implements ConfigUiPermissionProvider {
-    private static final String OUTBOX = ConfigUiController.BASE_PATH + "/api/outbox";
+    private static final String OUTBOX = ConsolePaths.BASE_PATH + "/api/outbox";
 
     @Override
     public List<Permission> permissions() {
@@ -22,8 +22,9 @@ public class OutboxConsolePermissions implements ConfigUiPermissionProvider {
                 Permission.filtered("GET", OUTBOX + "/records/{num}/images/{segment}"),
                 Permission.admin("POST", OUTBOX + "/records/{num}/requeue"),
                 Permission.admin("POST", OUTBOX + "/records/{num}/void"),
-                // 会话清单成员也读得到；新建、修改、停用只给管理员
-                Permission.everyone("GET", OUTBOX + "/conversations"),
+                // 会话清单：成员只拿得到挂在自己名下主播上的那几个，由 OutboxConversationController 按账号过滤；
+                // 新建、修改、停用只给管理员
+                Permission.filtered("GET", OUTBOX + "/conversations"),
                 Permission.admin("POST", OUTBOX + "/conversations"),
                 Permission.admin("PUT", OUTBOX + "/conversations/{num}"),
                 Permission.admin("POST", OUTBOX + "/conversations/{num}/disable"));

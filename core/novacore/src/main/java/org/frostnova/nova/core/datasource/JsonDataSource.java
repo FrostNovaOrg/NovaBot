@@ -3,6 +3,7 @@ package org.frostnova.nova.core.datasource;
 import com.alibaba.fastjson2.JSONArray;
 import com.alibaba.fastjson2.JSON;
 import com.alibaba.fastjson2.JSONObject;
+import org.frostnova.nova.core.plugin.datasource.DataSource;
 import org.frostnova.nova.core.properties.DatasourceProperties;
 import org.frostnova.nova.core.enums.PushTargetType;
 import org.frostnova.nova.core.event.datasource.other.NovaDataSourceLoadCompleteEvent;

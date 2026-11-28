@@ -1,7 +1,8 @@
 package org.frostnova.nova.core.config.ui;
 
-import org.frostnova.nova.core.config.ui.ConfigUiPermissions.Access;
-import org.frostnova.nova.core.config.ui.ConfigUiPermissions.Subject;
+import org.frostnova.nova.core.plugin.console.ConsolePaths;
+import org.frostnova.nova.core.plugin.console.Access;
+import org.frostnova.nova.core.plugin.console.Subject;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.ObjectProvider;
@@ -106,7 +107,7 @@ public final class ConfigUiPermissionCheck implements SmartInitializingSingleton
             Collection<String> methods = declared.isEmpty() ? DECLARABLE_METHODS
                     : declared.stream().map(RequestMethod::name).filter(DECLARABLE_METHODS::contains).toList();
             for (String path : info.getPatternValues()) {
-                if (!path.equals(ConfigUiController.BASE_PATH) && !path.startsWith(ConfigUiController.BASE_PATH + "/")) continue;
+                if (!path.equals(ConsolePaths.BASE_PATH) && !path.startsWith(ConsolePaths.BASE_PATH + "/")) continue;
                 for (String method : methods) result.computeIfAbsent(method + " " + path, key -> new ArrayList<>()).add(handler);
             }
         });

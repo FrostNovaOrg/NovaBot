@@ -1,8 +1,8 @@
 package org.frostnova.nova.bilibili.console;
 
 import org.frostnova.nova.bilibili.BilibiliPlatform;
-import org.frostnova.nova.core.config.ui.page.ConsolePageProvider;
-import org.frostnova.nova.core.config.ui.page.ConsolePageSlot;
+import org.frostnova.nova.core.plugin.console.ConsolePageProvider;
+import org.frostnova.nova.core.plugin.console.ConsolePageSlot;
 import org.frostnova.nova.core.plugin.NovaComponent;
 
 /**

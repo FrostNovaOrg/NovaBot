@@ -49,9 +49,9 @@ class ArchitectureDocTest {
 
     /** 这三个扩展点曾经只写在第 1 节里，第 7 节整行缺席，正是两张表分叉的实例 */
     private static final List<String> MUST_BE_LISTED = List.of(
-            "analytics/LiveMetricCatalog",
-            "alert/AlertChannel",
-            "config/ui/vocab/ConsoleVocabulary");
+            "plugin/report/LiveMetricCatalog",
+            "plugin/health/AlertChannel",
+            "plugin/console/ConsoleVocabulary");
 
     @Test
     @DisplayName("① 扩展点清单里每个核心接口路径都在源码里")
@@ -100,7 +100,7 @@ class ArchitectureDocTest {
         return paths;
     }
 
-    /** 第 1 节 SPI 表的每行折成第 7 节那种相对路径：`AlertChannel` + `core.alert` → alert/AlertChannel */
+    /** 第 1 节 SPI 表的每行折成第 7 节那种相对路径：`AlertChannel` + `core.plugin.health` → plugin/health/AlertChannel */
     private static Set<String> spiTablePaths() {
         Set<String> paths = new LinkedHashSet<>();
         for (String line : lines()) {

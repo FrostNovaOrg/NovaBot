@@ -3,7 +3,7 @@ package org.frostnova.nova.adapter.outbox;
 import com.alibaba.fastjson2.JSONObject;
 import org.frostnova.nova.adapter.outbox.OutboxRecord.Streamer;
 import org.frostnova.nova.core.config.ui.*;
-import org.frostnova.nova.core.config.ui.auth.ConfigUiAccount;
+import org.frostnova.nova.core.plugin.console.ConfigUiAccount;
 import org.frostnova.nova.core.config.ui.auth.ConfigUiAuthService;
 import org.frostnova.nova.core.datasource.DataSourceServiceRegistry;
 import org.frostnova.nova.core.model.Message.PushKind;
@@ -43,7 +43,7 @@ class OutboxRecordControllerTest {
 
     @BeforeEach void start() {
         var database = new OutboxDatabase(directory);
-        conversation = new OutboxConversations(database).create("<日间>🌻", "", 0, 0).id();
+        conversation = new OutboxConversations(database, mock(OutboxAssignments.class)).create("<日间>🌻", "", 0, 0).id();
         var clock = mock(Clock.class);
         when(clock.getZone()).thenReturn(ZoneOffset.UTC);
         when(clock.instant()).thenAnswer(call -> now);

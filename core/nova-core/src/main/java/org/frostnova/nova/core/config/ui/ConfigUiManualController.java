@@ -1,5 +1,6 @@
 package org.frostnova.nova.core.config.ui;
 
+import org.frostnova.nova.core.plugin.console.ConsolePaths;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.http.CacheControl;
@@ -46,7 +47,7 @@ public class ConfigUiManualController {
     /**
      * 手册出口路径，挂在控制台根路径下
      */
-    public static final String PATH = ConfigUiController.BASE_PATH + "/manual";
+    public static final String PATH = ConsolePaths.BASE_PATH + "/manual";
 
     /**
      * 手册产物在类路径上的目录。名字刻意不含 {@code config-ui/}：产物校验那把尺按

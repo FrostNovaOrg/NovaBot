@@ -1,8 +1,8 @@
 package org.frostnova.nova.adapter.outbox;
 
-import org.frostnova.nova.core.config.ui.PushTargetDirectory;
-import org.frostnova.nova.core.config.ui.PushTargetLookup;
-import org.frostnova.nova.core.config.ui.auth.ConfigUiAccount;
+import org.frostnova.nova.core.plugin.console.PushTargetDirectory;
+import org.frostnova.nova.core.plugin.console.PushTargetLookup;
+import org.frostnova.nova.core.plugin.console.ConfigUiAccount;
 import org.frostnova.nova.core.enums.PushTargetType;
 import org.frostnova.nova.core.plugin.NovaComponent;
 
@@ -12,6 +12,7 @@ import java.sql.SQLException;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Set;
 
 import static org.frostnova.nova.adapter.outbox.OutboxDatabase.prepare;
 import static org.frostnova.nova.adapter.outbox.OutboxPluginAutoConfiguration.PLATFORM;
@@ -19,9 +20,15 @@ import static org.frostnova.nova.adapter.outbox.OutboxPluginAutoConfiguration.PL
 @NovaComponent
 public class OutboxConversations implements PushTargetDirectory, PushTargetLookup {
     public record Conversation(long id, String name, String remark, int minIntervalSeconds, int dailyLimit, boolean enabled) {}
+    static final String MISSING = "外发会话不存在";
+    static final String NOT_ASSIGNED = "这个外发会话还没有分给你的主播，请联系管理员添加。";
     private final OutboxDatabase database;
+    private final OutboxAssignments assignments;
 
-    OutboxConversations(OutboxDatabase database) { this.database = database; }
+    OutboxConversations(OutboxDatabase database, OutboxAssignments assignments) {
+        this.database = database;
+        this.assignments = assignments;
+    }
 
     public List<Conversation> list() {
         return database.transaction(db -> {
@@ -32,6 +39,14 @@ public class OutboxConversations implements PushTargetDirectory, PushTargetLooku
             }
             return List.copyOf(result);
         });
+    }
+
+    /** 管理员拿全表（含停用的）；成员只拿挂在自己名下主播上的那几个，停用了的照样在 */
+    public List<Conversation> list(ConfigUiAccount account) {
+        var all = list();
+        if (!OutboxAssignments.member(account)) return all;
+        Set<Long> own = assignments.conversations(account);
+        return all.stream().filter(conversation -> own.contains(conversation.id())).toList();
     }
 
     public Conversation create(String name, String remark, int minIntervalSeconds, int dailyLimit) {
@@ -74,7 +89,7 @@ public class OutboxConversations implements PushTargetDirectory, PushTargetLooku
     static Conversation require(Connection db, long id) throws SQLException {
         try (var statement = prepare(db, "SELECT * FROM conversations WHERE id=?", id);
              var rows = statement.executeQuery()) {
-            if (!rows.next()) throw new IllegalArgumentException("外发会话不存在");
+            if (!rows.next()) throw new IllegalArgumentException(MISSING);
             return read(rows);
         }
     }
@@ -94,8 +109,12 @@ public class OutboxConversations implements PushTargetDirectory, PushTargetLooku
 
     @Override public boolean supports(String platform) { return PLATFORM.equals(platform); }
 
+    /** 成员查不是自己的会话号，回的与查一个不存在的号相同：分不出它存不存在、停没停用、是谁的 */
     @Override public Result lookup(String platform, PushTargetType type, long num, ConfigUiAccount account) {
         if (!supports(platform) || type != PushTargetType.GROUP) return new Result(false, null, "请选择外发会话");
+        if (OutboxAssignments.member(account) && !assignments.conversations(account).contains(num)) {
+            return new Result(false, null, MISSING);
+        }
         return database.transaction(db -> {
             try {
                 var conversation = require(db, num);
@@ -105,6 +124,12 @@ public class OutboxConversations implements PushTargetDirectory, PushTargetLooku
                 return new Result(false, null, missing.getMessage());
             }
         });
+    }
+
+    /** 成员只能把已经分给自己的外发会话加到自己的主播上；别人的与不存在的回同一句，不带会话名称 */
+    @Override public String memberAddRefusal(String platform, PushTargetType type, long num, ConfigUiAccount account) {
+        return supports(platform) && type == PushTargetType.GROUP && OutboxAssignments.member(account)
+                && !assignments.conversations(account).contains(num) ? NOT_ASSIGNED : null;
     }
 
     @Override public List<Snapshot> snapshots(boolean force) {

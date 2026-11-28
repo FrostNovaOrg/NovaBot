@@ -6,12 +6,12 @@ import org.frostnova.nova.adapter.outbox.OutboxRecord.Segment;
 import org.frostnova.nova.adapter.outbox.OutboxRecord.SegmentType;
 import org.frostnova.nova.adapter.outbox.OutboxRecord.Status;
 import org.frostnova.nova.adapter.outbox.OutboxRecord.Streamer;
-import org.frostnova.nova.core.health.HealthStatus;
+import org.frostnova.nova.core.plugin.health.HealthStatus;
 import org.frostnova.nova.core.model.Message.PushKind;
 import org.frostnova.nova.core.model.MessagePlaceholders;
-import org.frostnova.nova.core.timeline.TimelineEvent;
-import org.frostnova.nova.core.timeline.TimelineEventType;
-import org.frostnova.nova.core.timeline.TimelineWriter;
+import org.frostnova.nova.core.plugin.data.TimelineEvent;
+import org.frostnova.nova.core.plugin.data.TimelineEventType;
+import org.frostnova.nova.core.plugin.data.TimelineWriter;
 import org.frostnova.nova.core.util.MessageImageAddressPolicy;
 import org.springframework.scheduling.annotation.Scheduled;
 

@@ -1,7 +1,7 @@
 package org.frostnova.nova.interact.config;
 
 import lombok.extern.slf4j.Slf4j;
-import org.frostnova.nova.core.config.ui.RuntimeConfigurationApplierContributor;
+import org.frostnova.nova.core.plugin.console.RuntimeConfigurationApplierContributor;
 import org.frostnova.nova.core.plugin.NovaComponent;
 import org.frostnova.nova.interact.danmaku.DanmakuAccountChoice;
 import org.springframework.beans.factory.annotation.Autowired;

@@ -1,6 +1,7 @@
 package org.frostnova.nova.core.service;
 
-import org.frostnova.nova.core.analytics.LiveDetail;
+import org.frostnova.nova.core.plugin.report.LiveReportRedrawer;
+import org.frostnova.nova.core.plugin.report.LiveDetail;
 import org.frostnova.nova.core.config.NovaCoreProperties;
 import org.frostnova.nova.core.datasource.AbstractDataSource;
 import org.frostnova.nova.core.enums.PushTargetType;
@@ -123,10 +124,10 @@ class LiveReportDeliveryServiceTest {
         properties.getPush().setFirstPushTip(true);
         var tip = spy(new org.frostnova.nova.core.sender.FirstPushTipService(new NovaStateStore(properties), properties, null));
         doReturn("首推提示").when(tip).text(any());
-        @SuppressWarnings("unchecked") var resolvers = (ObjectProvider<org.frostnova.nova.core.sender.AtAllPermissionResolver>) mock(ObjectProvider.class);
+        @SuppressWarnings("unchecked") var resolvers = (ObjectProvider<org.frostnova.nova.core.plugin.push.AtAllPermissionResolver>) mock(ObjectProvider.class);
         var actual = new NovaMessageSender(http, targets,
                 mock(org.frostnova.nova.core.health.PushActivityRecorder.class), gate,
-                org.frostnova.nova.core.timeline.TimelineWriter.NONE,
+                org.frostnova.nova.core.plugin.data.TimelineWriter.NONE,
                 mock(AtAllQuotaService.class), resolvers, tip);
         try {
             var source = (AbstractDataSource) org.springframework.test.util.ReflectionTestUtils.getField(service, "source");

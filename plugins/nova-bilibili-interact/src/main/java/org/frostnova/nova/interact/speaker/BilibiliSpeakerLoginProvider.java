@@ -3,7 +3,7 @@ package org.frostnova.nova.interact.speaker;
 import org.frostnova.nova.bilibili.BilibiliPlatform;
 import org.frostnova.nova.bilibili.exception.RiskCooldownException;
 import org.frostnova.nova.bilibili.model.Up;
-import org.frostnova.nova.core.account.AccountLoginProvider;
+import org.frostnova.nova.core.plugin.account.AccountLoginProvider;
 import org.frostnova.nova.core.lang.StringUtil;
 import org.frostnova.nova.core.plugin.NovaComponent;
 import org.springframework.beans.factory.annotation.Autowired;

@@ -6,10 +6,10 @@ import org.frostnova.nova.core.config.ui.ConfigUiApiInterceptor;
 import org.frostnova.nova.core.config.ui.ConfigUiMemberBodyAdvice;
 import org.frostnova.nova.core.config.ui.ConfigUiPermissionCheck;
 import org.frostnova.nova.core.config.ui.ConfigUiPermissions;
-import org.frostnova.nova.core.config.ui.ConfigUiPermissions.Access;
+import org.frostnova.nova.core.plugin.console.Access;
 import org.frostnova.nova.core.config.ui.ConfigUiPermissions.Rule;
-import org.frostnova.nova.core.config.ui.ConfigUiPermissions.Subject;
-import org.frostnova.nova.core.config.ui.auth.ConfigUiAccount;
+import org.frostnova.nova.core.plugin.console.Subject;
+import org.frostnova.nova.core.plugin.console.ConfigUiAccount;
 import org.frostnova.nova.core.config.ui.auth.ConfigUiAuthService;
 import org.frostnova.nova.core.datasource.DataSourceServiceRegistry;
 import org.junit.jupiter.api.BeforeAll;
@@ -48,7 +48,7 @@ class OutboxConsolePermissionsTest {
             FILTERED GET outbox/records/{num}/images/{segment}
             ADMIN POST outbox/records/{num}/requeue
             ADMIN POST outbox/records/{num}/void
-            EVERYONE GET outbox/conversations
+            FILTERED GET outbox/conversations
             ADMIN POST outbox/conversations
             ADMIN PUT outbox/conversations/{num}
             ADMIN POST outbox/conversations/{num}/disable
@@ -101,7 +101,7 @@ class OutboxConsolePermissionsTest {
         }
     }
 
-    // 成员本该能用的被拒了：外发记录、概况（由接口按账号过滤）与会话清单
+    // 成员本该能用的被拒了：外发记录、概况与会话清单（都由接口按账号过滤）
     @Test void memberDeniedEndpointTheyMayUse() throws Exception {
         var shared = new ArrayList<>(routes(Access.FILTERED));
         shared.addAll(routes(Access.EVERYONE));

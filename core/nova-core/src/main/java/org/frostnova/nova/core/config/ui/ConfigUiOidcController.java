@@ -1,11 +1,12 @@
 package org.frostnova.nova.core.config.ui;
 
+import org.frostnova.nova.core.plugin.console.ConsolePaths;
 import jakarta.servlet.http.Cookie;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import lombok.extern.slf4j.Slf4j;
 import org.frostnova.nova.core.config.NovaCoreProperties;
-import org.frostnova.nova.core.config.ui.auth.ConfigUiAccount;
+import org.frostnova.nova.core.plugin.console.ConfigUiAccount;
 import org.frostnova.nova.core.config.ui.auth.ConfigUiAccountStore;
 import org.frostnova.nova.core.config.ui.auth.ConfigUiAuthService;
 import org.frostnova.nova.core.config.ui.auth.OidcLoginThrottle;
@@ -35,7 +36,7 @@ import java.util.Map;
 /** Browser OIDC flow; provider response text and tokens never enter the page. */
 @Slf4j
 @RestController
-@RequestMapping(ConfigUiController.BASE_PATH + "/api")
+@RequestMapping(ConsolePaths.BASE_PATH + "/api")
 @ConditionalOnProperty(name = "novabot.core.config-ui.enabled", havingValue = "true", matchIfMissing = true)
 public class ConfigUiOidcController {
     public static final String COOKIE = "nova_oidc_browser";

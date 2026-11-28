@@ -2,7 +2,7 @@ package org.frostnova.nova.core.plugin;
 
 import org.frostnova.nova.core.config.ui.ConfigurationMetadataService;
 import org.frostnova.nova.core.config.ui.ConsoleCredentialLogFilter;
-import org.frostnova.nova.core.health.HealthProbe;
+import org.frostnova.nova.core.plugin.health.HealthProbe;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -327,7 +327,7 @@ class PluginCompatibilityStartupTest {
         return pluginJar("working-plugin.jar", "fixture.WorkingConfiguration", Map.of(
                 "fixture.WorkingConfiguration", """
                         package fixture;
-                        import org.frostnova.nova.core.health.HealthStatus;
+                        import org.frostnova.nova.core.plugin.health.HealthStatus;
                         import org.springframework.boot.autoconfigure.AutoConfiguration;
                         import org.springframework.context.annotation.Bean;
                         @AutoConfiguration

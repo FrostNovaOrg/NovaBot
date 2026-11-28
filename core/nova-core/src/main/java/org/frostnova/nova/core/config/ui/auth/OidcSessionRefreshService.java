@@ -1,5 +1,6 @@
 package org.frostnova.nova.core.config.ui.auth;
 
+import org.frostnova.nova.core.plugin.console.ConfigUiAccount;
 import lombok.extern.slf4j.Slf4j;
 import org.frostnova.nova.core.config.ui.auth.oidc.OidcClient;
 import org.frostnova.nova.core.config.ui.auth.oidc.OidcException;

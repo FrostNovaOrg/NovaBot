@@ -1,6 +1,6 @@
 package org.frostnova.nova.interact.config;
 
-import org.frostnova.nova.core.properties.ConfigEffect;
+import org.frostnova.nova.core.plugin.config.ConfigEffect;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 

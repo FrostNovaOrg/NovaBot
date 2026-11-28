@@ -1,10 +1,11 @@
 package org.frostnova.nova.core.health;
 
+import org.frostnova.nova.core.plugin.health.HealthStatus;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import org.frostnova.nova.core.sender.NovaMessageSender;
-import org.frostnova.nova.core.timeline.TimelineWriter;
+import org.frostnova.nova.core.plugin.data.TimelineWriter;
 import org.springframework.beans.factory.ObjectProvider;
 
 import java.util.List;

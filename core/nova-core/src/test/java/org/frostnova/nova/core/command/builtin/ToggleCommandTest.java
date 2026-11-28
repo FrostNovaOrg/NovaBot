@@ -1,6 +1,6 @@
 package org.frostnova.nova.core.command.builtin;
 
-import org.frostnova.nova.core.command.CommandContext;
+import org.frostnova.nova.core.plugin.command.CommandContext;
 import org.frostnova.nova.core.command.CommandDispatcher;
 import org.frostnova.nova.core.command.CommandSettingsService;
 import org.frostnova.nova.core.enums.PushTargetType;

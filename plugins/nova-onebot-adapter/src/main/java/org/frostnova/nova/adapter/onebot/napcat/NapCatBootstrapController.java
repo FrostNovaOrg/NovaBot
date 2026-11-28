@@ -1,7 +1,7 @@
 package org.frostnova.nova.adapter.onebot.napcat;
 
+import org.frostnova.nova.core.plugin.console.ConsolePaths;
 import com.alibaba.fastjson2.JSONObject;
-import org.frostnova.nova.core.config.ui.ConfigUiController;
 import org.frostnova.nova.core.config.ui.ConfigUiAccess;
 import org.frostnova.nova.core.config.ui.ConfigUiPrefix;
 import org.frostnova.nova.core.plugin.NovaComponent;
@@ -52,11 +52,11 @@ import java.nio.charset.StandardCharsets;
 @NovaComponent
 @ConditionalOnProperty(name = "novabot.core.config-ui.enabled", havingValue = "true", matchIfMissing = true)
 public class NapCatBootstrapController {
-    public static final String PAGE_PATH = ConfigUiController.BASE_PATH + "/napcat-bootstrap";
+    public static final String PAGE_PATH = ConsolePaths.BASE_PATH + "/napcat-bootstrap";
 
-    public static final String CONSOLE_PATH = ConfigUiController.BASE_PATH + "/api/bot/console";
+    public static final String CONSOLE_PATH = ConsolePaths.BASE_PATH + "/api/bot/console";
 
-    public static final String CREDENTIAL_PATH = ConfigUiController.BASE_PATH + "/api/napcat/credential";
+    public static final String CREDENTIAL_PATH = ConsolePaths.BASE_PATH + "/api/napcat/credential";
 
     private final NapCatCredentialService credentials;
 

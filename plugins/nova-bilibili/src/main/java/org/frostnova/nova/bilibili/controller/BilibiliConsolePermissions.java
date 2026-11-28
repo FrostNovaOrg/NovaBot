@@ -1,8 +1,8 @@
 package org.frostnova.nova.bilibili.controller;
 
-import org.frostnova.nova.core.config.ui.ConfigUiController;
-import org.frostnova.nova.core.config.ui.ConfigUiPermissionProvider;
-import org.frostnova.nova.core.config.ui.ConfigUiPermissions.Subject;
+import org.frostnova.nova.core.plugin.console.ConsolePaths;
+import org.frostnova.nova.core.plugin.console.ConfigUiPermissionProvider;
+import org.frostnova.nova.core.plugin.console.Subject;
 import org.frostnova.nova.core.plugin.NovaComponent;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 
@@ -15,6 +15,6 @@ public class BilibiliConsolePermissions implements ConfigUiPermissionProvider {
     @Override
     public List<Permission> permissions() {
         return List.of(Permission.streamer("GET",
-                ConfigUiController.BASE_PATH + "/api/streamers/{platform}/{uid}/avatar", Subject.PATH));
+                ConsolePaths.BASE_PATH + "/api/streamers/{platform}/{uid}/avatar", Subject.PATH));
     }
 }

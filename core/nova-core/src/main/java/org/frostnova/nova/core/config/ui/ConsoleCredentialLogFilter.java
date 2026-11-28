@@ -1,5 +1,6 @@
 package org.frostnova.nova.core.config.ui;
 
+import org.frostnova.nova.core.plugin.console.ConsolePaths;
 import ch.qos.logback.classic.Level;
 import ch.qos.logback.classic.Logger;
 import ch.qos.logback.classic.LoggerContext;
@@ -207,7 +208,7 @@ public class ConsoleCredentialLogFilter extends TurboFilter {
             return existing;
         }
         String path = UrlPathHelper.defaultInstance.getPathWithinApplication(request);
-        if (!path.equals(ConfigUiController.BASE_PATH) && !path.startsWith(ConfigUiController.BASE_PATH + "/")) {
+        if (!path.equals(ConsolePaths.BASE_PATH) && !path.startsWith(ConsolePaths.BASE_PATH + "/")) {
             return null;
         }
         var scope = new RequestCredentials(path);

@@ -1,7 +1,8 @@
 package org.frostnova.nova.adapter.outbox;
 
-import org.frostnova.nova.core.config.ui.ConfigUiController;
-import org.frostnova.nova.core.config.ui.ConfigUiOperationProvider;
+import org.frostnova.nova.core.config.ui.ConfigUiAccess;
+import org.frostnova.nova.core.plugin.console.ConsolePaths;
+import org.frostnova.nova.core.plugin.console.ConfigUiOperationProvider;
 import org.frostnova.nova.core.plugin.NovaComponent;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.http.ResponseEntity;
@@ -14,16 +15,17 @@ import java.util.Map;
 @RestController
 @NovaComponent
 @ConditionalOnProperty(name = "novabot.core.config-ui.enabled", havingValue = "true", matchIfMissing = true)
-@RequestMapping(ConfigUiController.BASE_PATH + "/api/outbox/conversations")
+@RequestMapping(ConsolePaths.BASE_PATH + "/api/outbox/conversations")
 public class OutboxConversationController implements ConfigUiOperationProvider {
     public record Edit(String name, String remark, BigDecimal minIntervalSeconds, BigDecimal dailyLimit) {}
     private final OutboxConversations conversations;
 
     OutboxConversationController(OutboxConversations conversations) { this.conversations = conversations; }
 
+    /** 成员只拿到挂在自己名下主播上的会话 */
     @GetMapping
     public Map<String, Object> list() {
-        return Map.of("success", true, "conversations", conversations.list());
+        return Map.of("success", true, "conversations", conversations.list(ConfigUiAccess.memberAccount()));
     }
 
     @PostMapping

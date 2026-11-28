@@ -1,5 +1,6 @@
 package org.frostnova.nova.bilibili;
 
+import org.frostnova.nova.core.plugin.console.ConfigurationGroup;
 import com.alibaba.fastjson2.JSON;
 import com.alibaba.fastjson2.JSONArray;
 import com.alibaba.fastjson2.JSONObject;
@@ -9,19 +10,19 @@ import org.frostnova.nova.bilibili.config.BilibiliRuntimeAppliers;
 import org.frostnova.nova.bilibili.config.BilibiliWordCloudBlockWordsApplier;
 import org.frostnova.nova.bilibili.config.BilibiliWordCloudExcludeApplier;
 import org.frostnova.nova.bilibili.config.NovaBilibiliProperties;
-import org.frostnova.nova.core.config.ConfigDanger;
+import org.frostnova.nova.core.plugin.config.ConfigDanger;
 import org.frostnova.nova.core.assistant.AssistantProperties;
 import org.frostnova.nova.core.assistant.AssistantRuntimeConfiguration;
 import org.frostnova.nova.core.assistant.ExcludedViewersStore;
-import org.frostnova.nova.core.properties.ConfigEffect;
-import org.frostnova.nova.core.properties.ConfigLabel;
-import org.frostnova.nova.core.config.ui.ConfigurationGroupContributor;
+import org.frostnova.nova.core.plugin.config.ConfigEffect;
+import org.frostnova.nova.core.plugin.config.ConfigLabel;
+import org.frostnova.nova.core.plugin.console.ConfigurationGroupContributor;
 import org.frostnova.nova.core.config.ui.ConfigurationGroups;
 import org.frostnova.nova.core.config.ui.ConfigurationLabelResolver;
 import org.frostnova.nova.core.config.ui.ConfigurationMetadataService;
 import org.frostnova.nova.core.config.ui.ExternalConfigurationFields;
 import org.frostnova.nova.core.config.ui.RuntimeConfigurationApplier;
-import org.frostnova.nova.core.config.ui.RuntimeConfigurationApplierContributor;
+import org.frostnova.nova.core.plugin.console.RuntimeConfigurationApplierContributor;
 import org.frostnova.nova.core.config.ui.auth.ConfigUiAuthService;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -661,7 +662,7 @@ class ConfigurationConsistencyTest {
         ConfigurationGroups groups = groups();
 
         List<String> empty = new ArrayList<>();
-        for (ConfigurationGroups.Group group : ConfigurationGroups.all()) {
+        for (ConfigurationGroup group : ConfigurationGroups.all()) {
             if (names.stream().noneMatch(name -> group.equals(groups.groupOf(name)))) {
                 empty.add(group.id() + "（" + group.title() + "）");
             }
