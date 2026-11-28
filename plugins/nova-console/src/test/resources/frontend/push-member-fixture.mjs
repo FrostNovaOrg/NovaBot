@@ -37,6 +37,8 @@ const state = () => process.env.PUSH_STATE ? JSON.parse(readFileSync(process.env
   {platform: 'qq-onebot', typeCode: 1, num: 89999, disabled: ['天气']}],
   commands: [{name: '直播报告', category: '数据查询', disableable: true, channelScoped: true}],
   subscriptions: [], incomplete: [], quietGlobal: {start: '23:00', end: '07:00'}});
+/** 成员查一个不在自己主播上的号时服务端回的话 */
+const OUTSIDE = '只能添加已经在你名下主播上用着的群、好友或外发会话。要加新的，请联系管理员。';
 const response = (payload, status = 200) => ({status, ok: status < 400, json: async () => copy(payload)});
 globalThis.fetch = async (path, options = {}) => {
   const url = new URL(String(path), 'http://localhost');
@@ -68,7 +70,8 @@ globalThis.fetch = async (path, options = {}) => {
     const found = ['81001', '82002'].includes(num);
     return response({success: true, found, platform: url.searchParams.get('platform'), type, num: Number(num),
       ...(found ? {[type === 'group' ? 'name' : 'nickname']: type === 'group' ? '测试群 ' + num : '测试好友 ' + num}
-        : {message: num === '83003' ? '刚查过，请稍后再试' : type === 'group' ? '机器人不在这个群' : '机器人没有这个好友'})});
+        : {message: num === '83003' ? '刚查过，请稍后再试' : num === '85005' ? OUTSIDE
+          : type === 'group' ? '机器人不在这个群' : '机器人没有这个好友'})});
   }
   if (route === '/bot/targets') return response({success: true, targets: [{sender: 'qq-onebot', num: 82002, name: '管理员群'}]});
   return response({success: true});
@@ -271,6 +274,38 @@ const cases = {
     assert.deepEqual(platform.querySelectorAll('option').map(option => [option.value, option.textContent]),
       [['qq-onebot', 'NapCat 机器人'], ['qq-official', '官方机器人']]);
     noDirectory();
+  },
+  // 成员照旧去查别人的群，加不上也不知道为什么；查到不是自己的号时页面另说机器人在不在；移除唯一用着的通道前没被提醒加不回来。
+  scope: async () => {
+    const rule = '这里只能添加已经在你名下主播上用着的群、好友或外发会话。要加新的，请联系管理员。';
+    const removeDialog = async () => {
+      await open(1, 'qq-onebot|1|81001');
+      const pending = button(root(), '移除这个通道').click();
+      const dialog = document.body.querySelector('.ask');
+      assert.equal(dialog?.hidden, false, '移除先要确认');
+      const body = dialog.querySelector('p').textContent;
+      await dialog.dispatchEvent({type: 'click', target: dialog.querySelector('[data-act="no"]')});
+      await pending;
+      assert.equal(push.pushEntries()[0].targets.length, 1, '取消后通道还在');
+      return body;
+    };
+    await reset(); await addDrawer();
+    assert.ok(text(drawer()).includes(rule), '成员加通道处要先说明规矩');
+    await lookup('85005');
+    assert.ok(text(drawer()).includes(OUTSIDE), text(drawer()));
+    assert.equal(text(drawer()).replace(rule, '').includes('机器人'), false, '不能另说机器人在不在');
+    assert.equal(button(drawer(), '加上'), undefined);
+    const member = await removeDialog();
+    assert.ok(member.includes('移除后如果名下没有别的主播在用它，要再加回来需要联系管理员。'), member);
+    noDirectory();
+
+    await reset('ADMIN'); await addDrawer();
+    assert.equal(text(drawer()).includes(rule), false, '管理员看不到成员的规矩');
+    const admin = await removeDialog();
+    assert.equal(admin.includes('联系管理员'), false, admin);
+    // 群名两种身份各取各的，从主播名往后逐字比
+    const tail = body => body.slice(body.indexOf('推送「'));
+    assert.equal(tail(member), tail(admin) + '移除后如果名下没有别的主播在用它，要再加回来需要联系管理员。', '管理员的确认框不变');
   },
   // 已经添加的通道不能重复添加，灰色按钮旁应说明原因。
   duplicate: async () => {

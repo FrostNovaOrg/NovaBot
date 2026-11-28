@@ -219,7 +219,8 @@ class OneBotRuntimeConnectionTest {
 
         // 初始设置第 4 步真正问的就是这一支：挑推送目标那张表从它来
         JSONObject listed = new ConfigUiPushTargetsController(List.of(directory), List.of(),
-                mock(org.frostnova.nova.core.datasource.AbstractDataSource.class)).targets("group", null).getBody();
+                mock(org.frostnova.nova.core.datasource.AbstractDataSource.class),
+                new org.frostnova.nova.core.config.ui.ConfigUiConfiguredUsers(new NovaCoreProperties())).targets("group", null).getBody();
         assertNotNull(listed, "取名单那一支该有回包");
         assertTrue(listed.getBooleanValue("success"), listed.toJSONString());
         assertEquals(1, listed.getJSONArray("items").size(), "第 4 步该挑得到那个群: " + listed.toJSONString());

@@ -847,7 +847,8 @@ class QqBotConsoleControllerTest {
                     var directory = app.getBean(QqBotDirectory.class);
                     var auth = mock(ConfigUiAuthService.class);
                     var controllers = new ArrayList<>(app.getBeansWithAnnotation(RestController.class).values());
-                    controllers.add(new ConfigUiPushTargetsController(List.of(directory), List.of(directory), dataSource));
+                    controllers.add(new ConfigUiPushTargetsController(List.of(directory), List.of(directory), dataSource,
+                            new org.frostnova.nova.core.config.ui.ConfigUiConfiguredUsers(properties)));
                     controllers.add(new ConfigUiSetupController(new NovaStateStore(properties)));
                     controllers.add(ConfigUiControllerFixture.builder(properties)
                             .dataSource(dataSource)

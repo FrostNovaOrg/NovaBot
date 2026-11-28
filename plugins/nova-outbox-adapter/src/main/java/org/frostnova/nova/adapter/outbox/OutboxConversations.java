@@ -21,7 +21,6 @@ import static org.frostnova.nova.adapter.outbox.OutboxPluginAutoConfiguration.PL
 public class OutboxConversations implements PushTargetDirectory, PushTargetLookup {
     public record Conversation(long id, String name, String remark, int minIntervalSeconds, int dailyLimit, boolean enabled) {}
     static final String MISSING = "外发会话不存在";
-    static final String NOT_ASSIGNED = "这个外发会话还没有分给你的主播，请联系管理员添加。";
     private final OutboxDatabase database;
     private final OutboxAssignments assignments;
 
@@ -109,12 +108,12 @@ public class OutboxConversations implements PushTargetDirectory, PushTargetLooku
 
     @Override public boolean supports(String platform) { return PLATFORM.equals(platform); }
 
-    /** 成员查不是自己的会话号，回的与查一个不存在的号相同：分不出它存不存在、停没停用、是谁的 */
+    /**
+     * 成员只问得到挂在自己名下主播上的会话：别的号核心先拦下、回同一句，不会问到这里，
+     * 所以这里照会话本身回答，成员自己的会话停用了也照实说
+     */
     @Override public Result lookup(String platform, PushTargetType type, long num, ConfigUiAccount account) {
         if (!supports(platform) || type != PushTargetType.GROUP) return new Result(false, null, "请选择外发会话");
-        if (OutboxAssignments.member(account) && !assignments.conversations(account).contains(num)) {
-            return new Result(false, null, MISSING);
-        }
         return database.transaction(db -> {
             try {
                 var conversation = require(db, num);
@@ -124,12 +123,6 @@ public class OutboxConversations implements PushTargetDirectory, PushTargetLooku
                 return new Result(false, null, missing.getMessage());
             }
         });
-    }
-
-    /** 成员只能把已经分给自己的外发会话加到自己的主播上；别人的与不存在的回同一句，不带会话名称 */
-    @Override public String memberAddRefusal(String platform, PushTargetType type, long num, ConfigUiAccount account) {
-        return supports(platform) && type == PushTargetType.GROUP && OutboxAssignments.member(account)
-                && !assignments.conversations(account).contains(num) ? NOT_ASSIGNED : null;
     }
 
     @Override public List<Snapshot> snapshots(boolean force) {

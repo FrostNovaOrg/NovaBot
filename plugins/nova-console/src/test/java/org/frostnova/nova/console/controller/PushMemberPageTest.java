@@ -35,7 +35,7 @@ class PushMemberPageTest {
 
     // 各格在脚本入口说明对应的用户故障，运行真实页面的事件与请求。
     @ParameterizedTest
-    @ValueSource(strings = {"controls", "defaults", "exact", "invalid", "platforms", "connected", "duplicate", "rejected", "names",
+    @ValueSource(strings = {"controls", "defaults", "exact", "invalid", "platforms", "connected", "scope", "duplicate", "rejected", "names",
             "stranded", "recent", "quiet", "wizard", "malformed", "single", "unchanged",
             "adminWithoutStreamersCanOpenStreamerPageFromTreeAndIndex", "memberWithoutStreamersKeepsBothMessagesWithoutAddLinks"})
     void pageBehaviour(String scenario) throws Exception {

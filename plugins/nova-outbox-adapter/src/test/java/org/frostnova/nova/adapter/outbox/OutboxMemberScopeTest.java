@@ -5,6 +5,7 @@ import com.alibaba.fastjson2.JSONObject;
 import org.frostnova.nova.core.config.NovaCoreProperties;
 import org.frostnova.nova.core.config.ui.ConfigUiAccess;
 import org.frostnova.nova.core.config.ui.ConfigUiApiInterceptor;
+import org.frostnova.nova.core.config.ui.ConfigUiConfiguredUsers;
 import org.frostnova.nova.core.config.ui.ConfigUiController;
 import org.frostnova.nova.core.config.ui.ConfigUiPermissions;
 import org.frostnova.nova.core.config.ui.ConfigUiPushTargetsController;
@@ -44,7 +45,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 /** 外发会话由管理员安排：成员只看得到、查得到、加得上挂在自己名下主播上的那几个 */
 class OutboxMemberScopeTest {
     private static final long A = 71001, B = 72002, C = 73003;
-    private static final String ASSIGNED = "还没有分给你的主播";
+    private static final String ASSIGNED = "已经在你名下主播上用着";
     private static final ConfigUiAccount ADMIN = ConfigUiAccount.local(Instant.EPOCH);
     private static final ConfigUiAccount MEMBER = member("member-a", "bilibili:" + A);
     private static final ConfigUiAccount BOTH = member("member-ac", "bilibili:" + A, "bilibili:" + C);
@@ -91,7 +92,8 @@ class OutboxMemberScopeTest {
         when(lookups.orderedStream()).thenAnswer(call -> Stream.of(conversations));
         ReflectionTestUtils.setField(config, "targetLookups", lookups);
         mvc = MockMvcBuilders.standaloneSetup(new OutboxConversationController(conversations),
-                        new ConfigUiPushTargetsController(List.of(conversations), List.of(conversations), dataSource), config)
+                        new ConfigUiPushTargetsController(List.of(conversations), List.of(conversations), dataSource,
+                                new ConfigUiConfiguredUsers(properties)), config)
                 .addInterceptors(new ConfigUiApiInterceptor(mock(ConfigUiAuthService.class), properties, platforms,
                         ConfigUiPermissions.merge(List.of(new OutboxConsolePermissions())))).build();
     }
@@ -193,11 +195,12 @@ class OutboxMemberScopeTest {
 
     @Test @DisplayName("成员凭号码查到了别人主播的外发会话：别人的、停用的别人的、没分出去的与不存在的回应须逐字段相同")
     void memberLookupRevealsOtherStreamersConversation() throws Exception {
-        var missing = lookupBody(lookup(ADMIN, "999"));
+        assertEquals("外发会话不存在", lookupBody(lookup(ADMIN, "999")).getString("message"));
+        var missing = lookupBody(lookup(MEMBER, "999"));
         assertEquals(200, missing.getIntValue("_status"));
         assertFalse(missing.getBooleanValue("found"));
-        assertEquals("外发会话不存在", missing.getString("message"));
-        assertEquals(missing, lookupBody(lookup(MEMBER, "999")));
+        assertTrue(missing.getString("message").contains(ASSIGNED), missing.toJSONString());
+        assertTrue(missing.getString("message").contains("联系管理员"), missing.toJSONString());
         for (long hidden : List.of(theirs, theirsStopped, onC, unassigned)) {
             var response = lookup(MEMBER, String.valueOf(hidden));
             assertEquals(missing, lookupBody(response), "会话 " + hidden);

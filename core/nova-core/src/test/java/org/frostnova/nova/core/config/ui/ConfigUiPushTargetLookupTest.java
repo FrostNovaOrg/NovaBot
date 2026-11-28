@@ -6,14 +6,19 @@ import org.frostnova.nova.core.config.ui.auth.ConfigUiAuthService;
 import org.frostnova.nova.core.datasource.AbstractDataSource;
 import org.frostnova.nova.core.datasource.DataSourceServiceRegistry;
 import org.frostnova.nova.core.enums.PushTargetType;
+import org.frostnova.nova.core.config.NovaCoreProperties;
 import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
 import org.springframework.test.json.JsonCompareMode;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.ResultActions;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.time.Instant;
 import java.util.List;
 
@@ -26,6 +31,7 @@ import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
@@ -37,19 +43,31 @@ class ConfigUiPushTargetLookupTest {
     private static final ConfigUiAccount MEMBER = new ConfigUiAccount("member", ConfigUiAccount.Role.MEMBER,
             ConfigUiAccount.Status.ENABLED, "Member", null, null, null, List.of("bilibili:1"), Instant.EPOCH, null, true);
 
+    @TempDir Path dir;
     private PushTargetLookup otherLookup;
     private PushTargetLookup lookup;
     private MockMvc mvc;
 
+    /** 成员名下主播 bilibili:1 上已有这几个通道；别人的主播 bilibili:2 上有 82002 */
     @BeforeEach
-    void setUp() {
+    void setUp() throws Exception {
+        var properties = new NovaCoreProperties();
+        properties.getDatasource().setJsonPath(dir.resolve("datasource.json").toString());
+        Files.writeString(dir.resolve("datasource.json"), """
+                [{"platform":"bilibili","uid":1,"enabled":false,"targets":[
+                  {"platform":"qq","type":1,"num":81001},{"platform":"qq","type":0,"num":91001,"enabled":false},
+                  {"platform":"qq","type":1,"num":89999},{"platform":"qq","type":0,"num":99999},
+                  {"platform":"unknown","type":1,"num":81001}]},
+                 {"platform":"bilibili","uid":2,"targets":[{"platform":"qq","type":1,"num":82002}]}]
+                """);
         otherLookup = mock(PushTargetLookup.class);
         lookup = mock(PushTargetLookup.class);
         when(otherLookup.supports("other")).thenReturn(true);
         when(lookup.supports("qq")).thenReturn(true);
         var platforms = mock(DataSourceServiceRegistry.class);
         when(platforms.platforms()).thenReturn(List.of("bilibili"));
-        var controller = new ConfigUiPushTargetsController(List.of(), List.of(otherLookup, lookup), mock(AbstractDataSource.class));
+        var controller = new ConfigUiPushTargetsController(List.of(), List.of(otherLookup, lookup), mock(AbstractDataSource.class),
+                new ConfigUiConfiguredUsers(properties));
         mvc = MockMvcBuilders.standaloneSetup(controller)
                 .addInterceptors(new ConfigUiApiInterceptor(mock(ConfigUiAuthService.class), null, platforms)).build();
     }
@@ -94,6 +112,30 @@ class ConfigUiPushTargetLookupTest {
                         """, JsonCompareMode.STRICT));
         verify(lookup, never()).lookup(anyString(), any(), anyLong(), any());
         verify(otherLookup, never()).lookup(anyString(), any(), anyLong(), any());
+    }
+
+    @Test @DisplayName("成员查号问到了推送平台，借此探出机器人在不在一个不是自己主播用着的群")
+    void memberLookupOfForeignNumberNeverReachesPlatform() throws Exception {
+        when(lookup.lookup(anyString(), any(), anyLong(), any())).thenReturn(new PushTargetLookup.Result(true, "Leaked", null));
+        String expected = null;
+        for (String[] probe : List.of(new String[]{"qq", "group", "82002"}, new String[]{"qq", "group", "70000"},
+                new String[]{"qq", "friend", "81001"}, new String[]{"QQ", "group", "81001"}, new String[]{"other", "group", "81001"})) {
+            String body = mvc.perform(request().param("platform", probe[0]).param("type", probe[1]).param("num", probe[2]))
+                    .andExpect(status().isOk()).andExpect(jsonPath("$.found").value(false))
+                    .andExpect(jsonPath("$.message").value(ConfigUiMemberTargets.REFUSAL))
+                    .andExpect(jsonPath("$.name").doesNotExist())
+                    .andReturn().getResponse().getContentAsString()
+                    .replace("\"" + probe[0] + "\"", "P").replace("\"" + probe[1] + "\"", "T").replace(probe[2], "N");
+            if (expected == null) expected = body;
+            assertEquals(expected, body, String.join(" ", probe));
+        }
+        verifyNoInteractions(lookup, otherLookup);
+
+        // 管理员照旧问推送平台
+        mvc.perform(get(PATH).param("platform", "qq").param("type", "group").param("num", "70000")
+                        .requestAttr(ConfigUiAccess.ACCOUNT, ConfigUiAccount.local(Instant.EPOCH)))
+                .andExpect(jsonPath("$.name").value("Leaked"));
+        verify(lookup).lookup("qq", PushTargetType.GROUP, 70000, null);
     }
 
     @Test
