@@ -2,19 +2,17 @@
  * 控制台的下拉框一律用自画的箭头，挂在 body 下的抽屉里那个也一样
  *
  * 用户那头的故障：装了两个直播平台，点「＋ 添加主播」，抽屉里挑平台的下拉框还是浏览器原生的箭头，
- * 和页上其余下拉框两个样。箭头那条规则从前只认 #app 里面的下拉框，而抽屉为了盖住整页挂在 body 上；
- * 抽屉自己那条 .dwform select{background:…} 又用简写把背景图冲掉了。
+ * 和页上其余下拉框两个样。添加抽屉挂在 body 下，平台选择器也应使用公共箭头。
  *
- * 本尺真跑：假 DOM 会照字面解析 innerHTML，push.js 的 render、ensureDrawer、addStreamer 都是
- * 产品码那一份，抽屉挂在哪、下拉框落在哪一层都由它们自己摆。下拉框摆好之后，把核心的 app.css
- * 与推送页自己那份样式按先后、权重叠一遍（只算静止状态：:hover、:focus 这类不算命中），
+ * 渲染主播页与推送页，点主播页的添加按钮生成抽屉。然后把核心的 app.css
+ * 与两页的样式按先后、权重叠一遍（只算静止状态），
  * 读出最终生效的背景图、appearance 与右侧留位，与页里的下拉框比：
  * ① 抽屉里挑平台的下拉框（挂在 body 下、不在 #app 里）；
  * ② 推送页窄屏用的那个下拉框（在 #app 里，对照）；
  * ③ 直接挂到 body 下的任一弹层里的下拉框（今天的确认框里没有下拉框，将来放进去也得一样）。
  *
  * app.css 在核心那边，绝对路径由壳经环境变量 APP_CSS 递进来；递不到、读不出就红，不跳过。
- * 由 SelectChevronCoverageTest 拉起。push.js 量的是源码树里那一份，不是构建产物里的副本。
+ * 由 SelectChevronCoverageTest 拉起。
  */
 
 import {readFileSync} from 'node:fs';
@@ -29,7 +27,6 @@ import {
 register(new URL('../../../../../../tools/alias-core-modules.mjs', import.meta.url));
 
 const pages = join(dirname(fileURLToPath(import.meta.url)), '../../../main/resources/config-ui-pages');
-const pushSrc = readFileSync(join(pages, 'push.js'), 'utf8');
 
 const coreCssPath = process.env.APP_CSS || '';
 let coreCss;
@@ -53,7 +50,9 @@ function eq(actual, expected, what) {
 
 // —— 假 DOM：抽屉、页面骨架都是产品码自己写出来的那一份（见 console-select-dom.mjs）——
 
-const {html, body, section} = installDom('page-push');
+const {html, head, body, app, section} = installDom('page-push');
+MiniNode.prototype.append = function (...nodes) { nodes.forEach(node => this.appendChild(node)); };
+MiniNode.prototype.showModal = function () { this.open = true; };
 
 /** 一条声明落到这三项上各是什么；简写 background 会把背景图一并改掉，padding 简写会改右侧留位 */
 function effectsOf(decls) {
@@ -80,8 +79,6 @@ function effectsOf(decls) {
 
 const RULES = [];
 rulesOf(coreCss, 'app.css', RULES);
-const pageStyle = (pushSrc.match(/const PAGE_STYLE = `([\s\S]*?)`;/) || [])[1] || '';
-rulesOf(pageStyle, 'push.js', RULES);
 
 /** 叠完之后这个下拉框上生效的三项，连带每一项赢下来的是哪条选择器 */
 function computed(node) {
@@ -119,22 +116,26 @@ function look(node) {
 
 // —— 载入产品码，照用户那样点「＋ 添加主播」 ——
 
-let push = null;
-let store = null;
 try {
-  push = await import(join(pages, 'push.js'));
-  store = (await import('./store.js')).store;
+  const push = await import(join(pages, 'push.js'));
+  const streamers = await import(join(pages, 'streamers.js'));
+  const {store} = await import('./store.js');
   push.render(section);
+  store.role = 'ADMIN';
   store.platforms = ['bilibili', 'douyin'];
-  push.addStreamer();
+  const streamerPage = app.appendChild(new MiniNode('section'));
+  streamers.render(streamerPage);
+  const opener = streamerPage.querySelector('#st-add-streamer');
+  opener.dispatchEvent({type: 'click', currentTarget: opener});
+  for (const style of head.querySelectorAll('style')) rulesOf(style.textContent, style.id, RULES);
 } catch (err) {
-  failures.push('载入 push.js、建页或打开添加主播就抛了：' + err.message);
+  failures.push('渲染页面或打开添加主播失败：' + err.message);
 }
 
 const rules = {};
 
-// ① 故障本身：抽屉挂在 body 上，挑平台的下拉框不在 #app 里，箭头规则够不着它，抽屉自己的背景简写又冲掉了背景图
-const drawerSelect = html.querySelector('#add-platform');
+// ① 抽屉挂在 body 上，挑平台的下拉框在 #app 外面。
+const drawerSelect = html.querySelector('dialog')?.querySelector('select');
 eq(drawerSelect ? ancestry(drawerSelect).includes('div#app') : '(抽屉里没画出挑平台的下拉框)', false,
   '① 抽屉里挑平台的下拉框挂在 #app 外面（' + (drawerSelect ? ancestry(drawerSelect) : '没找到') + '）');
 if (drawerSelect) {

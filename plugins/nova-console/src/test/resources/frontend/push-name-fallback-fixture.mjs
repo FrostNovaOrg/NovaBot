@@ -169,15 +169,6 @@ const knownName = uname => path => {
     '现场成功但缺昵称时保留已知名，房间号与头像照常补全');
 }
 
-// ⑥ 添加主播那张确认小卡只认现场查回来的：那一份函数里不出现退路接口
-{
-  const at = src.indexOf('/streamer/lookup');
-  const start = at < 0 ? -1 : src.lastIndexOf('async function', at);
-  const addSrc = start < 0 ? '' : bracedFrom(src.slice(start), 'async function');
-  eq([addSrc !== '' && addSrc !== decorateSrc, addSrc.includes('/streamer/name')], [true, false],
-    '⑥ 添加主播的查询函数不走退路接口');
-}
-
 // ⑦ 放弃草稿后沿用已知昵称，只查询重载后仍缺昵称的主播
 {
   const initial = [

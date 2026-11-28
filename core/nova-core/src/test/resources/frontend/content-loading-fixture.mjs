@@ -1,11 +1,14 @@
 // 用户故障：换页后取数还没完成，卡片内容区空着，没有任何加载提示。
 // 失败后应收起占位，并在配置路径与健康摘要写明未获取到，避免留下空白。
 import assert from 'node:assert/strict';
+import {register} from 'node:module';
 import {readFileSync} from 'node:fs';
 import {MiniNode, bracedFrom} from './layout-dom.mjs';
 import {showLinkResult} from '../../../main/resources/config-ui/link-feedback.js';
 import {resolveTarget, targetOptions} from '../../../main/resources/config-ui/links-model.js';
 
+register(new URL('../../../../../../tools/alias-core-modules.mjs', import.meta.url));
+const {STREAMER_INPUT_HINT} = await import('../../../../../../plugins/nova-console/src/main/resources/config-ui-pages/streamer-add.js');
 const ui = new URL('../../../main/resources/config-ui/', import.meta.url);
 const plugin = new URL('../../../../../../plugins/nova-console/src/main/resources/config-ui-pages/', import.meta.url);
 const read = (name, root = ui) => readFileSync(new URL(name, root), 'utf8');
@@ -75,7 +78,7 @@ if (process.argv[2] === 'cards') {
     const host = new MiniNode('div');
     compile(read('setup-streamer.js', plugin), 'export function render(', {
       seen: {}, result: null, el, draft: {}, store: {platforms: null, platformsError: error},
-      STREAMER_INPUT_HINT: 'UID', loadingHtml,
+      STREAMER_INPUT_HINT, loadingHtml,
       note: (kind, text) => { const node = el('div', kind); node.textContent = text; return node; },
       platformsFailedText: reason => '直播平台列表获取失败：' + reason,
     })(host, {});

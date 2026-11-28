@@ -1,16 +1,6 @@
 /**
- * 推送页「＋ 添加主播」的面板：键盘能用
- *
- * 用户那头的故障：只用键盘的人点开「＋ 添加主播」，焦点没进面板，要先按好几下 Tab 才摸到
- * 输入框；按 Esc 关不掉；在面板里按 Tab 走着走着就落到面板后面那一页上去了；
- * 关掉以后焦点不知去了哪，得从页头重新 Tab 一遍。各格开头写着它抓的是哪一样。
- *
- * 本尺真跑：假 DOM 与假 fetch 之外，render 挂的监听、openDrawer／closeDrawer、
- * 添加主播那一份面板、圈 Tab 的 keepTabInside 都是产品码那一份。
- * 假 DOM 的 focus 不管节点藏没藏都会成功，所以「先显示、再聚焦」只能量先后：
- * 面板的 hidden 与各节点的 focus 都记进同一本流水，按先后比。
- *
- * 各问各自 try/catch，末尾汇总红格数，不靠 assert 短路。由 PushDrawerKeyboardTest 拉起。
+ * 推送页通道面板的键盘操作。面板的显隐与焦点变更按顺序记录，
+ * 以便检查输入框能在面板显示之后获得焦点。
  */
 
 import {register} from 'node:module';
@@ -190,7 +180,7 @@ Object.defineProperty(drawer, 'hidden', {
   },
 });
 
-const addButton = idNode('push-add-streamer', 'button');
+const opener = idNode('add-channel', 'button');
 
 globalThis.document = {
   querySelector: selector => {
@@ -219,26 +209,27 @@ globalThis.fetch = () => Promise.resolve({status: 200, json: () => Promise.resol
 // —— 载入产品码 ——
 
 let push = null;
-let store = null;
 try {
   push = await import(join(pages, 'push.js'));
-  store = (await import('./store.js')).store;
   push.render(idNode('page-push', 'section'));
-  store.platforms = ['bilibili'];
 } catch (err) {
   failures.push('载入 push.js 或建页就抛了：' + err.message);
 }
 
 const focused = () => nameOf(globalThis.document.activeElement);
 
-/** 照用户那样：焦点先在「＋ 添加主播」上，再点它 */
-function openAddStreamer() {
-  if (!push) throw new Error('push.js 没载入，无从量起');
+function openChannelDrawer() {
+  if (!push) throw new Error('push.js 没载入');
   if (!drawer.hidden) push.closeDrawer();
-  addButton.focus();
+  opener.focus();
   log.length = 0;
-  addButton.click();
-  if (drawer.hidden) throw new Error('点了「＋ 添加主播」面板没打开');
+  push.openDrawer('添加通道', '', body => {
+    const search = body.appendChild(new MiniNode('input'));
+    search.type = 'search';
+    search.id = 'channel-search';
+    const choose = body.appendChild(new MiniNode('button'));
+    choose.id = 'channel-choose';
+  });
 }
 
 /** 键按在面板里此刻有焦点的那一个上，往上冒到面板外壳 */
@@ -248,25 +239,25 @@ function press(key, shiftKey) {
   return event;
 }
 
-// 故障：面板里的输入框在面板还藏着时就被聚焦，聚焦落空，焦点留在「＋ 添加主播」上，打不了字
+// 故障：面板里的输入框在面板还藏着时就被聚焦，聚焦落空，焦点留在「添加通道」上，打不了字
 await ask('① 打开时先显示、再聚焦面板里第一个控件（输入框）', async () => {
-  openAddStreamer();
+  openChannelDrawer();
   const shown = log.indexOf('面板显示');
-  const typed = log.indexOf('聚焦 #add-uid');
+  const typed = log.indexOf('聚焦 #channel-search');
   same({
     '流水': log,
     '先显示后聚焦': shown >= 0 && typed > shown,
     '焦点停在': focused(),
   }, {
-    '流水': ['面板显示', '聚焦 #add-uid'],
+    '流水': ['面板显示', '聚焦 #channel-search'],
     '先显示后聚焦': true,
-    '焦点停在': '#add-uid',
-  }, '打开添加主播的面板');
+    '焦点停在': '#channel-search',
+  }, '打开通道面板');
 });
 
 // 故障：按 Esc 关不掉面板，只能摸去点「关闭」
 await ask('② 按 Esc 关掉面板', async () => {
-  openAddStreamer();
+  openChannelDrawer();
   const event = press('Escape');
   same({'面板藏起': drawer.hidden, '拦下了这一键': event.defaultPrevented},
     {'面板藏起': true, '拦下了这一键': true}, '按 Esc 之后');
@@ -274,8 +265,8 @@ await ask('② 按 Esc 关掉面板', async () => {
 
 // 故障：在最后一个控件上按 Tab，焦点跑到面板后面那一页上去了
 await ask('③ 在最后一个控件上按 Tab 回到第一个；第一个上按 Shift+Tab 回到最后一个', async () => {
-  openAddStreamer();
-  idNode('add-streamer').focus();
+  openChannelDrawer();
+  drawer.querySelector('#channel-choose').focus();
   const forward = press('Tab');
   const wrapped = focused();
   const back = press('Tab', true);
@@ -287,27 +278,27 @@ await ask('③ 在最后一个控件上按 Tab 回到第一个；第一个上按
   }, {
     '最后一个上按 Tab 之后': '#push-drawer-close',
     '拦下了浏览器自己的 Tab': true,
-    '第一个上按 Shift+Tab 之后': '#add-streamer',
+    '第一个上按 Shift+Tab 之后': '#channel-choose',
     '拦下了浏览器自己的 Shift+Tab': true,
   }, '面板里按 Tab');
 });
 
 // 故障：关掉面板以后焦点丢了，键盘得从页头重新走一遍
-await ask('④ 不管点 ×、点遮罩还是按 Esc 关掉，焦点都回到「＋ 添加主播」', async () => {
+await ask('④ 不管点 ×、点遮罩还是按 Esc 关掉，焦点都回到「添加通道」', async () => {
   const after = {};
-  openAddStreamer();
+  openChannelDrawer();
   closeButton.click();
   after['点关闭'] = focused();
 
-  openAddStreamer();
+  openChannelDrawer();
   drawer.dispatchEvent(fakeEvent('click', drawer));
   after['点遮罩'] = focused();
 
-  openAddStreamer();
+  openChannelDrawer();
   press('Escape');
   after['按 Esc'] = focused();
 
-  same(after, {'点关闭': '#push-add-streamer', '点遮罩': '#push-add-streamer', '按 Esc': '#push-add-streamer'},
+  same(after, {'点关闭': '#add-channel', '点遮罩': '#add-channel', '按 Esc': '#add-channel'},
     '关掉之后焦点');
 });
 
@@ -371,40 +362,6 @@ await ask('⑥ 面板里第一个控件禁用或藏起来时，焦点落到第�
     '一个能用的都没有时': '#push-drawer-title',
   }, '面板里第一个控件不能用时的焦点');
   push.closeDrawer();
-});
-
-// 故障：点了「就是它，加进来」面板还开着，挡着下面刚加进来的主播；再点一次，同一位主播进了名单两份
-await ask('⑦ 点「确认添加」后面板自己关，焦点回到「＋ 添加主播」，名单里多了这一位', async () => {
-  const uid = 7130042;
-  const before = push ? push.pushEntries().filter(item => Number(item.uid) === uid).length : -1;
-  openAddStreamer();
-  const realFetch = globalThis.fetch;
-  globalThis.fetch = url => Promise.resolve({
-    status: 200,
-    json: () => Promise.resolve(String(url).endsWith('/streamer/lookup')
-      ? {success: true, uid, uname: '桩主播', roomId: 880011, face: ''}
-      : {}),
-  });
-  try {
-    const body = idNode('push-drawer-body');
-    findAll(body, '#add-uid')[0].value = String(uid);
-    findAll(body, '#add-streamer')[0].click();
-    for (let i = 0; i < 20; i++) await Promise.resolve();
-  } finally {
-    globalThis.fetch = realFetch;
-  }
-  const add = findAll(idNode('push-drawer-body'), 'button').find(node => node.textContent === '确认添加');
-  if (!add) throw new Error('「查询」之后没画出「确认添加」');
-  add.click();
-  same({
-    '面板藏起': drawer.hidden,
-    '焦点停在': focused(),
-    '名单里这一位': push.pushEntries().filter(item => Number(item.uid) === uid).length - before,
-  }, {
-    '面板藏起': true,
-    '焦点停在': '#push-add-streamer',
-    '名单里这一位': 1,
-  }, '点「确认添加」之后');
 });
 
 console.log('跑了 ' + checks + ' 格，红 ' + failures.length + ' 格');

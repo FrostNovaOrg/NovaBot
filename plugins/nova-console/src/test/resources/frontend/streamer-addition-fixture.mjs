@@ -14,7 +14,8 @@ MiniNode.prototype.contains = function (node) {
   for (let at = node; at; at = at.parentNode) if (at === this) return true;
   return false;
 };
-MiniNode.prototype.showModal = function () { this.open = true; };
+MiniNode.prototype.showModal = function () { this.open = true; this.openedWith = 'showModal'; };
+MiniNode.prototype.show = function () { this.open = true; this.openedWith = 'show'; };
 MiniNode.prototype.close = function () { this.open = false; this.dispatchEvent({type: 'close'}); };
 Object.defineProperty(MiniNode.prototype, 'lastChild', {get() { return this.children.at(-1); }});
 
@@ -159,7 +160,7 @@ if (pushEntry) {
     freshPush.leave();
   });
 
-  await check('首次读取失败后添加草稿，再进推送页保留草稿和改动数并补齐服务端主播', async () => {
+  await check('首次读取失败后有本地草稿，再进推送页保留草稿和改动数并补齐服务端主播', async () => {
     const freshPush = await import('../../../main/resources/config-ui-pages/push.js?draft-after-failure');
     registerChangeSource('push', {...freshPush, displayName: '推送'});
     freshPush.render(section);
@@ -172,13 +173,8 @@ if (pushEntry) {
     await freshPush.refresh();
     assert.match(query('#status-text').textContent, /无法连接到服务器/);
 
-    query('#push-add-streamer').click();
-    query('#add-uid').value = '42';
-    query('#add-streamer').click();
-    const confirm = () => query('#push-drawer-body').querySelectorAll('button')
-      .find(button => button.textContent === '确认添加');
-    await waitFor(confirm, '查到主播后没有显示确认按钮');
-    confirm().click();
+    freshPush.setPushEntries([{...user(42), _uname: '主播42'}]);
+    markDirty();
     await freshPush.refresh({sub: '42', tail: ''});
     const treeNames = () => query('#push-tree').querySelectorAll('.tn-nm').map(node => node.textContent).sort();
     assert.deepEqual(treeNames(), ['主播42']);
@@ -199,10 +195,12 @@ if (pushEntry) {
   });
 } else {
   const page = await import('../../../main/resources/config-ui-pages/streamers.js');
+  const {STREAMER_INPUT_HINT} = await import('../../../main/resources/config-ui-pages/streamer-add.js');
   const found = {success: true, uid: 42, uname: '样例主播', roomId: 123};
   const inputValue = ' https://live.bilibili.com/123 ';
   let saved = [];
   let rejectLookup = false;
+  let pendingLookup;
   let saveResponse;
   let pendingSave;
   let pendingPlatforms;
@@ -210,7 +208,11 @@ if (pushEntry) {
     const {path, method, body} = record(url, options);
     if (path === '/streamers') return response({streamers: saved, statuses: []});
     if (path === '/platforms') return response(await pendingPlatforms);
-    if (path === '/streamer/lookup') return response(rejectLookup ? {success: false, message: '找不到这位主播'} : found);
+    if (path === '/streamer/lookup') {
+      if (pendingLookup) await pendingLookup;
+      if (rejectLookup === 'offline') throw new TypeError('Failed to fetch');
+      return response(rejectLookup ? {success: false, message: '找不到这位主播'} : found);
+    }
     if (path === '/datasource/users' && method === 'POST') {
       if (pendingSave) await pendingSave;
       if (saveResponse === 'offline') throw new TypeError('Failed to fetch');
@@ -237,9 +239,24 @@ if (pushEntry) {
   function open() {
     const opener = addButton();
     assert.ok(opener, '主播列表没有「添加主播」按钮');
-    opener.click();
+    opener.focus();
+    opener.dispatchEvent({type: 'click', target: opener, currentTarget: opener});
     assert.ok(drawer()?.open, '添加主播抽屉没有打开');
     return drawer();
+  }
+  function pressKey(target, key, shiftKey = false) {
+    target.focus();
+    const event = {
+      type: 'keydown', target, key, shiftKey, bubbles: true, cancelable: true,
+      defaultPrevented: false, cancelBubble: false,
+      preventDefault() { this.defaultPrevented = true; },
+      stopPropagation() { this.cancelBubble = true; },
+    };
+    for (let node = target; node && !event.cancelBubble; node = node.parentNode) {
+      event.currentTarget = node;
+      node.dispatchEvent(event);
+    }
+    return event;
   }
   async function lookup() {
     drawer().querySelector('input').value = inputValue;
@@ -251,6 +268,7 @@ if (pushEntry) {
 
   await check('管理员确认即保存，列表加入新主播并跳转详情，连点只保存一次', async () => {
     await render('ADMIN', ['bilibili', 'sample']);
+    const opener = addButton();
     const dialog = open();
     const pick = dialog.querySelector('select');
     assert.equal(pick.children.length, 2);
@@ -268,6 +286,7 @@ if (pushEntry) {
     assert.deepEqual(saves(), [{path: '/datasource/users', method: 'POST',
       body: {user: {uid: 42, platform: 'sample', enabled: true, targets: []}}}]);
     assert.equal(drawer(), null);
+    assert.equal(document.activeElement, opener);
     assert.match(query('#status-text').textContent, /已添加 样例主播/);
     assert.equal(query('#st-list').querySelector('a').href, '#/streamers/sample/42');
   });
@@ -287,27 +306,125 @@ if (pushEntry) {
     saveResponse = response({success: false, message: '这位主播已经添加过了'}, 409);
     confirm.click();
     await waitFor(() => message().includes('这位主播已经添加过了'), '抽屉没有显示服务端拒绝原因');
+    assert.equal(button(dialog, '查询').disabled, false);
+    assert.equal(dialog.querySelector('input').disabled, false);
+    assert.equal(confirm.disabled, false);
     assert.equal(drawer(), dialog);
     assert.equal(dialog.querySelector('input').value, inputValue);
     assert.equal(location.hash, '#/streamers');
   });
 
-  await check('缺插件、空输入和查询失败都会提示原因，且不发送保存请求', async () => {
+  await check('缺插件和空输入会提示原因，输入框与空值提示使用同一常量', async () => {
     const before = saves().length;
     await render('ADMIN', []);
     open();
     assert.match(message(), /未加载任何直播平台插件/);
     await render('ADMIN', ['bilibili']);
     const dialog = open();
+    assert.equal(dialog.querySelector('input').placeholder, '输入 ' + STREAMER_INPUT_HINT);
     dialog.querySelector('input').value = '';
     submitLookup();
-    assert.match(message(), /请先输入/);
-    rejectLookup = true;
-    dialog.querySelector('input').value = inputValue;
-    submitLookup();
-    await waitFor(() => message().includes('找不到这位主播'), '抽屉没有显示查询失败原因');
+    assert.ok(message().includes(STREAMER_INPUT_HINT));
+    assert.equal(saves().length, before);
+  });
+
+  await check('查不到或断网后可直接再查，显示原因且不拿旧昵称当查询结果', async () => {
+    await render('ADMIN', ['bilibili', 'sample']);
+    const dialog = open();
+    const input = dialog.querySelector('input');
+    const controls = [input, dialog.querySelector('select'), button(dialog, '查询')];
+    const before = saves().length;
+    for (const [failure, expected] of [[true, '找不到这位主播'], ['offline', '无法连接到服务器']]) {
+      rejectLookup = failure;
+      let finish;
+      pendingLookup = new Promise(resolve => { finish = resolve; });
+      input.value = inputValue;
+      const start = calls.length;
+      submitLookup();
+      try {
+        assert.ok(controls.every(control => control.disabled), '查询中不允许重复提交或改输入');
+      } finally {
+        pendingLookup = null;
+        finish();
+      }
+      await waitFor(() => message().includes(expected), '没有显示查询失败原因');
+      assert.ok(controls.every(control => !control.disabled), '查询失败后可修改并重试');
+      assert.equal(button(dialog, '确认添加'), undefined);
+      assert.deepEqual(calls.slice(start).map(call => call.path), ['/streamer/lookup']);
+    }
     assert.equal(saves().length, before);
     rejectLookup = false;
+    await lookup();
+  });
+
+  await check('添加主播使用原生模态和可用回车提交的表单，关闭后恢复焦点', async () => {
+    await render('ADMIN', ['bilibili']);
+    const opener = addButton();
+    let dialog = open();
+    const heading = dialog.querySelector('h2');
+    assert.equal(dialog.getAttribute('aria-labelledby'), heading.id);
+    assert.equal(document.activeElement, heading);
+    const form = dialog.querySelector('form');
+    assert.ok(form.querySelector('input'));
+    assert.equal(button(form, '查询').type, 'submit');
+    dialog.dispatchEvent({type: 'cancel', preventDefault() {}});
+    assert.equal(drawer(), null);
+    assert.equal(document.activeElement, opener);
+
+    dialog = open();
+    button(dialog, '关闭').click();
+    assert.equal(drawer(), null);
+    assert.equal(document.activeElement, opener);
+  });
+
+  await check('只用键盘添加主播时，抽屉以模态方式打开', async () => {
+    await render('ADMIN', ['bilibili']);
+    assert.equal(open().openedWith, 'showModal', '添加主播抽屉未调用 showModal()');
+  });
+
+  await check('只用键盘填写添加主播表单时，Tab 和 Shift+Tab 不被拦截', async () => {
+    await render('ADMIN', ['bilibili', 'sample']);
+    const dialog = open();
+    const controls = [
+      ['输入框', dialog.querySelector('input')],
+      ['查询按钮', button(dialog, '查询')],
+      ['关闭按钮', button(dialog, '关闭')],
+    ];
+    const platform = dialog.querySelector('select');
+    if (platform) controls.push(['平台下拉', platform]);
+    for (const [label, control] of controls) {
+      assert.ok(control, '抽屉缺少' + label);
+      for (const shiftKey of [false, true]) {
+        const event = pressKey(control, 'Tab', shiftKey);
+        assert.equal(event.defaultPrevented, false, `${label}拦截了 ${shiftKey ? 'Shift+Tab' : 'Tab'}`);
+      }
+    }
+  });
+
+  await check('只用键盘查询主播时，输入框按 Enter 等同点查询', async () => {
+    await render('ADMIN', ['bilibili']);
+    const dialog = open();
+    const form = dialog.querySelector('form');
+    const input = form.querySelector('input');
+    assert.equal(button(form, '查询').type, 'submit');
+    const before = calls.length;
+    const lookupCalls = () => calls.slice(before).filter(call => call.path === '/streamer/lookup');
+    const submitWithEnter = () => {
+      assert.equal(pressKey(input, 'Enter').defaultPrevented, false, '输入框拦截了 Enter');
+      // 模拟浏览器在输入框按下 Enter 后提交表单。
+      submitLookup();
+    };
+
+    input.value = '';
+    submitWithEnter();
+    assert.match(message(), /请先输入/);
+    assert.equal(lookupCalls().length, 0, '空输入时发出了查询请求');
+
+    input.value = inputValue;
+    submitWithEnter();
+    await waitFor(() => button(dialog, '确认添加'), '输入后按 Enter 没有显示查询结果');
+    assert.deepEqual(lookupCalls(), [{path: '/streamer/lookup', method: 'POST',
+      body: {platform: 'bilibili', uid: inputValue.trim()}}]);
   });
 
   await check('平台清单迟到时同一个抽屉先等待，随后显示表单', async () => {

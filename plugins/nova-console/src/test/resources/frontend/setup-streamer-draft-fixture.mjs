@@ -176,6 +176,8 @@ try {
   const none = await runSkip([]);
   eq(none.asked.some(text => text.includes(NO_STREAMER_TEXT)), true,
     '⑦ 一位主播都没有时点「暂不添加主播」，确认框说不会采集');
+  eq(none.asked.some(text => text.includes('可在「主播」页')), true,
+    '跳过确认应指出以后可以在主播页添加');
   const some = await runSkip([{uid: 1}, {uid: 2}]);
   eq(some.passed !== false, true, '⑦ 已有主播时点「暂不添加主播」照样放行');
   eq(some.asked.filter(text => text.includes(NO_STREAMER_TEXT)), [],
