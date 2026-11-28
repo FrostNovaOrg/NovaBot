@@ -16,7 +16,7 @@
 #   格5 从「配置键」判：键名带平台名，等于把平台写进了核心对外的接口面，改名要惊动所有使用者。
 # 两格都不写死任何平台名或插件包名，一律从源码现算，理由同格1。
 #
-# —— 「射程为空即红」与格9–12 为什么要加（2026-09-08 加严）——
+# —— 「射程为空即红」与格9–11 为什么要加（2026-09-08 加严）——
 # 八格全绿的那一天，其中四格是**哑的**：格1 的射程是一个写死的界面目录，格4 的插件包靠
 # 「仓根一级目录名」枚举，格5 与格6 的射程由核心模块名拼出来。目录一改名或往下挪一层，
 # 这四格的射程当场变成空集——而空集上的判据恒真，它们照报绿、退码照样是 0。
@@ -27,10 +27,9 @@
 # 应当整片判红——那趟是这些守卫自己的阳性对照，绿了就说明守卫没接上。
 #
 # 模块枚举一律走 `git ls-files '*/pom.xml'`（任意深度、只认在册件），不再按仓根一级目录名。
-# 新增四格补的是另外四条缝：⑨同一个 java 包跨模块（撞包，立格时有三个，三刀解完已清零，
+# 新增三格补的是另外三条缝：⑨同一个 java 包跨模块（撞包，立格时有三个，三刀解完已清零，
 # 闭集照旧钉住不许再长）、
-# ⑩插件 import 了兄弟插件却没在 pom 里申报那个模块、以及主码直引里层包却没申报 novacore、⑪核心界面目录在且非空（格1 射程的正面读数）、
-# ⑫写死了模块目录名的在册件数只减不增（给目录重排立账，改一件销一件；裸旧路径须 0；拆段写法一并数，父段是变量或跨件拼接这两种数不到）。
+# ⑩插件 import 了兄弟插件却没在 pom 里申报那个模块、以及主码直引里层包却没申报 novacore、⑪核心界面目录在且非空（格1 射程的正面读数）。
 # 格13 补模板缝：模板不进 reactor，引用了已改名或不存在的类，编译与测试都看不见；
 # 使用者照抄，切面静默不生效。
 
@@ -533,7 +532,7 @@ fi
 #
 # 两处源头，都在核心一侧：
 #   ① 核心主码里作为配置前缀出现的字面量：@ConfigurationProperties(prefix = "…")，
-#      以及被它引用的 …PREFIX… 常量（值以 novabot. 或上一档 starbot. 开头的那些）
+#      以及 …PREFIX… 常量和 NovaBotPrefixes 里的字符串常量（值以 novabot. 或上一档 starbot. 开头）
 #   ② 发行模板 dist/templates/application.example.yml 里核心那一节的键（novabot.core.* 全部路径）
 # 平台名清单与格1 共用，从 LivePlatform 现算。
 #
@@ -555,6 +554,9 @@ if [ -z "$CORE_MAINS" ]; then
     g5_hits="${g5_hits}$(printf '%s' "$ALLOWED_CORE_MODULES" | tr ' ' ','):0(找不到核心主码目录，源头①整段没量到) "
     g5_n=$((g5_n + 1))
 else
+    g5_annotation='@ConfigurationProperties\(.*prefix[[:space:]]*=[[:space:]]*"'
+    g5_string='static[[:space:]]+final[[:space:]]+String[[:space:]]+'
+    g5_value='[[:space:]]*=[[:space:]]*"(starbot|novabot)\.'
     while IFS= read -r hit; do
         [ -z "$hit" ] && continue
         file="${hit%%:*}"
@@ -582,8 +584,10 @@ else
             g5_hits="${g5_hits}${file}:${lineno}(${key}) "
             g5_n=$((g5_n + 1))
         fi
-    done <<< "$(grep -rnE '@ConfigurationProperties\(.*prefix[[:space:]]*=[[:space:]]*"|(static[[:space:]]+final[[:space:]]+String[[:space:]]+[A-Z_]*PREFIX[A-Z_]*[[:space:]]*=[[:space:]]*"(starbot|novabot)\.)' \
-        --include='*.java' $CORE_MAINS 2>/dev/null | sort -u)"
+    done <<< "$({
+        grep -rnE "${g5_annotation}|${g5_string}[A-Z_]*PREFIX[A-Z_]*${g5_value}" --include='*.java' $CORE_MAINS
+        grep -rnE "${g5_string}[A-Za-z0-9_]+${g5_value}" --include='NovaBotPrefixes.java' $CORE_MAINS
+    } 2>/dev/null | sort -u)"
 fi
 
 # —— 源头②：发行模板里核心那一节的键 ——
@@ -1025,6 +1029,7 @@ fi
 # 射程两块：①兄弟插件 import 须在 pom 申报那个模块（原判据）；②插件主码直接 import
 # 里层包（包名按 core/novacore/src/main/java/org/frostnova/nova/core/ 第一级目录现算，不写死）
 # 须在 pom 申报 novacore——今天靠 nova-core 传递带进来，拆仓那天里层单独出包就断。
+# 两处都只认主码的依赖申报，scope 为 test 或 type 为 test-jar 的条目不计。
 # ② 的受查面＝根 pom <module> 列的、nova-core 与 novacore 之外，外加 templates/*/pom.xml
 # （模板插件同口径，不豁免；processor 仍不在 reactor 里）。
 # 壳侧包（nova-core 下那些）仍不在本格之内（格7 守核心不反向依赖壳）。
@@ -1067,9 +1072,20 @@ owner_module_of() {
 # 先去 XML 注释：pom 里写一句「本模块不依赖某某」是该写的话，让它把自己判绿同样是错的。
 declared_artifacts_of() {
     strip_xml_comments "$1/pom.xml" 2>/dev/null \
-        | awk '/<dependency>/{inside=1} /<\/dependency>/{inside=0} inside' \
-        | grep -oE '<artifactId>[^<]+</artifactId>' \
-        | awk -F'[<>]' '{print $3}' | sort -u
+        | awk -v RS='<' -F '>' '
+            $1 == "dependency" { inside = 1; artifact = ""; test_only = 0 }
+            $1 == "exclusions" { excluded = 1 }
+            $1 == "/exclusions" { excluded = 0 }
+            inside && !excluded {
+                gsub(/^[[:space:]]+|[[:space:]]+$/, "", $2)
+                if ($1 == "artifactId") artifact = $2
+                if (($1 == "scope" && $2 == "test") || ($1 == "type" && $2 == "test-jar")) test_only = 1
+            }
+            $1 == "/dependency" {
+                if (artifact != "" && !test_only) print artifact
+                inside = 0
+            }
+        ' | sort -u
 }
 
 g10_hits=""

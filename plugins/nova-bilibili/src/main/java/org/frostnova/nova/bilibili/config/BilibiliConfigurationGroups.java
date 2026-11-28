@@ -3,7 +3,6 @@ package org.frostnova.nova.bilibili.config;
 import org.frostnova.nova.core.config.ui.ConfigurationGroupContributor;
 import org.frostnova.nova.core.config.ui.ConfigurationGroups;
 import org.frostnova.nova.core.plugin.NovaComponent;
-import org.frostnova.nova.core.properties.NovaBotPrefixes;
 
 import java.util.LinkedHashMap;
 import java.util.Map;
@@ -16,19 +15,21 @@ import java.util.Map;
  */
 @NovaComponent
 public class BilibiliConfigurationGroups implements ConfigurationGroupContributor {
+    private static final String PREFIX = "novabot.bilibili";
+
     @Override
     public Map<String, ConfigurationGroups.Group> prefixes() {
         Map<String, ConfigurationGroups.Group> prefixes = new LinkedHashMap<>();
-        prefixes.put(NovaBotPrefixes.BILIBILI + ".account", ConfigurationGroups.COLLECT);
-        prefixes.put(NovaBotPrefixes.BILIBILI + ".live", ConfigurationGroups.COLLECT);
-        prefixes.put(NovaBotPrefixes.BILIBILI + ".dynamic", ConfigurationGroups.COLLECT);
-        prefixes.put(NovaBotPrefixes.BILIBILI + ".live.report-logo-path", ConfigurationGroups.REPORT);
-        prefixes.put(NovaBotPrefixes.BILIBILI + ".live.word-cloud-exclude-uids", ConfigurationGroups.REPORT);
-        prefixes.put(NovaBotPrefixes.BILIBILI + ".live.word-cloud-block-words", ConfigurationGroups.REPORT);
-        prefixes.put(NovaBotPrefixes.BILIBILI + ".dynamic.logo-path", ConfigurationGroups.REPORT);
-        prefixes.put(NovaBotPrefixes.BILIBILI + ".debug", ConfigurationGroups.LOG_DEBUG);
-        prefixes.put(NovaBotPrefixes.BILIBILI + ".bilibili-thread", ConfigurationGroups.SERVICE);
-        prefixes.put(NovaBotPrefixes.BILIBILI + ".network", ConfigurationGroups.SERVICE);
+        prefixes.put(PREFIX + ".account", ConfigurationGroups.COLLECT);
+        prefixes.put(PREFIX + ".live", ConfigurationGroups.COLLECT);
+        prefixes.put(PREFIX + ".dynamic", ConfigurationGroups.COLLECT);
+        prefixes.put(PREFIX + ".live.report-logo-path", ConfigurationGroups.REPORT);
+        prefixes.put(PREFIX + ".live.word-cloud-exclude-uids", ConfigurationGroups.REPORT);
+        prefixes.put(PREFIX + ".live.word-cloud-block-words", ConfigurationGroups.REPORT);
+        prefixes.put(PREFIX + ".dynamic.logo-path", ConfigurationGroups.REPORT);
+        prefixes.put(PREFIX + ".debug", ConfigurationGroups.LOG_DEBUG);
+        prefixes.put(PREFIX + ".bilibili-thread", ConfigurationGroups.SERVICE);
+        prefixes.put(PREFIX + ".network", ConfigurationGroups.SERVICE);
         return prefixes;
     }
 }
