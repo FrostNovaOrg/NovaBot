@@ -14,7 +14,7 @@
  */
 
 import {ask, keepTabInside} from './confirm.js';
-import {$, api, clearLoading, CONSOLE, el, esc, loadingHtml, markDirty, phrase, reloadChangeSources, request, say, term} from './core.js';
+import {$, api, clearLoading, CONSOLE, el, esc, loadingHtml, markDirty, phrase, request, say, term} from './core.js';
 import {resolveTarget, targetOptions} from './links-model.js';
 import {
   atAllStatus, buildDirectory, canMigrateGroup, channelIndex, channelName, channelRevenueVisible, channelSession,
@@ -592,12 +592,14 @@ export function refresh(route) {
   if (!route) return loadPushPage();
   if (datasourceGeneration > 0) return loadPushPage(mergeNewPushUsers());
 
-  // 整份清单还没读成功过，再次进页时重试。重试期间来回切页共用这趟请求。
+  // 首读失败后重试，只有本页没有草稿时才整份重读。来回切页共用这趟请求。
   if (!retryingUsers) {
     const status = $('#status-text').textContent;
-    retryingUsers = reloadChangeSources({only: 'push'}).then(quiet => {
-      if (quiet && pageLive && $('#status-text').textContent === status) say('');
-    }).finally(() => { retryingUsers = null; });
+    const loading = changeCount() > 0 ? mergeNewPushUsers() : reload({onEntry: true});
+    retryingUsers = loading.then(result => {
+      if (result !== false && pageLive && $('#status-text').textContent === status) say('');
+    }, error => say('推送 数据加载失败：' + error.message, 'err'))
+      .finally(() => { retryingUsers = null; });
   }
   return loadPushPage(retryingUsers);
 }
@@ -904,9 +906,10 @@ async function refreshPushPlatforms() {
   }
 }
 
-async function mergeNewPushUsers() {
-  const index = await api('/datasource/users', {cache: 'no-store'}).catch(() => null);
-  if (!pageLive || !index?.success || !Array.isArray(index.users)) return;
+async function mergeNewPushUsers(index) {
+  if (index === undefined) index = await api('/datasource/users', {cache: 'no-store'}).catch(() => null);
+  if (!pageLive || !index?.success || !Array.isArray(index.users)) return false;
+  if (datasourceGeneration < 0) datasourceGeneration = 1;
 
   // 草稿和快照都要看，避免把尚未保存的删除恢复回来。
   const known = new Set([...pushData, ...JSON.parse(pushSaved)].map(userKey));
@@ -3218,6 +3221,8 @@ export async function reload(options) {
   const res = await api('/datasource/users').finally(() => {
     if (!datasourceGeneration) datasourceGeneration = -1;
   });
+  // 进页重试的回包也可能晚于新的编辑；此时把同一份回包用于合并。
+  if (options?.onEntry && changeCount() > 0) return mergeNewPushUsers(res);
   try {
     if (!res.success || !Array.isArray(res.users)) throw new Error(res.message || '无法读取主播列表');
     datasourceGeneration = Math.max(1, datasourceGeneration + 1);

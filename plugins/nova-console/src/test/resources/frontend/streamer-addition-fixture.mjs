@@ -61,13 +61,14 @@ if (pushEntry) {
   store.platforms = [];
   registerChangeSource('push', push);
   globalThis.fetch = async (url, options = {}) => {
-    const {path} = record(url, options);
+    const {path, body} = record(url, options);
     if (path === '/datasource/users') {
       if (indexUnavailable) throw new TypeError('Failed to fetch');
       return response({...ok, users: disk});
     }
     const entry = disk.find(item => path === '/datasource/users/bilibili/' + item.uid);
     if (entry) return response({...ok, user: entry, version: 'v' + entry.uid});
+    if (path === '/streamer/lookup') return response({...ok, uid: Number(body.uid), uname: '主播' + body.uid});
     return response(ok);
   };
 
@@ -155,6 +156,45 @@ if (pushEntry) {
       '读到清单后左树没有显示主播');
     assert.equal(freshPush.changeCount(), 0);
     assert.equal(query('#status-text').textContent, '');
+    freshPush.leave();
+  });
+
+  await check('首次读取失败后添加草稿，再进推送页保留草稿和改动数并补齐服务端主播', async () => {
+    const freshPush = await import('../../../main/resources/config-ui-pages/push.js?draft-after-failure');
+    registerChangeSource('push', {...freshPush, displayName: '推送'});
+    freshPush.render(section);
+    store.platforms = ['bilibili'];
+    indexUnavailable = true;
+    location.hash = '#/push';
+    const route = {sub: '', tail: ''};
+    await freshPush.refresh(route);
+    assert.equal(await reloadChangeSources(), false);
+    await freshPush.refresh();
+    assert.match(query('#status-text').textContent, /无法连接到服务器/);
+
+    query('#push-add-streamer').click();
+    query('#add-uid').value = '42';
+    query('#add-streamer').click();
+    const confirm = () => query('#push-drawer-body').querySelectorAll('button')
+      .find(button => button.textContent === '确认添加');
+    await waitFor(confirm, '查到主播后没有显示确认按钮');
+    confirm().click();
+    await freshPush.refresh({sub: '42', tail: ''});
+    const treeNames = () => query('#push-tree').querySelectorAll('.tn-nm').map(node => node.textContent).sort();
+    assert.deepEqual(treeNames(), ['主播42']);
+    assert.equal(freshPush.changeCount(), 1);
+    assert.equal(query('#change-count').textContent, '1 处改动');
+
+    freshPush.leave();
+    location.hash = '#/streamers';
+    indexUnavailable = false;
+    location.hash = '#/push';
+    await freshPush.refresh(route);
+    assert.deepEqual(treeNames(), [...disk.map(user => '主播' + user.uid), '主播42'].sort(),
+      '重进推送页后，左树应同时保留草稿和服务端主播');
+    assert.equal(freshPush.changeCount(), 1);
+    assert.equal(query('#change-count').textContent, '1 处改动');
+    assert.ok(!calls.some(({method, path}) => method === 'POST' && path === '/datasource/users'));
     freshPush.leave();
   });
 } else {
