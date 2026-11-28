@@ -119,7 +119,7 @@ function draw(account) {
     tip = saved
       ? '发言账号的登录已失效。重新扫码登录，或退出登录清除本机保存的凭据。'
       : '尚未登录发言账号。点「扫码登录」后会生成二维码，不点就不会向哔哩哔哩发出任何请求。';
-    buttons = '<button type="button" data-speaker="start"' + (busy ? ' disabled' : '') + '>扫码登录</button>'
+    buttons = '<button type="button" class="primary" data-speaker="start"' + (busy ? ' disabled' : '') + '>扫码登录</button>'
       + (saved ? logoutButton() : '');
   }
 
