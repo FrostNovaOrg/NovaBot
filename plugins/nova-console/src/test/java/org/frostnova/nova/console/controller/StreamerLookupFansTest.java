@@ -8,7 +8,7 @@ import org.frostnova.nova.core.datasource.DataSourceServiceRegistry;
 import org.frostnova.nova.core.plugin.health.HealthProbe;
 import org.frostnova.nova.core.model.PushUser;
 import org.frostnova.nova.core.sender.PushGate;
-import org.frostnova.nova.core.datasource.DataSourceService;
+import org.frostnova.nova.core.plugin.datasource.DataSourceService;
 import org.frostnova.nova.core.plugin.data.LiveDataService;
 import org.frostnova.nova.core.service.PushTemplateDefaults;
 import org.frostnova.nova.core.service.NovaSenderService;

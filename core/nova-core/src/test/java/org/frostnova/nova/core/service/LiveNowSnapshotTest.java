@@ -3,7 +3,7 @@ package org.frostnova.nova.core.service;
 import com.alibaba.fastjson2.JSONObject;
 import org.frostnova.nova.core.config.NovaCoreProperties;
 import org.frostnova.nova.core.datasource.AbstractDataSource;
-import org.frostnova.nova.core.datasource.DataSourceService;
+import org.frostnova.nova.core.plugin.datasource.DataSourceService;
 import org.frostnova.nova.core.datasource.DataSourceServiceRegistry;
 import org.frostnova.nova.core.datasource.JsonDataSource;
 import org.frostnova.nova.core.listener.LoadDataSourceListener;

@@ -14,7 +14,7 @@ import org.frostnova.nova.bilibili.model.Dynamic;
 import org.frostnova.nova.core.service.AtSubscriptionService;
 import org.frostnova.nova.bilibili.util.BilibiliApiUtil;
 import org.frostnova.nova.core.config.NovaCoreProperties;
-import org.frostnova.nova.core.datasource.DataSourceService;
+import org.frostnova.nova.core.plugin.datasource.DataSourceService;
 import org.frostnova.nova.core.datasource.DataSourceServiceRegistry;
 import org.frostnova.nova.core.datasource.JsonDataSource;
 import org.frostnova.nova.core.enums.PushTargetType;

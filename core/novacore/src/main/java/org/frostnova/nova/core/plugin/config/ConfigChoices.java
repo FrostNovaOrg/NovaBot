@@ -1,4 +1,4 @@
-package org.frostnova.nova.core.properties;
+package org.frostnova.nova.core.plugin.config;
 
 import java.lang.annotation.ElementType;
 import java.lang.annotation.Retention;

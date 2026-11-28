@@ -1,6 +1,6 @@
 package org.frostnova.nova.adapter.onebot.model;
 
-import org.frostnova.nova.core.properties.ConfigLevel;
+import org.frostnova.nova.core.plugin.config.ConfigLevel;
 import lombok.Getter;
 import lombok.Setter;
 

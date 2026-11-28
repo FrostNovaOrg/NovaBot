@@ -70,6 +70,7 @@ flowchart TB
 | `HealthProbe` | `core.plugin.health` | 各模块 | 汇总健康状况，供首页、告警共用 |
 | `AccountLoginProvider` | `core.plugin.account` | 哔哩哔哩 | 界面内扫码登录、退出登录 |
 | `BotConnectionTester` | `core.plugin.account` | OneBot 适配器 | 连通性测试与连接参数回填 |
+| `DataSourceService` | `core.plugin.datasource` | 直播平台插件 | 按平台查询主播并补全推送用户信息 |
 | `AlertChannel` | `core.plugin.health` | 核心（邮件、Webhook）、OneBot 适配器（QQ） | 告警投递 |
 | `NovaCommand` | `core.plugin.command` | 各模块 | 群内聊天命令 |
 | `AtAllPermissionResolver` | `core.plugin.push` | OneBot 适配器 | 机器人在某会话能否 @全体成员 |
@@ -280,7 +281,7 @@ META-INF/spring-configuration-metadata.json
 删掉字段，界面自动少一项。因此：
 
 - 配置项的说明**写在 Javadoc 里**，不要写在别处
-- 用 `@ConfigLevel` 标注分层（`BASIC` / `COMMON` / `ADVANCED`），默认 `ADVANCED`（界面折叠）
+- 配置字段注解由 `novacore` 的 `org.frostnova.nova.core.plugin.config` 包提供。用 `@ConfigLevel` 标注分层（`BASIC` / `COMMON` / `ADVANCED`），默认 `ADVANCED`（界面折叠）
 - 类型校验也取自同一份元数据，不需要另行维护类型表
 
 ### 三条不变量
@@ -385,6 +386,7 @@ META-INF/spring-configuration-metadata.json
 | 控制台页 | `plugin/console/ConsolePageProvider` | `BilibiliConsolePageProvider` 与页面脚本 `config-ui-pages/bilibili.js`（nova-bilibili）；主播页 `StreamersConsolePageProvider`、推送页 `PushConsolePageProvider`、向导主播步 `SetupStreamerStepProvider`、首页今日卡 `TodayHomeCardProvider`（nova-console） | 往控制台添自己的页；挂在连接页、设置页、顶级页、首页卡还是向导步骤由 `ConsolePageSlot` 申报；除 `script()` 外可再报 `assets()`（同目录其它 `.js`，按登记名取）。顶级页的 `refresh` 会收到 `{sub, tail}`（地址栏第二、三段） |
 | 配置节 | `@ConfigurationProperties`（编译期元数据由 `config/ui/ConfigurationMetadataService` 读取） | 各模块的配置类 | 配置类加了项，设置页表单自动出现；核心前缀在 `config/ui/ConfigurationGroups` 登记，平台前缀由各插件的 `ConfigurationGroupContributor` 申报，新前缀不登记就没有组 |
 | 聊天命令 | `plugin/command/NovaCommand` | `command/` 下的一族命令（nova-bilibili 与 nova-report） | 实现接口并注册为 Bean，群里即多一条命令 |
+| 直播平台数据源 | `plugin/datasource/DataSourceService` | `BilibiliDataSourceService`（nova-bilibili） | 用 `@DataSourceServiceConfig` 标明平台，登记后可按平台查询主播 |
 | 健康探针 | `plugin/health/HealthProbe` | 直播间、登录、风控三件（nova-bilibili）与 `OneBotHealthProbe`（onebot-adapter） | 探测结果汇总进首页，与告警共用 |
 | 账号登录 | `plugin/account/AccountLoginProvider` | `BilibiliAccountLoginProvider`（nova-bilibili） | 界面内扫码登录、退出登录 |
 | 机器人连接测试 | `plugin/account/BotConnectionTester` | `OneBotConnectionTester`（onebot-adapter） | 连接页上的连通性测试与连接参数回填 |

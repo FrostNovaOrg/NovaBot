@@ -1,11 +1,11 @@
 package org.frostnova.nova.adapter.onebot.config;
 
 import org.frostnova.nova.adapter.onebot.model.OneBotSender;
-import org.frostnova.nova.core.properties.ConfigEffect;
-import org.frostnova.nova.core.properties.ConfigChoices;
-import org.frostnova.nova.core.properties.ConfigLabel;
-import org.frostnova.nova.core.properties.ConfigSummary;
-import org.frostnova.nova.core.properties.ConfigLevel;
+import org.frostnova.nova.core.plugin.config.ConfigEffect;
+import org.frostnova.nova.core.plugin.config.ConfigChoices;
+import org.frostnova.nova.core.plugin.config.ConfigLabel;
+import org.frostnova.nova.core.plugin.config.ConfigSummary;
+import org.frostnova.nova.core.plugin.config.ConfigLevel;
 import org.frostnova.nova.core.plugin.NovaComponent;
 import org.frostnova.nova.core.util.IpMatcher;
 import lombok.AccessLevel;

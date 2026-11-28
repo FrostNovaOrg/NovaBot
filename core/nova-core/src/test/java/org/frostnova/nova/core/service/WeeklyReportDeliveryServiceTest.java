@@ -24,7 +24,7 @@ import org.springframework.scheduling.support.SimpleTriggerContext;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.test.util.ReflectionTestUtils;
 import org.frostnova.nova.core.datasource.DataSourceServiceRegistry;
-import org.frostnova.nova.core.datasource.DataSourceService;
+import org.frostnova.nova.core.plugin.datasource.DataSourceService;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.junit.jupiter.params.provider.CsvSource;
