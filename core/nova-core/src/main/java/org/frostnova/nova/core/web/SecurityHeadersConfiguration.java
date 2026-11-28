@@ -12,7 +12,7 @@ import java.util.List;
  * 注册安全响应头过滤器
  * <p>
  * <b>不挂 {@code @ConditionalOnProperty}。</b>这几条头与控制台开没开无关：
- * 控制台关掉时 程序接口与推送接口照样在跑，它们的响应同样要带上。
+ * 关闭控制台后，程序接口与推送接口仍需发送这些响应头。
  */
 @Configuration
 public class SecurityHeadersConfiguration {

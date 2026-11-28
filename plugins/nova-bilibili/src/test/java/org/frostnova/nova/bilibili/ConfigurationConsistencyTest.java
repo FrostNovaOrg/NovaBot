@@ -872,8 +872,8 @@ class ConfigurationConsistencyTest {
             for (Path file : files) {
                 listed.add(root.relativize(file).toString().replace('\\', '/'));
             }
-            assertTrue(listed.contains("docs/runbook-protocol-corpus.md"),
-                    "列件缺 docs/runbook-protocol-corpus.md，现有 " + listed);
+            assertTrue(listed.contains("docs/api.md"),
+                    "列件缺 docs/api.md，现有 " + listed);
             assertTrue(listed.contains("manual/appendix-a-measurements.md"),
                     "列件缺 manual/appendix-a-measurements.md，现有 " + listed);
             assertTrue(listed.contains("manual/appendix-b-advanced.md"),

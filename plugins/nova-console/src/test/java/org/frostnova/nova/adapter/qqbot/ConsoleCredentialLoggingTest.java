@@ -102,6 +102,10 @@ class ConsoleCredentialLoggingTest {
                                 .requestAttr(ConfigUiAccess.ACCOUNT, ConfigUiAccount.local(Instant.EPOCH))
                                 .requestAttr(ConfigUiAccess.FRESH_LOCAL, true)).andReturn();
                         assertEquals(submission.status(), response.getResponse().getStatus(), submission.path());
+                        if (submission.path().equals("/config/api/values")) {
+                            var result = JSONObject.parseObject(response.getResponse().getContentAsString());
+                            assertEquals(Boolean.FALSE, result.getBoolean("success"));
+                        }
                         logs.appender.list.stream()
                                 .filter(event -> submission.values().stream().anyMatch(rendered(event)::contains))
                                 .map(event -> level + " " + submission.path() + " (" + event.getLoggerName() + ")")
@@ -150,7 +154,7 @@ class ConsoleCredentialLoggingTest {
                         .contentType(MediaType.APPLICATION_JSON).content("{\"appSecret\":fixtureMalformedSecret}"),
                         400, List.of("fixtureMalformedSecret"), null),
                 json("/config/api/assistant/key", 200, new JSONObject(), "key", MODEL_KEY),
-                json("/config/api/values", 400, JSONObject.of(PUBLIC_SETTING, "true"),
+                json("/config/api/values", 200, JSONObject.of(PUBLIC_SETTING, "true"),
                         "novabot.adapter.onebot.napcat.token", "fixture-webui-token",
                         "novabot.adapter.onebot.napcat.to_ken", "fixture-relaxed-webui-token",
                         "novabot.adapter.onebot.napcat.totp-secret", "fixture-webui-seed",
