@@ -22,11 +22,17 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.stream.Stream;
 
+import static org.frostnova.nova.core.config.ui.ConfigurationFileServiceFixture.configFiles;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.mockito.Mockito.anyInt;
+import static org.mockito.Mockito.anyMap;
+import static org.mockito.Mockito.anyString;
+import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.spy;
 import static org.mockito.Mockito.when;
 
 /**
@@ -98,7 +104,7 @@ class BotConnectionSaveTest {
     @BeforeEach
     void setUp() {
         config = dir.resolve("application.yml");
-        fileService = new ConfigurationFileService(config);
+        fileService = configFiles(config);
     }
 
     /**
@@ -150,34 +156,12 @@ class BotConnectionSaveTest {
         ObjectProvider<BotConnectionTester> testers = mock(ObjectProvider.class);
         when(testers.orderedStream()).thenAnswer(invocation -> Stream.of(tester));
 
-        return new ConfigUiController(
-                mock(ConfigurationMetadataService.class),
-                files,
-                properties,
-                mock(org.frostnova.nova.core.datasource.AbstractDataSource.class),
-                mock(ObjectProvider.class),
-                mock(ConfigurationValidator.class),
-                mock(org.frostnova.nova.core.service.NovaSenderService.class),
-                mock(org.frostnova.nova.core.sender.NovaMessageSender.class),
-                mock(ObjectProvider.class),
-                mock(org.frostnova.nova.core.health.PushActivityRecorder.class),
-                mock(org.frostnova.nova.core.service.NovaEventHandlerService.class),
-                mock(org.frostnova.nova.core.datasource.DataSourceServiceRegistry.class),
-                mock(ConfigurationLevelResolver.class),
-                new ConfigurationLabelResolver(mock(org.springframework.context.ApplicationContext.class)),
-                new ConfigurationEffectResolver(mock(org.springframework.context.ApplicationContext.class)),
-                new ConfigurationDangerResolver(mock(org.springframework.context.ApplicationContext.class)),
-                RuntimeConfigurationApplier.bench(properties).build(),
-                testers,
-                mock(ObjectProvider.class),
-                mock(ObjectProvider.class),
-                mock(org.frostnova.nova.core.sender.PushGate.class),
-                mock(org.frostnova.nova.core.service.LiveDataService.class),
-                mock(org.frostnova.nova.core.timeline.TimelineStore.class),
-                mock(org.frostnova.nova.core.config.ui.auth.ConfigUiAuthService.class),
-                new org.frostnova.nova.core.service.PushTemplateDefaults(properties),
-                mock(UpdateCheckService.class),
-                connections(withList));
+        return ConfigUiControllerFixture.builder(properties)
+                .fileService(files)
+                .connectionTesters(testers)
+                .templateDefaults(new org.frostnova.nova.core.service.PushTemplateDefaults(properties))
+                .botConnections(connections(withList))
+                .build();
     }
 
     private ObjectProvider<BotConnectionContributor> connections(boolean withList) {
@@ -282,12 +266,8 @@ class BotConnectionSaveTest {
     void tellsTheTruthWhenTheFileCannotBeWritten() throws IOException {
         write(FRESH);
 
-        ConfigurationFileService broken = new ConfigurationFileService(config) {
-            @Override
-            public int writeListItemFields(String listPath, int index, Map<String, String> fields) throws IOException {
-                throw new IOException("磁盘满了");
-            }
-        };
+        ConfigurationFileService broken = spy(configFiles(config));
+        doThrow(new IOException("磁盘满了")).when(broken).writeListItemFields(anyString(), anyInt(), anyMap());
 
         JSONObject result = controller(broken, tester(true)).saveBot(body());
 

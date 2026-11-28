@@ -160,78 +160,11 @@ public class ConfigurationFileService implements SmartLifecycle {
                 blank);
     }
 
-    /**
-     * 指定配置文件路径，便于测试
-     * <p>
-     * 这一支没有容器可问，默认模板因此只算得上<b>核心自己</b>那三份配置对象的默认值。
-     * 判据台架走的正是这一支，而它量的也正是「核心的配置面渲染成文件长什么样」。
-     * @param configPath 配置文件路径
-     */
-    ConfigurationFileService(Path configPath) {
-        this(configPath, List.of());
-    }
-
-    /**
-     * 指定配置文件路径与连接列表申报，便于测试「留空即未配」走插件申报
-     * @param configPath 配置文件路径
-     * @param contributors 连接列表申报
-     */
-    ConfigurationFileService(Path configPath, Collection<BotConnectionContributor> contributors) {
-        this(configPath, coreTemplate(mergeBlankMeansAbsent(contributors)),
-                () -> TimestampedFileBackup.DEFAULT_KEEP, Clock.systemDefaultZone(), TimelineWriter.NONE,
-                contributors);
-    }
-
     private static Supplier<String> coreTemplate(Set<String> blankMeansAbsent) {
         return () -> ConfigurationTemplate.render(new ConfigurationMetadataService().getFields(),
                 ConfigurationPropertyFields.values(List.of(
                         new NovaCoreProperties(), new DatasourceProperties())),
                 blankMeansAbsent);
-    }
-
-    ConfigurationFileService(Path configPath, Supplier<String> initialContent) {
-        this(configPath, initialContent, () -> TimestampedFileBackup.DEFAULT_KEEP);
-    }
-
-    ConfigurationFileService(Path configPath, Supplier<String> initialContent,
-                             Collection<BotConnectionContributor> contributors) {
-        this(configPath, initialContent, () -> TimestampedFileBackup.DEFAULT_KEEP,
-                Clock.systemDefaultZone(), TimelineWriter.NONE, contributors);
-    }
-
-    ConfigurationFileService(Path configPath, Supplier<String> initialContent, IntSupplier backupKeep) {
-        this(configPath, initialContent, backupKeep, Clock.systemDefaultZone());
-    }
-
-    /**
-     * 指定命名备份用的钟，便于测试把两次保存钉在同一秒内
-     * <p>
-     * 这一支<b>明写不记时间线</b>：判据台架问的是文件写成了什么样，没有一条要看日志页。
-     * 写成「可以不传、不传就不记」的话，漏传与故意不传长得一模一样，
-     * 而漏传的表现是时间线上安静地少一类事件（见 {@link TimelineWriter#NONE}）。
-     * @param clock 备份命名的钟
-     */
-    ConfigurationFileService(Path configPath, Supplier<String> initialContent, IntSupplier backupKeep, Clock clock) {
-        this(configPath, initialContent, backupKeep, clock, TimelineWriter.NONE);
-    }
-
-    /**
-     * @param timeline 时间线写入口，生产装配走这一支
-     */
-    ConfigurationFileService(Path configPath, Supplier<String> initialContent, IntSupplier backupKeep,
-                             Clock clock, TimelineWriter timeline) {
-        this(configPath, initialContent, backupKeep, clock, timeline, List.of());
-    }
-
-    /**
-     * @param timeline 时间线写入口，生产装配走这一支
-     * @param contributors 连接列表申报
-     */
-    ConfigurationFileService(Path configPath, Supplier<String> initialContent, IntSupplier backupKeep,
-                             Clock clock, TimelineWriter timeline,
-                             Collection<BotConnectionContributor> contributors) {
-        this(configPath, initialContent, backupKeep, clock, timeline, contributors,
-                new ConfigurationMetadataService());
     }
 
     private ConfigurationFileService(Path configPath, Supplier<String> initialContent, IntSupplier backupKeep,

@@ -28,11 +28,15 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 
+import static org.frostnova.nova.core.config.ui.ConfigurationFileServiceFixture.configFiles;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.mockito.ArgumentMatchers.anyMap;
+import static org.mockito.Mockito.doAnswer;
+import static org.mockito.Mockito.spy;
 
 /**
  * 二次验证的开与关
@@ -78,7 +82,7 @@ class TotpSwitchTest {
     void setUp() throws IOException {
         config = dir.resolve("application.yml");
         Files.writeString(config, TEMPLATE, StandardCharsets.UTF_8);
-        fileService = new ConfigurationFileService(config);
+        fileService = configFiles(config);
 
         NovaCoreProperties properties = new NovaCoreProperties();
         NovaCoreProperties.ConfigUi.Auth auth = properties.getConfigUi().getAuth();
@@ -357,7 +361,12 @@ class TotpSwitchTest {
         auth.setTotp(true);
         auth.setTotpSecret(SECRET);
 
-        CapturingFileService capturing = new CapturingFileService(config);
+        List<Map<String, String>> writes = new ArrayList<>();
+        ConfigurationFileService capturing = spy(configFiles(config));
+        doAnswer(invocation -> {
+            writes.add(Map.copyOf(invocation.<Map<String, String>>getArgument(0)));
+            return invocation.callRealMethod();
+        }).when(capturing).write(anyMap());
         ConfigUiAuthService capturingAuth = new ConfigUiAuthService(
                 auth,
                 new ConfigUiSessionStore(Duration.ofHours(24), Duration.ofHours(2)),
@@ -386,7 +395,7 @@ class TotpSwitchTest {
 
         Map<String, String> closeWrite = null;
         Map<String, String> openWrite = null;
-        for (Map<String, String> write : capturing.writes) {
+        for (Map<String, String> write : writes) {
             if (write.size() == 2 && write.containsValue("false") && write.containsValue("")) {
                 closeWrite = write;
             }
@@ -400,22 +409,5 @@ class TotpSwitchTest {
                 "关时写的键必须是公开常量那两份, 实际=" + closeWrite.keySet());
         assertEquals(publicKeys, openWrite.keySet(),
                 "开时写的键必须是公开常量那两份, 实际=" + openWrite.keySet());
-    }
-
-    /**
-     * 记下每次写盘拿到的键，用来对公开常量
-     */
-    private static final class CapturingFileService extends ConfigurationFileService {
-        private final List<Map<String, String>> writes = new ArrayList<>();
-
-        private CapturingFileService(Path config) {
-            super(config);
-        }
-
-        @Override
-        public synchronized List<String> write(Map<String, String> changes) throws IOException {
-            writes.add(Map.copyOf(changes));
-            return super.write(changes);
-        }
     }
 }

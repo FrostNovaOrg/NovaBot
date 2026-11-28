@@ -24,6 +24,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.Duration;
 
+import static org.frostnova.nova.core.config.ui.ConfigurationFileServiceFixture.configFiles;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
@@ -68,7 +69,7 @@ class SensitiveReauthTest {
     void setUp() throws IOException {
         Path config = dir.resolve("application.yml");
         Files.writeString(config, TEMPLATE, StandardCharsets.UTF_8);
-        ConfigurationFileService fileService = new ConfigurationFileService(config);
+        ConfigurationFileService fileService = configFiles(config);
 
         NovaCoreProperties properties = new NovaCoreProperties();
         properties.getLive().setLiveDataPath(dir.resolve("data.json").toString());

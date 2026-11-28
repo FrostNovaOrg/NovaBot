@@ -2,7 +2,6 @@ package org.frostnova.nova.core.config.ui;
 
 import com.alibaba.fastjson2.JSONObject;
 import org.frostnova.nova.core.config.NovaCoreProperties;
-import org.frostnova.nova.core.service.PushTemplateDefaults;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -13,10 +12,10 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 
+import static org.frostnova.nova.core.config.ui.ConfigurationFileServiceFixture.configFiles;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
-import static org.mockito.Mockito.mock;
 
 /**
  * 配置界面读数里的备份保留份数：界面该显示生效值，不是文件原文
@@ -56,33 +55,10 @@ class BackupKeepEchoTest {
         properties.getConfigUi().setBackupKeep(boundBackupKeep);
         properties.getLive().setLiveDataPath(dir.resolve("data.json").toString());
 
-        controller = new ConfigUiController(
-                new ConfigurationMetadataService(),
-                new ConfigurationFileService(config),
-                properties,
-                mock(org.frostnova.nova.core.datasource.AbstractDataSource.class),
-                mock(org.springframework.beans.factory.ObjectProvider.class),
-                mock(ConfigurationValidator.class),
-                mock(org.frostnova.nova.core.service.NovaSenderService.class),
-                mock(org.frostnova.nova.core.sender.NovaMessageSender.class),
-                mock(org.springframework.beans.factory.ObjectProvider.class),
-                mock(org.frostnova.nova.core.health.PushActivityRecorder.class),
-                mock(org.frostnova.nova.core.service.NovaEventHandlerService.class),
-                mock(org.frostnova.nova.core.datasource.DataSourceServiceRegistry.class),
-                mock(ConfigurationLevelResolver.class),
-                new ConfigurationLabelResolver(mock(org.springframework.context.ApplicationContext.class)),
-                new ConfigurationEffectResolver(mock(org.springframework.context.ApplicationContext.class)),
-                new ConfigurationDangerResolver(mock(org.springframework.context.ApplicationContext.class)),
-                RuntimeConfigurationApplier.bench(properties).build(),
-                mock(org.springframework.beans.factory.ObjectProvider.class),
-                mock(org.springframework.beans.factory.ObjectProvider.class),
-                mock(org.springframework.beans.factory.ObjectProvider.class),
-                mock(org.frostnova.nova.core.sender.PushGate.class),
-                mock(org.frostnova.nova.core.service.LiveDataService.class),
-                mock(org.frostnova.nova.core.timeline.TimelineStore.class),
-                mock(org.frostnova.nova.core.config.ui.auth.ConfigUiAuthService.class),
-                new PushTemplateDefaults(new NovaCoreProperties()),
-                mock(UpdateCheckService.class));
+        controller = ConfigUiControllerFixture.builder(properties)
+                .metadataService(new ConfigurationMetadataService())
+                .fileService(configFiles(config))
+                .build();
     }
 
     private JSONObject values() {

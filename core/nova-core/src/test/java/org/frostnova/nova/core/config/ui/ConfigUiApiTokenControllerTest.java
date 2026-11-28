@@ -46,6 +46,7 @@ import java.time.Instant;
 import java.util.List;
 import java.util.stream.Stream;
 
+import static org.frostnova.nova.core.config.ui.ConfigurationFileServiceFixture.configFiles;
 import static org.junit.jupiter.api.Assertions.*;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
@@ -118,7 +119,7 @@ class ConfigUiApiTokenControllerTest extends OidcTestSupport {
         var plugins = new DefaultListableBeanFactory();
         plugins.registerSingleton("report", new ReportApi());
         registry = new NovaApiConfiguration().novaApiRegistry(plugins.getBeanProvider(NovaApiProvider.class));
-        var files = new ConfigurationFileService(directory.resolve("application.yml"));
+        var files = configFiles(directory.resolve("application.yml"));
         var interceptor = new ConfigUiApiInterceptor(auth, properties, platforms);
         var security = new ConfigUiSecurityFilter("test-operator-token", new IpMatcher(List.of("127.0.0.0/8")), auth,
                 properties.getConfigUi().getAuth(), properties.getConfigUi().getAgreement(), () -> { });

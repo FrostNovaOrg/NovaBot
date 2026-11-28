@@ -23,6 +23,7 @@ import java.time.Instant;
 import java.util.List;
 import java.util.Map;
 
+import static org.frostnova.nova.core.config.ui.ConfigurationFileServiceFixture.configFiles;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -98,7 +99,7 @@ class ImageAllowedNetworksSaveTest {
         JSONObject saved = save("192.168.1.30\n\n10.0.0.0/24\nfd00::/8", 200);
         assertTrue(saved.getBooleanValue("success"), saved::toJSONString);
         assertEquals(List.of(KEY), saved.getList("restartRequired", String.class), saved::toJSONString);
-        var source = new MapConfigurationPropertySource(new ConfigurationFileService(config).readAsLoaded());
+        var source = new MapConfigurationPropertySource(configFiles(config).readAsLoaded());
         var bound = new Binder(source).bind("novabot.core", NovaCoreProperties.class).get();
         assertEquals(List.of("192.168.1.30", "10.0.0.0/24", "fd00::/8"), bound.getPush().getImageAllowedNetworks());
 

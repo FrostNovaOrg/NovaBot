@@ -1,5 +1,6 @@
 package org.frostnova.nova.adapter.onebot.service;
 
+import org.frostnova.nova.core.alert.LoopbackPort;
 import com.alibaba.fastjson2.JSONObject;
 import org.frostnova.nova.adapter.onebot.config.OneBotAdapterPluginProperties;
 import org.frostnova.nova.adapter.onebot.health.OneBotConnectionState;

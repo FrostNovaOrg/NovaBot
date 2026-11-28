@@ -117,6 +117,12 @@
                 <artifactId>nova-core</artifactId>
                 <version>${nova-core.version}</version>
             </dependency>
+            <dependency>
+                <groupId>org.frostnova.nova</groupId>
+                <artifactId>nova-core</artifactId>
+                <version>${nova-core.version}</version>
+                <type>test-jar</type>
+            </dependency>
 
             <dependency>
                 <groupId>com.alibaba.fastjson2</groupId>

@@ -1,5 +1,6 @@
 package org.frostnova.nova.adapter.onebot.service;
 
+import org.frostnova.nova.core.alert.LoopbackPort;
 import ch.qos.logback.classic.Logger;
 import ch.qos.logback.classic.spi.ILoggingEvent;
 import ch.qos.logback.core.read.ListAppender;

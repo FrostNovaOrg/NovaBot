@@ -108,35 +108,17 @@ class DatasourceBackupTest {
         when(clock.getZone()).thenReturn(ZoneOffset.UTC);
         when(clock.instant()).thenAnswer(invocation -> START.plusSeconds(ticks.get()));
 
-        controller = new ConfigUiController(
-                mock(ConfigurationMetadataService.class),
-                mock(ConfigurationFileService.class),
-                properties,
-                dataSource,
-                healthProbes,
-                validator,
-                senderService,
-                mock(org.frostnova.nova.core.sender.NovaMessageSender.class),
-                mock(ObjectProvider.class),
-                mock(org.frostnova.nova.core.health.PushActivityRecorder.class),
-                handlerService,
-                mock(org.frostnova.nova.core.datasource.DataSourceServiceRegistry.class),
-                mock(ConfigurationLevelResolver.class),
-                new ConfigurationLabelResolver(mock(org.springframework.context.ApplicationContext.class)),
-                new ConfigurationEffectResolver(mock(org.springframework.context.ApplicationContext.class)),
-                new ConfigurationDangerResolver(mock(org.springframework.context.ApplicationContext.class)),
-                RuntimeConfigurationApplier.bench(properties).build(),
-                mock(ObjectProvider.class),
-                mock(ObjectProvider.class),
-                mock(ObjectProvider.class),
-                mock(org.frostnova.nova.core.sender.PushGate.class),
-                mock(org.frostnova.nova.core.service.LiveDataService.class),
-                timeline,
-                mock(ConfigUiAuthService.class),
-                new PushTemplateDefaults(properties),
-                mock(UpdateCheckService.class),
-                mock(AlertService.class),
-                clock);
+        controller = ConfigUiControllerFixture.builder(properties)
+                .dataSource(dataSource)
+                .healthProbes(healthProbes)
+                .validator(validator)
+                .senderService(senderService)
+                .handlerService(handlerService)
+                .timeline(timeline)
+                .templateDefaults(new PushTemplateDefaults(properties))
+                .alertService(mock(AlertService.class))
+                .backupClock(clock)
+                .build();
     }
 
     @Test

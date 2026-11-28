@@ -111,14 +111,10 @@ class ChannelSettingsIntegrationTest {
                     public Instant instant() { time = time.plusSeconds(5); return time; }
                 });
         when(provider.getIfAvailable()).thenReturn(dispatcher);
-        var constructor = Arrays.stream(ConfigUiController.class.getConstructors()).min(Comparator.comparingInt(java.lang.reflect.Constructor::getParameterCount)).orElseThrow();
-        Object[] args = Arrays.stream(constructor.getParameterTypes()).map(type -> {
-            if (type == NovaCoreProperties.class) return props;
-            if (type == AbstractDataSource.class) return source;
-            if (type == ConfigurationValidator.class) return validator;
-            return mock(type);
-        }).toArray();
-        config = (ConfigUiController) constructor.newInstance(args);
+        config = ConfigUiControllerFixture.builder(props)
+                .dataSource(source)
+                .validator(validator)
+                .build();
     }
 
     // 多人管理时，每次保存、删除、静音、删订阅和签发口令都要查得到操作者，且不能泄露凭据。

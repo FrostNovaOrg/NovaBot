@@ -28,11 +28,15 @@ import java.time.Duration;
 import java.util.List;
 import java.util.Map;
 
+import static org.frostnova.nova.core.config.ui.ConfigurationFileServiceFixture.configFiles;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.mockito.Mockito.anyMap;
+import static org.mockito.Mockito.doThrow;
+import static org.mockito.Mockito.spy;
 
 /**
  * 改口令与「用启动令牌重设口令」
@@ -91,7 +95,7 @@ class PasswordChangeTest {
     void setUp() throws IOException {
         config = dir.resolve("application.yml");
         Files.writeString(config, TEMPLATE, StandardCharsets.UTF_8);
-        fileService = new ConfigurationFileService(config);
+        fileService = configFiles(config);
 
         properties = new NovaCoreProperties();
         NovaCoreProperties.ConfigUi.Auth auth = properties.getConfigUi().getAuth();
@@ -530,12 +534,8 @@ class PasswordChangeTest {
     @Test
     @DisplayName("🔴 新口令写不进文件：回 500 说保存失败，口令一个字没改")
     void saveFailureIsReportedAsServerError() throws IOException {
-        ConfigurationFileService broken = new ConfigurationFileService(config) {
-            @Override
-            public synchronized List<String> write(Map<String, String> changes) throws IOException {
-                throw new IOException("磁盘满了");
-            }
-        };
+        ConfigurationFileService broken = spy(configFiles(config));
+        doThrow(new IOException("磁盘满了")).when(broken).write(anyMap());
         ConfigUiAuthController brokenController = new ConfigUiAuthController(authService, broken, properties);
         MockHttpServletRequest mine = request(ConfigUiSession.Channel.PASSWORD);
 

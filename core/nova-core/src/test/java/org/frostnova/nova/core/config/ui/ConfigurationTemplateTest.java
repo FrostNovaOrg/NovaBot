@@ -23,6 +23,7 @@ import java.util.TreeSet;
 
 import org.springframework.core.io.ClassPathResource;
 
+import static org.frostnova.nova.core.config.ui.ConfigurationFileServiceFixture.configFiles;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -143,7 +144,7 @@ class ConfigurationTemplateTest {
         Path config = dir.resolve("application.yml");
         assertFalse(Files.exists(config), "夹具起点：文件得是不存在的，否则下面量的是「已有的件不被覆盖」");
 
-        assertTrue(new ConfigurationFileService(config).createIfAbsent(), "这一趟应当真的建了文件");
+        assertTrue(configFiles(config).createIfAbsent(), "这一趟应当真的建了文件");
         return config;
     }
 
@@ -211,7 +212,7 @@ class ConfigurationTemplateTest {
     @DisplayName("④ 写口·阳性 —— 文件不在时保存一项，文件出得来、那一项是新值、其余仍是默认")
     void firstSaveCreatesTheFile() throws IOException {
         Path config = dir.resolve("application.yml");
-        ConfigurationFileService service = new ConfigurationFileService(config);
+        ConfigurationFileService service = configFiles(config);
         assertFalse(Files.exists(config), "夹具起点：文件不存在");
 
         List<String> changed = service.write(Map.of("novabot.core.push.quiet-start", "23:00"));
@@ -481,7 +482,7 @@ class ConfigurationTemplateTest {
                       quiet-start:
                 """, StandardCharsets.UTF_8);
 
-        ConfigurationFileService service = new ConfigurationFileService(config);
+        ConfigurationFileService service = configFiles(config);
         assertFalse(service.createIfAbsent(), "文件已经在了，不该再建一次");
 
         service.write(Map.of("novabot.core.push.quiet-start", "23:00"));

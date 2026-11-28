@@ -25,9 +25,13 @@ import java.time.Instant;
 import java.util.List;
 import java.util.Map;
 
+import static org.frostnova.nova.core.config.ui.ConfigurationFileServiceFixture.configFiles;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.mockito.Mockito.anyMap;
+import static org.mockito.Mockito.doThrow;
+import static org.mockito.Mockito.spy;
 
 /**
  * 绑定验证器出错时的回码，与关掉那一路同一个口径
@@ -76,7 +80,7 @@ class TotpEnrollFailureStatusTest {
                         password: %s
                         totp: false
                 """.formatted(PASSWORD), StandardCharsets.UTF_8);
-        fileService = new ConfigurationFileService(config);
+        fileService = configFiles(config);
         properties = new NovaCoreProperties();
         properties.getConfigUi().getAuth().setPassword(PASSWORD_HASH);
         properties.getConfigUi().getAuth().setTotp(false);
@@ -196,12 +200,8 @@ class TotpEnrollFailureStatusTest {
     @Test
     @DisplayName("🔴 密钥写不进文件：应 500，如实说保存失败，二次验证不绑")
     void saveFailureIsReportedAsServerError() throws IOException {
-        ConfigurationFileService broken = new ConfigurationFileService(config) {
-            @Override
-            public synchronized List<String> write(Map<String, String> changes) throws IOException {
-                throw new IOException("磁盘满了");
-            }
-        };
+        ConfigurationFileService broken = spy(configFiles(config));
+        doThrow(new IOException("磁盘满了")).when(broken).write(anyMap());
         ConfigUiAuthController brokenController = new ConfigUiAuthController(authService, broken, properties);
         MockHttpServletRequest mine = loggedIn();
         String pending = pendingSecret(mine);

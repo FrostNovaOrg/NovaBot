@@ -31,6 +31,7 @@ import java.nio.file.Path;
 import java.util.Comparator;
 import java.util.List;
 
+import static org.frostnova.nova.core.config.ui.ConfigurationFileServiceFixture.configFiles;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertInstanceOf;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
@@ -88,7 +89,7 @@ class ForwardedHeadersFullContextTest {
     }
 
     static ConfigurationFileService configurationFile() {
-        return new ConfigurationFileService(directory.resolve("application.yml"));
+        return configFiles(directory.resolve("application.yml"));
     }
 
     @BeforeEach

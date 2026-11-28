@@ -18,6 +18,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
+import static org.frostnova.nova.core.config.ui.ConfigurationFileServiceFixture.configFiles;
 import static org.junit.jupiter.api.Assertions.*;
 
 class ConfigurationScalarListTest {
@@ -33,7 +34,7 @@ class ConfigurationScalarListTest {
 
     private ConfigurationFileService service(String text) throws IOException {
         Files.writeString(config(), text);
-        return new ConfigurationFileService(config());
+        return configFiles(config());
     }
 
     private Binder binder() throws IOException {
