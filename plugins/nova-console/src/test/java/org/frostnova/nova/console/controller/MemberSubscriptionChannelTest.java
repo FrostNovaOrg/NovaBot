@@ -6,7 +6,7 @@ import org.frostnova.nova.core.command.CommandDispatcher;
 import org.frostnova.nova.core.command.CommandSettingsService;
 import org.frostnova.nova.core.config.NovaCoreProperties;
 import org.frostnova.nova.core.config.ui.*;
-import org.frostnova.nova.core.config.ui.auth.ConfigUiAccount;
+import org.frostnova.nova.core.plugin.console.ConfigUiAccount;
 import org.frostnova.nova.core.config.ui.auth.ConfigUiAuthService;
 import org.frostnova.nova.core.datasource.AbstractDataSource;
 import org.frostnova.nova.core.datasource.DataSourceServiceRegistry;
@@ -153,6 +153,25 @@ class MemberSubscriptionChannelTest {
         assertEquals(JSONObject.of("success", true, "message", "已移除 9300005"), body(clear(ADMIN, RANDOM, A, 9300005L)));
         assertEquals(JSONObject.of("success", true, "message", "已清空名单，移除 1 人"), body(clear(ADMIN, OTHERS, C, null)));
         assertEquals(4, state(ADMIN).getJSONArray("subscriptions").size());
+    }
+
+    // 抓的问题：配置文件里排在前面的别人条目被手改坏了，成员看得见自己通道上的名单，却清不了
+    @Test void memberCannotClearOwnListBecauseAnotherEntryIsBroken() throws Exception {
+        var users = JSONArray.parseArray(Files.readString(datasource));
+        users.add(0, "oops");
+        users.add(1, JSONObject.of("platform", "bilibili", "uid", "abc72005", "targets", JSONArray.of(target(OWN, true))));
+        users.add(2, JSONObject.of("platform", "bilibili", "uid", 72006, "targets", JSONArray.of("bad-target")));
+        Files.writeString(datasource, users.toJSONString(), StandardCharsets.UTF_8);
+
+        assertEquals(List.of(OWN + ":" + A, PAUSED + ":" + A), keys(state(MEMBER)), "读名单逐条跳过坏条目");
+        var cleared = clear(MEMBER, OWN, A, null);
+        assertEquals(200, cleared.getStatus(), body(cleared).toJSONString());
+        assertEquals(JSONObject.of("success", true, "message", "已清空名单，移除 2 人"), body(cleared));
+        assertTrue(subscriptions.list(QQ, OWN, A, "live").isEmpty());
+
+        // 坏条目不能顺带放行：不是这位主播通道的群照旧拒绝，名单不变
+        assertEquals(404, clear(MEMBER, OTHERS, A, null).getStatus());
+        assertEquals(List.of(9300004L), subscriptions.list(QQ, OTHERS, A, "live"));
     }
 
     /** ownPresent 为假时，甲的群 OWN 从推送配置里拿掉 */

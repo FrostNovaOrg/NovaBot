@@ -26,7 +26,6 @@ import org.springframework.web.servlet.config.annotation.WebMvcConfigurer;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.Map;
-import java.util.Objects;
 
 /** Authorize the handler Spring actually matched, including decoded request paths. */
 @Configuration(proxyBeanMethods = false)

@@ -3,7 +3,7 @@ package org.frostnova.nova.core.config.ui;
 import com.alibaba.fastjson2.JSONArray;
 import com.alibaba.fastjson2.JSONObject;
 import org.frostnova.nova.core.config.NovaCoreProperties;
-import org.frostnova.nova.core.config.ui.auth.ConfigUiAccount;
+import org.frostnova.nova.core.plugin.console.ConfigUiAccount;
 import org.frostnova.nova.core.config.ui.auth.ConfigUiAuthService;
 import org.frostnova.nova.core.datasource.AbstractDataSource;
 import org.frostnova.nova.core.datasource.DataSourceServiceRegistry;
@@ -143,6 +143,31 @@ class MemberSaveErrorScopeTest {
         assertEquals(200, member.status, member.body.toJSONString());
         assertTrue(member.body.getBooleanValue("success"), member.body.toJSONString());
         assertTrue(controller.datasourceUser("bilibili", "1").getJSONObject("user").getBooleanValue("enabled"));
+    }
+
+    // 抓的问题：别人条目的 uid 被手改成非数字字符串，成员的保存报错里带出了那个原值
+    @Test void memberSaveErrorCarriesRawValueFromAnotherEntry() throws Exception {
+        var users = JSONArray.of(user(1, false), JSONObject.of("platform", "bilibili", "uid", "abc72005", "targets", new JSONArray()));
+        write(users);
+        byte[] before = Files.readAllBytes(datasource);
+
+        var member = enableOwn(MEMBER);
+        assertEquals(400, member.status, member.body.toJSONString());
+        String text = member.body.toJSONString();
+        for (String leak : List.of("abc72005", "For input string", "第 2 个")) assertFalse(text.contains(leak), leak + " 漏出: " + text);
+        assertEquals(List.of(ConfigurationValidator.OTHER_ENTRIES), member.body.getList("issues", String.class));
+        assertArrayEquals(before, Files.readAllBytes(datasource), "存不了就不能写盘");
+
+        // 管理员看到的是指明哪一条的说明，不是异常原文
+        var admin = enableOwn(ADMIN);
+        assertEquals(400, admin.status, admin.body.toJSONString());
+        assertEquals(List.of("第 2 个主播缺少 uid，或 uid 不是数字"), admin.body.getList("issues", String.class));
+        assertFalse(admin.body.toJSONString().contains("For input string"), admin.body.toJSONString());
+
+        // 成员自己这一条的 uid 写坏时，照「自己这一条有问题」逐条说明
+        var validator = new ConfigurationValidator(mock(NovaEventHandlerService.class));
+        String own = JSONArray.of(JSONObject.of("platform", "bilibili", "uid", "abc", "targets", new JSONArray())).toJSONString();
+        assertEquals(List.of("第 1 个主播缺少 uid，或 uid 不是数字"), validator.validateMemberDatasource(own, Set.of(), Set.of("bilibili:abc")));
     }
 
     private record Reply(int status, JSONObject body) { }

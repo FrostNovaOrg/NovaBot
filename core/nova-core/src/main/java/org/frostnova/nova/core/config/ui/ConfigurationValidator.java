@@ -107,7 +107,7 @@ public class ConfigurationValidator {
 
             List<String> identity = hide && !submitted.contains(userKey(user)) ? others : issues;
             String where = "第 " + (i + 1) + " 个主播";
-            Long uid = user.getLong("uid");
+            Long uid = readUid(user);
             if (uid == null) {
                 identity.add(where + "缺少 uid，或 uid 不是数字");
             }
@@ -143,6 +143,19 @@ public class ConfigurationValidator {
             if (value instanceof JSONObject user && !Objects.equals(user, old.get(userKey(user)))) changed.add(userKey(user));
         }
         return changed;
+    }
+
+    /**
+     * 读主播的 uid，读不出（手改成「abc」这类非数字字符串时会抛异常）当作 uid 不是数字
+     * <p>
+     * 不让异常冒出去：那样保存报错就成了异常原文，连同那个原值一起交给保存的人。
+     */
+    private static Long readUid(JSONObject user) {
+        try {
+            return user.getLong("uid");
+        } catch (RuntimeException malformed) {
+            return null;
+        }
     }
 
     private static String userKey(JSONObject user) { return user.getString("platform") + ":" + user.getString("uid"); }
