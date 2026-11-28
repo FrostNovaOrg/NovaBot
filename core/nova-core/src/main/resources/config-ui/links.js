@@ -97,7 +97,7 @@ export async function refreshLinks(withTargets = false) {
 
     if (request !== linksLoad) return;
     renderStatus(status);
-    model = linksModel(status, login, linkCards, phrase('bot.impl', v => '机器人（' + v + '）', '机器人'));
+    model = linksModel(status, login, linkCards, phrase('bot.impl', v => v, '机器人'));
     renderBotChannel('bot', status.botChannel, () => refreshLinks(true),
       model.cards.find(card => card.key === 'bot')?.unused);
     model.cards.forEach(paint);
@@ -194,7 +194,7 @@ export async function loadTargets(force, statusRequest) {
   }
   if (current !== targetLoad) return;
   const channel = status.value?.botChannel;
-  const disabledNotice = channel?.enabled === false ? channel.name + ' 通道已停用。' : '';
+  const disabledNotice = channel?.enabled === false ? channel.name + '已停用。' : '';
   if (targets.status === 'rejected') {
     pick.innerHTML = '<option value="">群组与好友列表加载失败</option>';
     hint.textContent = disabledNotice || '机器人尚未连接，或暂时无响应。请先查看上方机器人卡片的状态。';

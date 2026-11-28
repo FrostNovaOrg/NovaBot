@@ -147,6 +147,31 @@ class OneBotHealthProbeTest {
     }
 
     @Test
+    @DisplayName("控制台自检使用机器人显示名，多台时带上各自的通道名")
+    void consoleNamesOneOrSeveralRobots() {
+        String first = OneBotAdapterPluginProperties.DEFAULT_PLATFORM;
+        String second = "another-robot";
+        var state = new OneBotConnectionState();
+        state.httpOk(first, "正常");
+        state.accountOffline(first, "已掉线");
+        var probe = probe(state);
+
+        HealthStatus single = probe.checkForConsole();
+        assertAll(
+                () -> assertTrue(single.summary().startsWith("NapCat 机器人：HTTP"), single.summary()),
+                () -> assertTrue(single.advice().startsWith("NapCat 机器人的 QQ 账号已掉线"), single.advice()),
+                () -> assertFalse(single.summary().contains(first) || single.advice().contains(first)));
+
+        state.httpFailed(second, OneBotConnectionState.Kind.TOKEN_INVALID, "403");
+        HealthStatus multiple = probe.checkForConsole();
+        assertAll(
+                () -> assertTrue(multiple.summary().contains("NapCat 机器人（" + first + "）：HTTP"), multiple.summary()),
+                () -> assertTrue(multiple.summary().contains("NapCat 机器人（" + second + "）：HTTP"), multiple.summary()),
+                () -> assertTrue(multiple.advice().contains("NapCat 机器人（" + first + "）的 QQ 账号已掉线"), multiple.advice()),
+                () -> assertTrue(multiple.advice().contains("NapCat 机器人（" + second + "）的 HTTP Token"), multiple.advice()));
+    }
+
+    @Test
     @DisplayName("HTTP 不通即判定为不可用, 并指明该查什么")
     void reportsDownWhenHttpUnreachable() {
         OneBotConnectionState state = new OneBotConnectionState();

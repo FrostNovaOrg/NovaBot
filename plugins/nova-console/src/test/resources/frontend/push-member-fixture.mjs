@@ -247,7 +247,7 @@ const cases = {
     const platform = drawer().querySelector('[aria-label="推送平台"]');
     assert.ok(platform, '多个平台应有下拉选择');
     assert.deepEqual(platform.querySelectorAll('option').map(option => [option.value, option.textContent]),
-      [['qq-onebot', 'NapCat（qq-onebot）'], ['qq-secondary', 'NapCat（qq-secondary）'], ['qq-official', '官方机器人']]);
+      [['qq-onebot', 'NapCat 机器人（qq-onebot）'], ['qq-secondary', 'NapCat 机器人（qq-secondary）'], ['qq-official', '官方机器人']]);
     platform.value = 'qq-secondary'; await platform.dispatchEvent({type: 'change'});
     await lookup('82002');
     assert.equal(new URL(requests.at(-1).url, 'http://localhost').searchParams.get('platform'), 'qq-secondary');
@@ -269,7 +269,7 @@ const cases = {
     await addDrawer();
     const platform = drawer().querySelector('[aria-label="推送平台"]');
     assert.deepEqual(platform.querySelectorAll('option').map(option => [option.value, option.textContent]),
-      [['qq-onebot', 'NapCat'], ['qq-official', '官方机器人']]);
+      [['qq-onebot', 'NapCat 机器人'], ['qq-official', '官方机器人']]);
     noDirectory();
   },
   // 已经添加的通道不能重复添加，灰色按钮旁应说明原因。

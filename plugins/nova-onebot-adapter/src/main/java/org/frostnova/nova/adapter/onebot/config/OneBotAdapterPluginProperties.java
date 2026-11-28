@@ -28,6 +28,10 @@ import java.util.List;
 public class OneBotAdapterPluginProperties {
     public static final String DEFAULT_PLATFORM = "qq-onebot";
 
+    public static String robotLabel(String platform, boolean multiple) {
+        return multiple ? NapCat.DISPLAY_NAME + "（" + platform + "）" : NapCat.DISPLAY_NAME;
+    }
+
     public boolean channelDisabled() {
         return !napcat.isEnabled();
     }
@@ -355,11 +359,13 @@ public class OneBotAdapterPluginProperties {
     @Setter
     public static class NapCat {
         public static final String ENABLED_KEY = "novabot.adapter.onebot.napcat.enabled";
-        public static final String DISABLED_REASON = "NapCat 通道已停用";
+        public static final String PROGRAM_NAME = "NapCat";
+        public static final String DISPLAY_NAME = PROGRAM_NAME + " 机器人";
+        public static final String DISABLED_REASON = DISPLAY_NAME + "已停用";
 
         /** 是否通过 NapCat 收发消息。关闭后保留连接配置，重新启用时立即连接。 */
         @ConfigEffect(ConfigEffect.Effect.IMMEDIATE)
-        @ConfigLabel("NapCat 通道")
+        @ConfigLabel(DISPLAY_NAME)
         @ConfigSummary("关闭后停止收发、体检和发往此通道的 QQ 告警。")
         private volatile boolean enabled = true;
 

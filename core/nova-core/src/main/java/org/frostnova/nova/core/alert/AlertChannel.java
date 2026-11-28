@@ -101,8 +101,13 @@ public interface AlertChannel {
      * @param status 结局
      * @param reason 没发出去时的原因；发出去了则为空
      * @param cause 没发出去时的异常，供工程日志打栈；不是异常造成时为空
+     * @param displayReason 测试告警在控制台显示的原因
      */
-    record SendResult(Status status, String reason, Throwable cause) {
+    record SendResult(Status status, String reason, Throwable cause, String displayReason) {
+        public SendResult(Status status, String reason, Throwable cause) {
+            this(status, reason, cause, reason);
+        }
+
         public enum Status {
             /**
              * 发出去了
@@ -136,6 +141,10 @@ public interface AlertChannel {
 
         public static SendResult failed(String reason, Throwable cause) {
             return new SendResult(Status.FAILED, reason, cause);
+        }
+
+        public static SendResult failedWithDisplayReason(String reason, String displayReason) {
+            return new SendResult(Status.FAILED, reason, null, displayReason);
         }
 
         public static SendResult uncertain(String reason) {

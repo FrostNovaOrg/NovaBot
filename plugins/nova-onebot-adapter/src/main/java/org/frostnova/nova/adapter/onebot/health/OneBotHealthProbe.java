@@ -74,6 +74,15 @@ public class OneBotHealthProbe implements HealthProbe {
 
     @Override
     public HealthStatus check() {
+        return check(false);
+    }
+
+    @Override
+    public HealthStatus checkForConsole() {
+        return check(true);
+    }
+
+    private HealthStatus check(boolean console) {
         if (properties.channelDisabled()) return HealthStatus.ok(OneBotAdapterPluginProperties.NapCat.DISABLED_REASON);
         Map<String, OneBotConnectionState.Entry> all = state.all();
         if (all.isEmpty()) {
@@ -88,16 +97,20 @@ public class OneBotHealthProbe implements HealthProbe {
         List<String> advices = new ArrayList<>();
         HealthStatus.Level worst = HealthStatus.Level.OK;
         String reason = "";
+        boolean multiple = all.size() > 1 || properties.getSenders().size() > 1;
+        String space = console ? "" : " ";
+        String possessive = space + "的";
 
         for (Map.Entry<String, OneBotConnectionState.Entry> item : all.entrySet()) {
             String sender = item.getKey();
+            String name = console ? OneBotAdapterPluginProperties.robotLabel(sender, multiple) : sender;
             OneBotConnectionState.Status http = item.getValue().getHttp();
             OneBotConnectionState.Status account = item.getValue().getAccount();
             OneBotConnectionState.Status websocket = item.getValue().getWebsocket();
 
             Optional<Long> slowMedian = slowMedian(item.getValue().getLatency());
 
-            summaries.add(sender + "：HTTP " + brief(http)
+            summaries.add(name + "：HTTP " + brief(http)
                     + " / 账号 " + briefAccount(account)
                     + " / WS " + brief(websocket)
                     + slowMedian.map(m -> " / 调用慢（中位 " + format(m) + "）").orElse(""));
@@ -106,19 +119,19 @@ public class OneBotHealthProbe implements HealthProbe {
             if (http.kind() != OneBotConnectionState.Kind.OK) {
                 worst = HealthStatus.Level.DOWN;
                 reason = "unreachable";
-                advices.add(sender + " " + advise(sender, http));
+                advices.add(name + space + advise(http));
             } else if (account.kind() == OneBotConnectionState.Kind.SERVICE_ABNORMAL) {
                 // 接口调得通不代表消息发得出去：账号掉线时一切看起来都正常，消息却无人收到
                 worst = HealthStatus.Level.DOWN;
                 if (!"unreachable".equals(reason)) {
                     reason = "account";
                 }
-                advices.add(sender + " 的 QQ 账号已掉线，接口仍可调用但消息不会送达，请到 OneBot 实现的界面重新扫码登录");
+                advices.add(name + possessive + " QQ 账号已掉线，接口仍可调用但消息不会送达，请到 OneBot 实现的界面重新扫码登录");
             } else if (websocket.kind() != OneBotConnectionState.Kind.OK
                     && websocket.kind() != OneBotConnectionState.Kind.DISABLED
                     && worst == HealthStatus.Level.OK) {
                 worst = HealthStatus.Level.DEGRADED;
-                advices.add(sender + " 的 Websocket " + websocket.detail() + "，消息仍可推送，但收不到群内事件");
+                advices.add(name + possessive + " Websocket " + websocket.detail() + "，消息仍可推送，但收不到群内事件");
             }
 
             // 慢与上面几项是并列的判据，不能放进同一条 else-if 链：
@@ -127,7 +140,7 @@ public class OneBotHealthProbe implements HealthProbe {
                 if (worst == HealthStatus.Level.OK) {
                     worst = HealthStatus.Level.DEGRADED;
                 }
-                advices.add(sender + " 的接口调用已明显变慢（最近 " + OneBotConnectionState.LATENCY_SAMPLES
+                advices.add(name + possessive + "接口调用已明显变慢（最近 " + OneBotConnectionState.LATENCY_SAMPLES
                         + " 次中位 " + format(slowMedian.get())
                         + "，最慢 " + item.getValue().getLatency().max().map(this::format).orElse("未知")
                         + "），接口仍然通，但带图的推送可能因超时被丢弃。"
@@ -194,7 +207,7 @@ public class OneBotHealthProbe implements HealthProbe {
      * <p>
      * 只说「异常」而不说下一步该做什么，使用者无从下手——排障成本高正是本项目最主要的可用性短板。
      */
-    private String advise(String sender, OneBotConnectionState.Status status) {
+    private String advise(OneBotConnectionState.Status status) {
         return switch (status.kind()) {
             case TOKEN_INVALID -> "的 HTTP Token 与 OneBot 实现中配置的不一致，请核对 one-bot-http-token";
             case UNREACHABLE -> "的 OneBot HTTP 服务连不上，请确认 NapCat 等实现已启动，且 one-bot-address 与 one-bot-http-port 填写正确；用 NapCat 时，它没登录（停在扫码页）也不开端口，先看它是否在等扫码";

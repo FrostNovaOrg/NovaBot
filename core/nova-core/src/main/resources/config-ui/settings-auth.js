@@ -177,7 +177,7 @@ function passwordCard() {
       title: '修改密码',
       body: operator
         ? '设置新密码后，启动令牌登录通道将自动关闭。'
-        : phrase('bot.impl',
+        : phrase('bot.program',
           v => '新密码至少 8 个字符。此处设置的是控制台密码，不是 ' + v + ' 的界面口令。',
           '新密码至少 8 个字符。此处设置的是控制台密码，不是机器人程序的界面口令。'),
       fields,

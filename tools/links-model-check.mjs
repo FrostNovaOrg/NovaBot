@@ -19,7 +19,7 @@
 import {accountCaption, cardAnchor, linksModel, resolveTarget, targetOptions}
   from '../core/nova-core/src/main/resources/config-ui/links-model.js';
 import {withPluginSteps} from '../core/nova-core/src/main/resources/config-ui/home-model.js';
-import {phrase, term} from '../core/nova-core/src/main/resources/config-ui/core.js';
+import {phrase} from '../core/nova-core/src/main/resources/config-ui/core.js';
 import {store} from '../core/nova-core/src/main/resources/config-ui/store.js';
 import {readFileSync} from 'node:fs';
 import {dirname, join} from 'node:path';
@@ -204,17 +204,17 @@ function askPhrase(name, fn) {
   }
 }
 
-askPhrase('①有词含「NapCat 等」', () => {
-  store.vocab = {'bot.impl': 'NapCat', 'bot.platform': 'QQ'};
-  const got = phrase('bot.impl', v => '机器人（' + v + ' 等）', '机器人');
-  if (!got.includes('NapCat 等')) {
+askPhrase('①有词时使用完整机器人名称', () => {
+  store.vocab = {'bot.impl': 'NapCat 机器人', 'bot.platform': 'QQ'};
+  const got = phrase('bot.impl', v => v, '机器人');
+  if (got !== 'NapCat 机器人') {
     throw new Error('实得「' + got + '」');
   }
 });
 
 askPhrase('②无词恰为「机器人」且不含「（」', () => {
   store.vocab = {};
-  const got = phrase('bot.impl', v => '机器人（' + v + ' 等）', '机器人');
+  const got = phrase('bot.impl', v => v, '机器人');
   if (got !== '机器人' || got.includes('（')) {
     throw new Error('实得「' + got + '」');
   }
@@ -223,7 +223,7 @@ askPhrase('②无词恰为「机器人」且不含「（」', () => {
 askPhrase('③log 那句无词时不含「（」且含「机器人的日志」', () => {
   store.vocab = {'bot.platform': 'QQ'};
   const got = phrase('bot.impl',
-    v => term('bot.platform', '聊天平台') + ' 机器人（' + v + '）的日志不在此处，请在其自身的界面中查看。',
+    v => v + '的日志不在此处，请在机器人程序的界面中查看。',
     '机器人的日志不在此处，请在机器人自身的界面中查看。');
   if (got.includes('（') || !got.includes('机器人的日志')) {
     throw new Error('实得「' + got + '」');

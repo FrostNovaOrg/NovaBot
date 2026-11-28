@@ -143,7 +143,7 @@ export function pushPlatformLabel(platform, adapters = {}, displayNames = {}) {
     return Object.hasOwn(displayNames, platform) ? displayNames[platform] || platform : platform;
   }
   const multiple = Object.values(adapters).filter(value => value === 'onebot').length > 1;
-  return multiple ? 'NapCat（' + platform + '）' : 'NapCat';
+  return multiple ? 'NapCat 机器人（' + platform + '）' : 'NapCat 机器人';
 }
 
 export function isOfficialGroup(platform, type) {

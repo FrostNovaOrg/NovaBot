@@ -86,6 +86,9 @@ public interface BotConnectionTester {
     /** 连接卡上的通道开关。未提供开关的适配器沿用原有连接表单。 */
     default Optional<ChannelSwitch> channelSwitch() { return Optional.empty(); }
 
+    /** 审计记录中的通道名称。 */
+    default String channelSwitchAuditName(ChannelSwitch channel) { return channel.name(); }
+
     record ChannelSwitch(String key, String name, boolean enabled, String alertWarning, List<String> platforms) {}
 
     /**

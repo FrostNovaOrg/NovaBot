@@ -294,7 +294,7 @@ await check('通道列表和通道页标出各自的机器人', async () => {
     await push.showPush('1', '');
     const rows = right().filter(node => node.className === 'rowcard');
     for (const [index, label, numberLabel, tail] of [
-      [0, 'NapCat（qq）', '群号 11', 'qq|1|11'],
+      [0, 'NapCat 机器人（qq）', '群号 11', 'qq|1|11'],
       [1, '官方机器人', '编号 ' + group.num, 'qq-official|1|' + group.num],
     ]) {
       assert.ok(all(rows[index]).some(node => node.className.includes('nv-pill') && node.textContent === label),
@@ -374,10 +374,10 @@ await check('首次保存 NapCat 后同一页标明新通道的机器人', async
   assert.equal(firstConnectionUser.targets[0]?.platform, 'qq-onebot');
 
   await push.showPush('4', '');
-  const hasNapCat = root => all(root).some(node => node.className.includes('nv-pill') && node.textContent === 'NapCat');
-  assert.ok(hasNapCat(byClass('rowcard')), '首次接通后通道列表缺少 NapCat');
+  const hasNapCat = root => all(root).some(node => node.className.includes('nv-pill') && node.textContent === 'NapCat 机器人');
+  assert.ok(hasNapCat(byClass('rowcard')), '首次接通后通道列表缺少 NapCat 机器人');
   await push.showPush('4', 'qq-onebot|1|42');
-  assert.ok(hasNapCat(byClass('chead')), '首次接通后通道页缺少 NapCat');
+  assert.ok(hasNapCat(byClass('chead')), '首次接通后通道页缺少 NapCat 机器人');
 });
 
 console.log('跑了 ' + checks + ' 格，红 ' + failures.length + ' 格');

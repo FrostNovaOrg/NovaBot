@@ -3,6 +3,7 @@ package org.frostnova.nova.adapter.onebot.alert;
 import com.alibaba.fastjson2.JSONObject;
 import org.frostnova.nova.adapter.onebot.config.OneBotAdapterPluginProperties;
 import org.frostnova.nova.adapter.onebot.health.OneBotConnectionState;
+import org.frostnova.nova.adapter.onebot.model.OneBotSender;
 import org.frostnova.nova.core.alert.AlertChannel;
 import org.frostnova.nova.core.alert.AlertRecipientField;
 import org.frostnova.nova.core.alert.AlertService;
@@ -356,19 +357,24 @@ class QqAlertChannelTest {
         private static final String SAID_DELIVERED = "已向 QQ 发送一条测试告警，请确认是否收到。";
 
         private static final String SAID_NO_PLATFORM =
-                "QQ 这一路发不出去：没有找到推送平台「qq-onebot」。请先到「连接」页添加这个机器人，再到「设置 → 告警」里把「发给谁」重新选一次。";
+                "没有找到 NapCat 机器人";
 
         private static final String SAID_OFFLINE =
-                "QQ 这一路发不出去：推送平台「qq-onebot」的 QQ 已经掉线。请到机器人程序里重新扫码登录。";
+                "NapCat 机器人的 QQ 已经掉线";
 
         private static final String SAID_UNREACHABLE =
-                "QQ 这一路发不出去：推送平台「qq-onebot」的机器人连不上。请确认机器人程序已启动，地址和端口与「连接」页一致；停在扫码页时端口是关的，要先登录。";
+                "NapCat 机器人连不上";
 
         private static final String SAID_TOKEN =
-                "QQ 这一路发不出去：推送平台「qq-onebot」的 Token 不对。请把「连接」页的 Token 改成和机器人程序里一样。";
+                "NapCat 机器人的 Token 不对";
 
         private static final String SAID_NEVER_SEEN =
-                "QQ 这一路发不出去：推送平台「qq-onebot」的机器人还没连上。请到「连接」页确认地址和端口，并确认机器人程序已启动、QQ 已登录。";
+                "NapCat 机器人还没连上";
+
+        private void assertReason(AlertService.TestResult result, String reason) {
+            assertTrue(result.message().contains(reason), result.message());
+            assertFalse(result.message().contains("qq-onebot"), result.message());
+        }
 
         @Test
         @DisplayName("机器人在线时，「发一条测试」要说已经发出")
@@ -398,7 +404,7 @@ class QqAlertChannelTest {
             AlertService.TestResult result = testQq(qq(rig));
 
             assertEquals(AlertService.TestResult.Status.FAILED, result.status(), result.message());
-            assertEquals(SAID_NO_PLATFORM, result.message());
+            assertReason(result, SAID_NO_PLATFORM);
             assertNothingDelivered(deliveries, "没配平台就不该把告警送出去");
         }
 
@@ -412,7 +418,7 @@ class QqAlertChannelTest {
             }));
 
             assertEquals(AlertService.TestResult.Status.FAILED, result.status(), result.message());
-            assertEquals(SAID_OFFLINE, result.message());
+            assertReason(result, SAID_OFFLINE);
             assertNothingDelivered(deliveries, "QQ 掉线就不该把告警送出去");
         }
 
@@ -424,7 +430,7 @@ class QqAlertChannelTest {
                     state.httpFailed("qq-onebot", OneBotConnectionState.Kind.UNREACHABLE, "连接被拒绝")));
 
             assertEquals(AlertService.TestResult.Status.FAILED, result.status(), result.message());
-            assertEquals(SAID_UNREACHABLE, result.message());
+            assertReason(result, SAID_UNREACHABLE);
             assertNothingDelivered(deliveries, "连不上就不该把告警送出去");
         }
 
@@ -436,8 +442,29 @@ class QqAlertChannelTest {
                     state.httpFailed("qq-onebot", OneBotConnectionState.Kind.TOKEN_INVALID, "Token 不正确")));
 
             assertEquals(AlertService.TestResult.Status.FAILED, result.status(), result.message());
-            assertEquals(SAID_TOKEN, result.message());
+            assertReason(result, SAID_TOKEN);
             assertNothingDelivered(deliveries, "Token 不对就不该把告警送出去");
+        }
+
+        @Test
+        @DisplayName("配置多个机器人时，测试告警的失败原因带上通道名")
+        void testNamesTheConfiguredChannelWhenSeveralRobotsExist() {
+            var settings = properties(PushTargetType.FRIEND.getCode(), 10000L);
+            String platform = settings.getAlert().getPlatform();
+            var first = new OneBotSender();
+            first.setName(platform);
+            var second = new OneBotSender();
+            second.setName("another-robot");
+            settings.getSenders().addAll(List.of(first, second));
+            var rig = rig(new NovaCoreProperties(), (headers, params) -> null, true);
+            rig.connections.httpFailed(platform, OneBotConnectionState.Kind.TOKEN_INVALID, "403");
+            var channel = new QqAlertChannel(settings, rig.messages, rig.senders, rig.connections);
+
+            var result = testQq(channel);
+            assertEquals(AlertService.TestResult.Status.FAILED, result.status(), result.message());
+            assertTrue(result.message().contains("NapCat 机器人（" + platform + "）的 Token 不对"), result.message());
+            var failure = assertThrows(IllegalStateException.class, () -> channel.send("告警", "测试"));
+            assertTrue(failure.getMessage().contains("推送平台「" + platform + "」的 Token"), failure.getMessage());
         }
 
         @Test
@@ -447,7 +474,7 @@ class QqAlertChannelTest {
             AlertService.TestResult result = testQq(channel(true, deliveries, state -> { }));
 
             assertEquals(AlertService.TestResult.Status.FAILED, result.status(), result.message());
-            assertEquals(SAID_NEVER_SEEN, result.message());
+            assertReason(result, SAID_NEVER_SEEN);
             assertNothingDelivered(deliveries, "还没连上过就不该把告警送出去");
         }
 

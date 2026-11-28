@@ -91,7 +91,7 @@ if (process.argv[2] === 'cards') {
   const sent = [];
   const api = async (path, request) => {
     switch (path) {
-      case '/status': return {botChannel: {name: 'NapCat', enabled}};
+      case '/status': return {botChannel: {name: 'NapCat 机器人', enabled}};
       case '/bot/targets?type=group': return {items: [
         ...(enabled ? [{sender: 'qq-onebot', num: 1001, name: '测试群'}] : []),
         ...(official ? [{sender: 'qq-official', num: 2001, name: '官方群'}] : []),
@@ -115,7 +115,7 @@ if (process.argv[2] === 'cards') {
     await links.loadTargets(false);
     check('停用后说明原因，按可用目标决定能否发送 ' + official, () => {
       const panel = $('#card-test').textContent;
-      assert.match(panel, /NapCat 通道已停用/);
+      assert.match(panel, /NapCat 机器人已停用/);
       assert.doesNotMatch(panel, /尚未加入|加入群组|添加为好友|测试群|测试好友/);
       assert.equal($('#test-send').disabled, !official);
     });

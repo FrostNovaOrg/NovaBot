@@ -1,5 +1,6 @@
 package org.frostnova.nova.adapter.onebot.console;
 
+import org.frostnova.nova.adapter.onebot.config.OneBotAdapterPluginProperties.NapCat;
 import org.frostnova.nova.core.config.ui.vocab.ConsoleVocabulary;
 import org.frostnova.nova.core.plugin.NovaComponent;
 import lombok.extern.slf4j.Slf4j;
@@ -27,7 +28,8 @@ public class OneBotConsoleVocabulary implements ConsoleVocabulary {
     public Map<String, String> terms() {
         Map<String, String> terms = new LinkedHashMap<>();
         terms.put("bot.platform", "QQ");
-        terms.put("bot.impl", "NapCat");
+        terms.put("bot.impl", NapCat.DISPLAY_NAME);
+        terms.put("bot.program", NapCat.PROGRAM_NAME);
         terms.put("bot.family", "OneBot 实现");
         terms.put("bot.impl.hint", "NapCat、Lagrange 等 OneBot 实现");
         terms.put("bot.target.group", "群号");

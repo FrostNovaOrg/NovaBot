@@ -1297,12 +1297,15 @@ public class ConfigUiController {
             List<String> changedKeys = fileService.write(toWrite);
             ConfigUiOperationAdvice.changedKeys(changedKeys);
             if (!changedKeys.isEmpty() && ConfigUiAccess.request() != null) {
-                botChannel().filter(channel -> changedKeys.contains(channel.key())).ifPresent(channel -> {
-                    String value = toWrite.get(channel.key());
-                    String action = value == null || Boolean.parseBoolean(value) ? "启用" : "停用";
-                    ConfigUiAccess.request().setAttribute(ConfigUiOperationFilter.ACTION,
-                            new ConfigUiOperationCatalog.Action("BOT_CHANNEL_TOGGLE", action + " " + channel.name() + " 通道", Map.of()));
-                });
+                connectionTesters.orderedStream().findFirst().ifPresent(tester ->
+                        tester.channelSwitch().filter(channel -> changedKeys.contains(channel.key())).ifPresent(channel -> {
+                            String value = toWrite.get(channel.key());
+                            String action = value == null || Boolean.parseBoolean(value) ? "启用" : "停用";
+                            String name = Objects.requireNonNullElse(tester.channelSwitchAuditName(channel), channel.name());
+                            String description = action + " " + name + " 通道";
+                            ConfigUiAccess.request().setAttribute(ConfigUiOperationFilter.ACTION,
+                                    new ConfigUiOperationCatalog.Action("BOT_CHANNEL_TOGGLE", description, Map.of()));
+                        }));
             }
 
             // 只对真正落盘的那几个键动运行中的配置：送上来但值没变的项不该触发任何副作用。
