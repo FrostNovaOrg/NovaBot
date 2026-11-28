@@ -40,7 +40,7 @@ public class StreamersConsolePageProvider implements ConsolePageProvider {
 
     @Override
     public int order() {
-        return 30;
+        return 15;
     }
 
     /**

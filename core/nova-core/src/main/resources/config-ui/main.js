@@ -140,8 +140,7 @@ const topPageIds = new Set();
  * （地址 #/settings/<页标识>）、与内置页并列的一整页（地址 #/<页标识>），
  * 或首页一张卡（不占导航、无独立地址）。
  * 核心不认识任何一个具体平台，也就无从判断某一页该摆在哪儿。
- * 与插件之间的约定一个字未改：仍是清单里的 id/displayName/script，
- * 加上脚本导出的 render/refresh/status ——它们不知道自己被挂在哪里。
+ * 清单可为整页指定父页，页面仍通过脚本导出的 render/refresh/status 接入。
  * refresh 调的时机不止一处：进页、整体载入、设置页存完之后的重取都会来一遍
  * （有草稿的页也会被调到），refresh 得按内存里那份状态重画并留住草稿。
  */
@@ -160,6 +159,7 @@ async function mountPages(attempt) {
     // 取不到清单只是没有平台页，控制台其余部分照常
     return;
   }
+  store.pages = list;
 
   // 一个折进设置页的插件页都没有时整块不显示：一个点开是空的折页，比没有这个折页更费解。
   // 只数 SETTINGS：顶级页、连接卡与首页卡都不进这个折页，有它们不等于折页里有子页
@@ -273,8 +273,16 @@ function navIcon(meta) {
   return NAV_ICON_SHELL + (shape || NAV_ICON_DEFAULT) + '</svg>';
 }
 
+/** 父页对当前账号可用时，子页使用它的导航入口。 */
+function hasNavParent(parent) {
+  if (Object.hasOwn(PAGE_TAB, parent)) {
+    return store.role !== 'MEMBER' || MEMBER_BUILTIN_PAGES.has(parent);
+  }
+  return store.pages.some(page => page.slot === SLOT_TOP && page.id === parent);
+}
+
 /**
- * 建出与内置页并列的一整页：侧栏入口在「设置」之前，容器追加到主区
+ * 整页容器追加到主区，有独立入口时再加入导航。
  *
  * 入口是「图标在前、文字在后」，与内置四条同形：先写图标再补文字，
  * 反过来写的话，后一句会把前一句整块换掉，而屏幕上只是又少了一个图标。
@@ -285,16 +293,23 @@ function mountTopPage(meta) {
   topPageIds.add(meta.id);
 
   const nav = $('#nav');
-  const settings = nav && nav.querySelector('[data-page="settings"]');
-  const link = el('a');
-  link.href = '#/' + meta.id;
-  link.dataset.page = meta.id;
-  link.innerHTML = navIcon(meta);
-  link.append(meta.displayName);
-  if (settings) nav.insertBefore(link, settings);
-  else if (nav) nav.appendChild(link);
-  // 内置入口在载入时绑过「再点当前项也走一遍」；动态加上的这一条当时还不在
-  link.addEventListener('click', () => { if (location.hash === link.getAttribute('href')) applyRoute(); });
+  if (nav && (!meta.parent || !hasNavParent(meta.parent))) {
+    const link = el('a');
+    link.href = '#/' + meta.id;
+    link.dataset.page = meta.id;
+    link.innerHTML = navIcon(meta);
+    link.append(meta.displayName);
+
+    let before = nav.querySelector('[data-page="settings"]');
+    if (meta.id === 'streamers' || meta.id === 'push') {
+      // 旧录包里推送先到，两项仍按主播、推送的顺序紧接首页。
+      const previous = meta.id === 'push' ? nav.querySelector('[data-page="streamers"]') : null;
+      before = (previous || nav.querySelector('[data-page="home"]'))?.nextElementSibling || null;
+    }
+    nav.insertBefore(link, before);
+    // 动态入口也支持再点当前项时刷新。
+    link.addEventListener('click', () => { if (location.hash === link.getAttribute('href')) applyRoute(); });
+  }
 
   const section = el('section', 'page');
   section.id = 'page-' + meta.id;
@@ -807,13 +822,15 @@ function applyRoute(withData = true) {
   }
   route = name;
 
+  const parent = topPage?.meta.parent;
+  const navPage = parent && hasNavParent(parent) ? parent : name;
   document.querySelectorAll('#nav a').forEach(a => {
-    if (a.dataset.page === name) a.setAttribute('aria-current', 'page');
+    if (a.dataset.page === navPage) a.setAttribute('aria-current', 'page');
     else a.removeAttribute('aria-current');
   });
   // 侧栏底部的「访问令牌」不在导航条里，选中标记照导航那一套另记一次
   document.querySelectorAll('#side-api-tokens').forEach(a => {
-    if (name === 'api-tokens') a.setAttribute('aria-current', 'page');
+    if (navPage === 'api-tokens') a.setAttribute('aria-current', 'page');
     else a.removeAttribute('aria-current');
   });
   document.querySelectorAll('.page').forEach(x => x.classList.toggle('on', x.id === 'page-' + name));

@@ -10,6 +10,7 @@ const plugin = resolve(root, 'plugins/nova-console/src/main/resources/config-ui-
 const mode = process.argv[2] || 'requests';
 const single = mode.startsWith('single-');
 const unchanged = mode.startsWith('unchanged-');
+const parentNav = mode.endsWith('-parent-nav');
 const recovery = ['slow-plugins', 'retry-plugins', 'retry-member-plugins', 'plugin-version', 'plugin-version-next', 'missing-main', 'fallback-started'].includes(mode);
 const startup = mode.startsWith('loading-') || mode.startsWith('sidebar-');
 const role = mode === 'retry-member-plugins' ? 'MEMBER' : (recovery || mode === 'sidebar-admin' || (mode.startsWith('loading-') && !mode.startsWith('loading-member-')) || mode === 'admin' || mode === 'unchanged-admin-one') ? 'ADMIN' : mode === 'legacy' ? undefined : mode === 'unknown' ? 'OTHER' : 'MEMBER';
@@ -46,6 +47,10 @@ class Element {
   scrollIntoView(options) { this.scrollOptions = options; } focus() {} contains(node) { return walk(this).includes(node); }
   get firstChild() { return this.children[0]; }
   get lastChild() { return this.children.at(-1); }
+  get nextElementSibling() {
+    const siblings = this.parentNode?.children || [];
+    return siblings.slice(siblings.indexOf(this) + 1).find(node => node.tagName !== 'text') || null;
+  }
   get textContent() { return this.ownText + this.children.map(node => node.textContent).join(''); }
   set textContent(value) { this.ownText = String(value ?? ''); this.children = []; }
   set innerHTML(html) { this.raw = html; this.children = []; this.ownText = ''; parse(html, this); }
@@ -119,7 +124,7 @@ const location = {_hash: mode === 'nav' ? '#/settings' : '#/home', reload() {},
 };
 const window = {innerWidth: mode === 'single-narrow' ? 390 : 1280, location, addEventListener: (name, fn) => { (events[name] ||= []).push(fn); }, scrollTo() {}};
 const own = {uid: 71001, platform: 'bilibili', uname: 'Owner A', enabled: true, targets: 3};
-let assigned = single || mode === 'outbox-nav' || mode === 'unchanged-admin-one' ? [{...own, status: mode === 'single-disabled' ? 'DISABLED' : 'OFFLINE', face: 'https://external.example/avatar.jpg'}]
+let assigned = single || ['outbox-nav', 'outbox-parent-nav', 'unchanged-admin-one'].includes(mode) ? [{...own, status: mode === 'single-disabled' ? 'DISABLED' : 'OFFLINE', face: 'https://external.example/avatar.jpg'}]
   : mode === 'unchanged-multiple' ? [own, {...own, uid: 71002}] : [];
 let eventText = '自家屏蔽词事件';
 let needsAttention = mode !== 'single-no-attention';
@@ -134,7 +139,8 @@ const adminStatus = {...memberStatus, version: '1.2.3', runtime: {heapUsedMb: 12
 const requests = [], errors = [];
 const auth = {authenticated: true, enabled: true, accountId: 'member-a', role, email: 'member@example.com'};
 const pages = [{id: 'push', displayName: '推送', script: 'push.js', slot: 'top'}, {id: 'streamers', displayName: '主播', script: 'streamers.js', slot: 'top'}, {id: 'today', displayName: '今日', script: 'today.js', slot: 'home_card'}, {id: 'advanced', displayName: '高级插件', script: 'advanced.js', slot: 'settings'}];
-if (mode === 'outbox-nav') pages.push({id: 'outbox', displayName: '外发箱', script: 'outbox.js', slot: 'top'});
+if (mode === 'outbox-nav' || parentNav) pages.push({id: 'outbox', displayName: '外发箱', script: 'outbox.js', slot: 'top'});
+if (parentNav) pages.push({id: 'history', displayName: '记录', script: 'history.js', slot: 'top', parent: 'push'});
 let pending = 0;
 const fetch = async (url, options = {}) => {
   pending++; requests.push([options.method || 'GET', String(url)]);
@@ -172,7 +178,7 @@ const stubs = {
   'settings.js': ['copyConfigPath','discard','filterSettings','focusGroup','renderConfigPath','renderGeneral','save','stopWatchingGroups','toggleKeyNames'],
   'setup.js': ['notePlatformsArrived','openSetup','stopSetupPolling'],
   'tokens.js': ['clearIssuedToken','loadTokens'],
-  'outbox.js': ['render','refresh'], 'push.js': ['render','refresh'], 'advanced.js': ['render','refresh'],
+  'outbox.js': ['render','refresh'], 'push.js': ['render','refresh'], 'advanced.js': ['render','refresh'], 'history.js': ['render','refresh'],
 };
 const modules = new Map();
 const imports = [];
@@ -365,7 +371,7 @@ if (mode === 'home' || mode === 'admin') await check('全部事件入口 ' + rol
 });
 // 成员点日志、设置会看到空页；导航与直接地址都应只开放名下可用页面。
 if (mode === 'nav') await check('成员导航与直接地址', async () => {
-  assert.deepEqual(Array.from($('#nav').querySelectorAll('a')).filter(visible).map(a => a.dataset.page), ['home','push','streamers']);
+  assert.deepEqual(Array.from($('#nav').querySelectorAll('a')).filter(visible).map(a => a.dataset.page), ['home','streamers','push']);
   assert.ok(visible($('#side-manual'))); assert.ok(visible($('#personal-menu')));
   assert.equal($('#page-tabs').children.length, 0);
   for (const hash of ['#/settings','#/settings/advanced','#/log','#/links','#/setup']) { await go(hash); assert.equal(location.hash, '#/home', hash); }
@@ -426,7 +432,7 @@ if (mode === 'streamers' || mode === 'requests') {
 }
 // 管理员的导航、资源读数和今日开关仍应保留。
 if (['admin', 'legacy', 'unknown'].includes(mode)) await check('管理员保留原版导航首页', () => {
-  assert.deepEqual(Array.from($('#nav').querySelectorAll('a')).filter(visible).map(a => a.dataset.page), ['home','log','links','push','streamers','settings']);
+  assert.deepEqual(Array.from($('#nav').querySelectorAll('a')).filter(visible).map(a => a.dataset.page), ['home','streamers','push','links','log','settings']);
   assert.equal($('#run-mem').textContent, '12 / 64 MB'); assert.ok($('#toggle-push'));
   assert.ok(requests.some(([,path]) => path.endsWith('/schema')));
 });
@@ -579,10 +585,26 @@ if (mode === 'outbox-nav') await check('只管一位主播的成员在导航找�
   await go(link.href);
   assert.ok(visible($('#page-outbox')));
 });
+if (parentNav) {
+  await check('成员导航保留外发箱并收起有父页的入口', () => {
+    const links = $('#nav').querySelectorAll('a').filter(visible);
+    assert.deepEqual(links.map(a => a.textContent), assigned.length === 1
+      ? ['直播数据', '推送设置', '外发箱'] : ['首页', '主播', '推送', '外发箱']);
+    assert.equal(store.pages.find(page => page.id === 'history')?.parent, 'push');
+    assert.ok(!store.pages.some(page => page.id === 'advanced'), '成员的共享清单已过滤设置子页');
+  });
+  await check('成员直达子页时点亮推送，设置仍受限', async () => {
+    await go('#/history');
+    assert.ok(visible($('#page-history')));
+    assert.equal($('#nav').querySelector('[data-page="push"]').getAttribute('aria-current'), 'page');
+    await go('#/settings');
+    assert.equal(location.hash, assigned.length === 1 ? '#/streamers/bilibili/71001' : '#/home');
+  });
+}
 if (unchanged) await check('照旧：' + mode, async () => {
   assert.equal(location.hash, '#/home');
   const links = $('#nav').querySelectorAll('a').filter(visible).map(a => a.dataset.page);
-  assert.deepEqual(links, role === 'ADMIN' ? ['home','log','links','push','streamers','settings'] : ['home','push','streamers']);
+  assert.deepEqual(links, role === 'ADMIN' ? ['home','streamers','push','links','log','settings'] : ['home','streamers','push']);
   assert.equal($('.brand-name').textContent, 'NovaBot');
   assert.ok(visible($('#home-now'))); assert.ok(visible($('#home-events')));
   assert.ok($('.home-primary').contains($('#home-events')));
