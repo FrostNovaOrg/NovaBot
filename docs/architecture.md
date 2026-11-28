@@ -341,7 +341,9 @@ META-INF/spring-configuration-metadata.json
 由此而来的两条：
 
 - 插件与核心天生共享核心导出的类（事件、模型、SPI 接口），不会出现「同名不同类」的
-  `ClassCastException`
+  `ClassCastException`。核心对插件开放 `core.plugin` 及其子包中的接口，以及
+  `core.model`、`core.enums`、`core.event`（均含子包）和 `core.exception` 中的数据类型。
+  核心其余类属于内部实现，可能随版本变化，兼容性不受保证。
 - 插件之间没有隔离：它们共用 `lib/` 与 `plugins-lib/` 下的依赖。同一个库的两个版本同时
   出现在这两个目录里时，谁被先找到并不确定，构建产物因此要去重（`build.sh` 已经这么做）
 
@@ -376,6 +378,9 @@ META-INF/spring-configuration-metadata.json
 ### 扩展点清单
 
 第三方插件升级时可按[插件接口位置对照表](plugin-interface-locations.md)更新 import 并重新编译。
+
+编写扩展时，请使用 `core.plugin` 及其子包中的接口，以及 `core.model`、`core.enums`、
+`core.event`（均含子包）和 `core.exception` 中的数据类型。核心内部实现类可能随版本变化，兼容性不受保证。
 
 前面几小节讲的是插件怎么被装进来、能监听哪些事件。这一节反过来列**插件能往核心贡献什么**。
 接口路径相对 `org.frostnova.nova.core` 包根书写；「现有实现」取自仓库自带的平台插件
