@@ -5,7 +5,6 @@ import {cardAnchor, linksModel, resolveTarget, targetOptions} from './links-mode
 import {showLinkResult} from './link-feedback.js';
 import {renderBotChannel} from './bot.js';
 import {renderStatus} from './overview.js';
-import {renderTokens} from './tokens.js';
 
 /**
  * 插件登记到本页的连接卡，每项是 {id, displayName, botLink}
@@ -87,8 +86,8 @@ function paint(card) {
 /**
  * 刷新连接卡，打开页面或切换通道时也重取测试消息目标。
  *
- * 三个请求并发发出、一起等：分三次画的话，卡上已经按新的一份数据变红，
- * 而下面的清单还是上一份算出来的——两块说的是同一件事，屏幕上却互相矛盾。
+ * 三个请求并发发出、一起等：分三次画的话，几张卡各按不同时刻的数据上色，屏幕上互相矛盾。
+ * 只读口令清单只拿来算外部面板卡上的状态；签发与名单在访问令牌页下半，由那一节自己取。
  */
 export async function refreshLinks(withTargets = false) {
   const request = ++linksLoad;
@@ -106,7 +105,6 @@ export async function refreshLinks(withTargets = false) {
       model.cards.find(card => card.key === 'bot')?.unused);
     model.cards.forEach(paint);
     showLinkResult($('#links-load-result'));
-    renderTokens(tokens.tokens || []);
     scrollToWanted();
   } catch (e) {
     if (request === linksLoad) showLinkResult($('#links-load-result'), '连接页加载失败：' + e.message, 'err');

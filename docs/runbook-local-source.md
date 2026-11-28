@@ -120,7 +120,7 @@ ws://127.0.0.1:7830/nova/events
 **只接受回环连接**，且这一点与 `server.address` 无关——即使监听地址改成 `0.0.0.0`，
 事件流也只认本机。要从别的机器读就自己建 SSH 隧道。
 
-在控制台「连接 → 外部面板」签发只读口令，放入客户端进程的 `NOVA_EVENT_TOKEN` 环境变量。
+在控制台「设置 → 访问令牌 → 外部面板只读口令」签发只读口令，放入客户端进程的 `NOVA_EVENT_TOKEN` 环境变量。
 事件输出始终要求口令，连接后先按下方示例发送首帧；成功后服务端发送 `hello`，里面有
 `sessionId`、`capabilities`、`lastSeq`、`bufferedFrom`，以及协议之外的 `notes` 数组。
 浏览器客户端还须按[用户手册附录 B](../manual/appendix-b-advanced.md)登记页面来源并重启。

@@ -62,8 +62,8 @@ class LinksPageWordingTest {
 
         // 阳性对照只认结构与脚本，不认页面上的字：页面上的字正是要查的东西，拿它当对照的话，
         // 改回旧字时先红的是对照，旧叫法那一条反而读不到
-        assertTrue(page.indexOf("id=\"card-test\"") >= 0 && page.indexOf("id=\"token-list\"") >= 0,
-                "没读到测试消息与令牌清单那两块，扫的不是连接页");
+        assertTrue(page.indexOf("id=\"card-test\"") >= 0 && page.indexOf("id=\"card-panel\"") >= 0,
+                "没读到测试消息与外部面板那两块，扫的不是连接页");
         assertTrue(rendered.indexOf("只读访问令牌") >= 0,
                 "脚本里一处新叫法都没读到，扫的不是页上渲染出来的字");
         assertTrue(found.isEmpty(), "连接页上还有旧叫法，与新叫法混在同一页:\n" + String.join("\n", found));

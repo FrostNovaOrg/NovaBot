@@ -579,7 +579,7 @@ const PAGE_TAB = {
 /**
  * 旧页签名 → 它现在所在的地址
  *
- * 旧页签在新导航里不再一一对应一页：只读口令并进了「连接」。
+ * 旧页签在新导航里不再一一对应一页：只读口令放在访问令牌页下半。
  * 调用方只知道自己要去的那个页签叫什么，这张表因此由这里维护，调用点一处未改。
  *
  * {@code sessions} 那一条是旧页签名的一次性转址；目标页现由插件提供，
@@ -587,7 +587,7 @@ const PAGE_TAB = {
  */
 const TAB_HASH = {
   overview: '#/home', sessions: '#/push',
-  log: '#/log', bot: '#/links', tokens: '#/links', settings: '#/settings', setup: '#/setup',
+  log: '#/log', bot: '#/links', tokens: '#/api-tokens', settings: '#/settings', setup: '#/setup',
 };
 
 /** 上一次落在哪个路由。离开某页时要收的尾巴据此判断 */
@@ -809,11 +809,9 @@ function applyRoute(withData = true) {
   else holdPageHeight();
   routeIdentity = identity;
 
-  // 离开「连接」页就把刚签发的口令从 DOM 里抹掉。界面上写着「离开本页后无法再次查看」，
-  // 这一行就是那句话的实现——留着它，那句话只是句话
-  if (route === 'links' && name !== 'links') clearIssuedToken();
-  // 访问令牌页同理：刚签发的那把明文只在这一页上，离开就抹掉
-  if (route === 'api-tokens' && name !== 'api-tokens') clearIssuedApiToken();
+  // 离开访问令牌页就把刚签发的明文从 DOM 里抹掉，上半的访问令牌与下半的只读口令都是。
+  // 界面上写着「离开本页后无法再次查看」，这两句就是那句话的实现——留着它们，那句话只是句话
+  if (route === 'api-tokens' && name !== 'api-tokens') { clearIssuedApiToken(); clearIssuedToken(); }
   // 离开日志页就停掉工程日志那个「跟随最新」：留着的话，使用者在别的页上待一夜，
   // 它还在每 3 秒读一次日志文件
   if (route === 'log' && name !== 'log') stopFollow();
@@ -872,9 +870,8 @@ function applyRoute(withData = true) {
   clearTimeout(store.accountTimer);
   // 首页四份数据一起取，见 refreshHome
   if (name === 'home') { holdPageHeight(refreshHome()); refreshPages(); }
-  // 每次进入都重建只读口令那一块：顺带抹掉上一次留在屏幕上的口令明文。
   // 卡片状态与名单一起重取，避免用旧名单向已经不在的群发送测试消息。
-  else if (name === 'links') { loadTokens(); holdPageHeight(refreshLinks(true)); refreshPages(); }
+  else if (name === 'links') { holdPageHeight(refreshLinks(true)); refreshPages(); }
   // 翻天、改筛选、进出工程日志走的都是改地址栏这一条路，因此每次进来都重取：
   // 日志页的「现在是哪一天、筛了什么」全部只存在地址栏里，本页自己不记
   else if (name === 'log') loadLog();
@@ -882,7 +879,7 @@ function applyRoute(withData = true) {
   // 缓存的画面会把已经做完的那一步画成没做，而那正是这一页唯一要回答的问题
   else if (name === 'setup') holdPageHeight(openSetup());
   // 每次进入都重取：别处可能刚吊销过，或者这一把刚过期
-  else if (name === 'api-tokens') holdPageHeight(loadApiTokens());
+  else if (name === 'api-tokens') holdPageHeight(openApiTokensPage());
   else if (topPage) {
     if (store.singleStreamer && name === 'streamers') refreshHome();
     else api('/status').then(renderStatus);
@@ -899,6 +896,17 @@ function applyRoute(withData = true) {
 
   // 点名要看某一块时不回顶：滚到顶再滚下去，屏幕会先跳一下
   if (!card && changingPage) window.scrollTo(0, 0);
+}
+
+/**
+ * 进访问令牌页
+ *
+ * 上半访问令牌先取；下半旧方式的只读口令那一节，按这一趟回包里的身份决定：
+ * 管理员重建签发表单、重取名单，并顺带抹掉上一次留在屏幕上的明文；成员整节藏着，
+ * 也不去取只给管理员的名单——取了只会在页上落一句「没有权限」。
+ */
+async function openApiTokensPage() {
+  await loadTokens(await loadApiTokens());
 }
 
 /**

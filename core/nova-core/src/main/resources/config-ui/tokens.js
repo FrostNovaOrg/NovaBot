@@ -1,5 +1,7 @@
 /**
- * 只读口令页：给外部面板签发事件流口令，以及吊销
+ * 访问令牌页下半那一节：给外部面板签发事件流只读口令（旧方式），以及吊销
+ *
+ * 只给管理员：签发、名单、吊销三个接口都只有管理员调得了。成员那里整节藏着，名单也不去取。
  *
  * 在此之前这个功能只有机器接口，没有人用的入口——签一把口令的实际操作是拿脚本在终端里
  * 输密码和验证码。那样会把签发权收窄到会写脚本的人手上，主播只能让别人代签再发给他，
@@ -13,42 +15,70 @@
 import {ask} from './confirm.js';
 import {$, api, el, esc, PREFIX} from './core.js';
 import {showLinkResult, trackLinkEdits} from './link-feedback.js';
-import {refreshLinks} from './links.js';
 import {bindPasswordReveal} from './password-reveal.js';
 import {store} from './store.js';
 import {explain, revokeOutcome} from './tokens-model.js';
 
 /**
- * 进入本页时调用，重建签发表单
+ * 离开过访问令牌页几次
+ *
+ * 签发回包到的时候与发出时不同，就是人中途走开过：那把明文不上屏、不另存，随签发那一趟一起丢掉。
+ * 只看「此刻在不在这一页」不够——走开又回来之后才到的回包，会把明文写进回来时新画的那一页。
+ */
+let departures = 0;
+
+/** 名单取过几趟：只画最近那一趟的回包 */
+let listLoad = 0;
+
+/**
+ * 进访问令牌页时调用：管理员重建签发表单、重取名单；别的身份整节藏起来，名单也不取
  * <p>
  * 每次进入都重建：顺带把上一次留在屏幕上的口令抹掉，
  * 这正是「离开本页后无法再次查看」要的效果。
- * <p>
- * 清单不在这里取——本页那张外部面板卡的状态（有几把有效、有几把撤了）与清单读的是同一份数据，
- * 各取各的话，卡上写着「1 把有效」而清单里一条都没有，两块都出自这一页。
+ * @param state 这一趟访问令牌清单的回包（/api/api-tokens）；按它的 admin 判身份，没取到时按不是管理员
  */
-export function loadTokens() {
+export async function loadTokens(state) {
+  const card = $('#card-readonly-tokens');
+  if (!card) return;
+  if (!state?.admin) {
+    card.hidden = true;
+    listLoad++;
+    $('#token-issue').innerHTML = '';
+    $('#token-list').innerHTML = '';
+    showLinkResult($('#token-load'));
+    return;
+  }
+  card.hidden = false;
   $('#token-issue').innerHTML = issueFormHtml();
   const fields = [$('#tk-label'), $('#tk-pass'), $('#tk-code')].filter(Boolean);
   const updateDirty = trackLinkEdits(fields, $('#tk-unsaved'));
   $('#tk-issue').addEventListener('click', () => issue(fields, updateDirty));
   $('#tk-label').addEventListener('keydown', e => { if (e.key === 'Enter') $('#tk-pass').focus(); });
+  await loadTokenList();
+}
+
+/** 取名单并画出来。签发、吊销之后也走这里 */
+async function loadTokenList() {
+  const request = ++listLoad;
+  const status = $('#token-load');
+  try {
+    const data = await api('/event-tokens');
+    if (request !== listLoad) return;
+    if (data.success === false) throw new Error(data.message || '读取失败');
+    showLinkResult(status);
+    renderTokenList(data.tokens || []);
+  } catch (e) {
+    if (request === listLoad) showLinkResult(status, '只读令牌名单读取失败：' + e.message, 'err');
+  }
 }
 
 /**
- * 把口令清单画出来
- * @param tokens 口令清单，来自 /api/event-tokens
- */
-export function renderTokens(tokens) {
-  renderTokenList(tokens || []);
-}
-
-/**
- * 离开本页签时抹掉屏幕上的口令明文
+ * 离开访问令牌页时抹掉屏幕上的口令明文，并让还没回来的签发回包作废
  *
  * 不只是好看：这一页可能开在正在直播的机器上，切走之后那串东西不该还留在 DOM 里等着被切回来。
  */
 export function clearIssuedToken() {
+  departures++;
   const box = $('#token-issued');
   if (box) box.innerHTML = '';
 }
@@ -97,6 +127,7 @@ async function issue(fields, updateDirty) {
 
   const body = {label, password};
   if (code) body.code = code;
+  const trip = departures;
   const button = $('#tk-issue');
   button.disabled = true;
   fields.forEach(field => { field.disabled = true; });
@@ -110,11 +141,13 @@ async function issue(fields, updateDirty) {
     if (response.ok && data.token) {
       if (codeInput) codeInput.value = '';
       labelInput.defaultValue = labelInput.value;
-      if (store.tab === 'bot' && issued === $('#token-issued')) {
+      // 人还在这一页、中途没走开过、表单也没重建过，才把明文放上去。
+      // 否则那把明文就此丢掉：不写进页面，也不另存，名单里多出的那一条照样能吊销
+      if (trip === departures && store.tab === 'api-tokens' && issued === $('#token-issued')) {
         showIssued(issued, data.token);
         showLinkResult(result, '已签发：' + label, 'ok');
-        refreshLinks();
       }
+      if (store.tab === 'api-tokens') await loadTokenList();
     } else {
       fail(explain(response.status, data, store.vocab));
     }
@@ -179,11 +212,11 @@ function renderTokenList(tokens) {
     + '<th>状态</th><th></th></tr></thead><tbody>'
     + sorted.map(token =>
         '<tr' + (token.active ? '' : ' class="revoked"') + '>'
-        + '<td>' + esc(token.label) + '</td>'
-        + '<td class="fp">' + esc(token.fingerprint) + '</td>'
-        + '<td>' + fmtTime(token.issuedAt) + '</td>'
-        + '<td>' + (token.active ? '有效' : '已吊销 · ' + fmtTime(token.revokedAt)) + '</td>'
-        + '<td class="act"><div class="lc-actions" data-fp="' + esc(token.fingerprint) + '">' + (token.active
+        + '<td data-label="令牌名称">' + esc(token.label) + '</td>'
+        + '<td class="fp" data-label="指纹">' + esc(token.fingerprint) + '</td>'
+        + '<td data-label="签发时间">' + fmtTime(token.issuedAt) + '</td>'
+        + '<td data-label="状态">' + (token.active ? '有效' : '已吊销 · ' + fmtTime(token.revokedAt)) + '</td>'
+        + '<td class="act" data-label="操作"><div class="lc-actions" data-fp="' + esc(token.fingerprint) + '">' + (token.active
             ? '<button type="button" class="danger sm"' + (revoking.has(token.fingerprint) ? ' disabled' : '') + '>吊销</button>' : '')
         + '</div></td></tr>').join('')
     + '</tbody></table></div>'
@@ -221,7 +254,7 @@ async function revoke(token, button, actions) {
     const response = await api('/event-tokens/' + encodeURIComponent(fingerprint) + '/revoke', {method: 'POST'});
     const outcome = revokeOutcome(response);
     showLinkResult(result, outcome.text, outcome.kind);
-    if (outcome.refresh) await refreshLinks();
+    if (outcome.refresh) await loadTokenList();
   } catch (e) {
     showLinkResult(result, '吊销失败：' + e.message, 'err');
   } finally {
