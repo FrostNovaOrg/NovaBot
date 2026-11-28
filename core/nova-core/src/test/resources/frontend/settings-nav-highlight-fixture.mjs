@@ -21,6 +21,7 @@
 import {readFileSync} from 'node:fs';
 import {dirname, join} from 'node:path';
 import {fileURLToPath} from 'node:url';
+import {MiniNode} from './layout-dom.mjs';
 import {currentGroupId} from '../../../main/resources/config-ui/settings-model.js';
 
 const ui = join(dirname(fileURLToPath(import.meta.url)), '../../../main/resources/config-ui');
@@ -416,6 +417,25 @@ eq(JSON.stringify({'挂上时量的': sideAtMount, '顶栏长高之后量的': a
 
 // 拆页收尾：观察器断得干净（页面切走不留着空转）
 eq(teardown, true, '拆页时观察器断得干净');
+
+const nav = new MiniNode('nav');
+const el = (tag, className) => Object.assign(new MiniNode(tag), {className});
+const buildNav = loadFn(src, 'function buildNav(',
+  ['$', 'document', 'el', 'buildNavLink', 'ADVANCED_EYE', 'toggleAdvanced'], [
+    () => nav, {querySelector: selector => selector === '[data-grp="members"]'}, el, group => {
+      const button = el('button', 'pill');
+      button.setAttribute('data-grp-link', group.group);
+      return button;
+    }, '', () => {},
+  ]);
+buildNav([{group: 'g1', title: '常用'}], [{group: 'g2', title: '高级组'}]);
+const regularEntries = nav.children.slice(0, nav.children.findIndex(node => node.id === 'adv-nav'));
+const tokens = regularEntries.at(-1);
+eq({afterMembers: regularEntries.at(-2)?.getAttribute('data-grp-link') === 'members',
+  tag: tokens?.tagName, text: tokens?.textContent, href: tokens?.getAttribute('href'),
+  group: tokens?.getAttribute('data-grp-link')},
+{afterMembers: true, tag: 'a', text: '访问令牌 →', href: '#/api-tokens', group: null},
+'常用目录末项紧跟成员，直达访问令牌页且不参与组高亮');
 
 console.log('跑了 ' + checks + ' 格，红 ' + failures.length + ' 格');
 for (const line of failures) console.log('  红：' + line);

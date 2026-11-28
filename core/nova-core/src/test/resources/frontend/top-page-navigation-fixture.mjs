@@ -7,7 +7,7 @@ const ui = new URL('../../../main/resources/config-ui/', import.meta.url);
 const js = readFileSync(new URL('main.js', ui), 'utf8');
 const html = readFileSync(new URL('index.html', ui), 'utf8');
 const slice = (from, to) => js.slice(js.indexOf(from), js.indexOf(to));
-const setup = `export default function ({store, api, $, el, document, location, window}) {
+const setup = `export default function ({store, api, $, el, document, location, window, clearIssuedApiToken}) {
   const noop = () => {};
   const holdPageHeight = noop, markDirty = noop, focusCard = noop, syncLogView = noop;
   const clearIssuedToken = noop, stopFollow = noop, stopWatchingGroups = noop;
@@ -18,7 +18,7 @@ const setup = `export default function ({store, api, $, el, document, location, 
   ${slice('const NAV_ICON_SHELL', 'function mountTopPage(')}
   ${['async function mountPages(', 'function mountTopPage(', 'function parseHash(', 'function applyRoute(']
     .map(marker => bracedFrom(js, marker)).join('\n')}
-  return {mountPages, applyRoute, groupTopPageLinks};
+  return {mountPages, applyRoute, applyRoleView, groupTopPageLinks};
 }`;
 const {default: bind} = await import('data:text/javascript,' + encodeURIComponent(setup));
 
@@ -32,8 +32,8 @@ function el(tag, cls = '') {
   return node;
 }
 
-async function mount(pages) {
-  Object.assign(store, {role: 'ADMIN', authReady: true, pages: []});
+async function mount(pages, {role = 'ADMIN', singleStreamer = null} = {}) {
+  Object.assign(store, {role, singleStreamer, authReady: true, pages: []});
   const nav = el('nav');
   const main = el('main');
   const navHtml = html.match(/<nav class="nav" id="nav">([\s\S]*?)<\/nav>/)[1];
@@ -49,22 +49,36 @@ async function mount(pages) {
   assert.ok(html.includes('id="side-api-tokens"'));
   const tokens = el('a');
   tokens.dataset.page = 'api-tokens';
+  const tokensPage = el('section', 'page');
+  tokensPage.id = 'page-api-tokens';
+  const tokensHtml = html.match(/id="page-api-tokens">([\s\S]*?)<div class="nv-card/)[1];
+  tokensPage.innerHTML = tokensHtml;
+  const back = tokensPage.querySelector('#api-tokens-back');
+  main.appendChild(tokensPage);
   const current = () => [...nav.children, tokens].find(link => link.getAttribute('aria-current') === 'page');
   const location = {hash: '#/home'};
   const $ = selector => ({'#nav': nav, '#main': main, '#side-api-tokens': tokens,
+    '#api-tokens-back': back,
     '#nav a[aria-current="page"]': nav.children.find(link => link.getAttribute('aria-current') === 'page')})[selector];
   const selections = {'#side-api-tokens': [tokens], '.page': main.children};
   const document = {
     documentElement: el('html'),
     querySelectorAll: selector => selector === '#nav a' ? nav.children : selections[selector] || [],
   };
-  const {mountPages, applyRoute, groupTopPageLinks} = bind({store, api: async () => ({pages}), $, el, document,
-    location, window: {scrollTo() {}}});
+  let cleared = 0;
+  const {mountPages, applyRoute, applyRoleView, groupTopPageLinks} = bind({store,
+    api: async () => ({pages, accessiblePages: pages.map(page => page.id)}), $, el, document,
+    location, window: {scrollTo() {}}, clearIssuedApiToken: () => { cleared++; }});
+  applyRoleView();
   await mountPages({active: true, controller: new AbortController()});
   groupTopPageLinks();
   return {
     nav: () => nav.children.map(link => link.dataset.page),
     current: () => current()?.dataset.page,
+    tokenCurrent: () => tokens.getAttribute('aria-current'),
+    backHref: () => back && !back.hidden ? back.querySelector('a').getAttribute('href') : null,
+    hash: () => location.hash,
+    cleared: () => cleared,
     open(hash) {
       location.hash = hash;
       applyRoute(false);
@@ -121,12 +135,41 @@ await check('归在内置页下的子页点亮该内置页', () => {
   assert.equal(builtin.current(), 'links');
 });
 
-await check('侧栏访问令牌仍可用作父入口', async () => {
-  const sidebar = await mount([top('history', {parent: 'api-tokens'})]);
+await check('成员侧栏访问令牌仍可用作父入口', async () => {
+  const sidebar = await mount([top('history', {parent: 'api-tokens'})], {role: 'MEMBER'});
   assert.ok(!sidebar.nav().includes('history'), '子页独立入口仍存在');
   assert.equal(sidebar.open('#/history').id, 'page-history');
   assert.equal(sidebar.current(), 'api-tokens');
 });
+
+for (const [label, role] of [['管理员', 'ADMIN'], ['未设密码的本机', null]]) {
+  await check(label + '直达访问令牌页，导航亮设置', async () => {
+    const console = await mount([], {role});
+    assert.equal(console.open('#/api-tokens')?.id, 'page-api-tokens');
+    assert.equal(console.current(), 'settings');
+    assert.equal(console.tokenCurrent(), null);
+  });
+}
+
+await check('访问令牌页可返回设置，离开时清掉刚签发的明文', async () => {
+  const console = await mount([]);
+  console.open('#/api-tokens');
+  assert.equal(console.backHref(), '#/settings');
+  assert.equal(console.open(console.backHref())?.id, 'page-settings');
+  assert.equal(console.cleared(), 1);
+});
+
+for (const [label, singleStreamer] of [['多主播成员', null],
+  ['单主播成员', {uid: '7', detailHash: '#/streamers/site/7'}]]) {
+  await check(label + '访问令牌亮侧栏入口，设置不可进入', async () => {
+    const console = await mount([], {role: 'MEMBER', singleStreamer});
+    assert.equal(console.open('#/api-tokens')?.id, 'page-api-tokens');
+    assert.equal(console.tokenCurrent(), 'page');
+    assert.equal(console.backHref(), null);
+    console.open('#/settings');
+    assert.equal(console.hash(), singleStreamer?.detailHash || '#/home');
+  });
+}
 
 await check('普通插件整页排在首页和连接之间', async () => {
   const standalone = await mount([top('history')]);
