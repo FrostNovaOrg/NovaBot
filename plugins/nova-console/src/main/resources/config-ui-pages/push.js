@@ -71,7 +71,9 @@ const PAGE_STYLE = `
   border-radius:var(--r-ctl);padding:8px 10px;font-size:var(--fs-md);font-family:inherit}
 .pnarrow-top{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:6px}
 .pnarrow-top label{margin:0}
-.pnarrow-actions{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.pnarrow-actions,.push-child-links{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.push-child-link{overflow-wrap:anywhere}
+.push-child-links{margin-bottom:12px}
 .pright{min-width:0}
 /* 窄屏：左树摆不下，改成上面那个下拉。树不是「藏起来」而是换了一种画法——
    直接横过来摆的话，正文只剩半屏宽，而通道页每一块都是整行的开关 */
@@ -526,6 +528,9 @@ let nameLookups = new Set();
 export function render(section) {
   ensureStyle();
   ensureDrawer();
+  const childPages = (store.pages ?? []).filter(page => page.parent === 'push');
+  const childLinks = className => childPages.map(page =>
+    `<a class="${className} push-child-link" href="#/${esc(page.id)}">${esc(page.displayName)}</a>`).join('');
   section.innerHTML = `
     <div class="note" id="push-conflict" role="alert" hidden></div>
     <div id="sess-incomplete"></div>
@@ -534,6 +539,7 @@ export function render(section) {
         <label for="push-nav">选择主播或推送通道</label>
         <div class="pnarrow-actions">
           <a class="lnkbtn" href="#/push/default">默认模板</a>
+          ${childLinks('lnkbtn')}
           ${isMember() ? '' : '<button type="button" class="lnkbtn" id="push-add-streamer-narrow">＋ 添加主播</button>'}
         </div>
       </div>
@@ -544,11 +550,13 @@ export function render(section) {
       ${store.singleStreamer ? '' : `<aside class="ptree">
         <div class="ptop">
           <a class="lnkbtn tnode" id="push-default-tpl" href="#/push/default">默认模板</a>
+          ${childLinks('lnkbtn tnode')}
           ${isMember() ? '' : '<button type="button" class="lnkbtn tnode" id="push-add-streamer">＋ 添加主播</button>'}
         </div>
         <div class="ptree-t">主播</div>
         <div id="push-tree"></div>
       </aside>`}
+      ${store.singleStreamer && childPages.length ? `<div class="push-child-links">${childLinks('lnkbtn')}</div>` : ''}
       <div class="pright" id="push-right"></div>
     </div>`;
   bindShell();

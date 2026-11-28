@@ -23,6 +23,7 @@ import {register} from 'node:module';
 import {readFileSync} from 'node:fs';
 import {dirname, join} from 'node:path';
 import {fileURLToPath} from 'node:url';
+import {installDom} from './console-select-dom.mjs';
 
 // 插件页引宿主模块写的是 './core.js' 这样的相对名，node 上得先把它指回核心那一份
 register(new URL('../../../../../../tools/alias-core-modules.mjs', import.meta.url));
@@ -467,6 +468,43 @@ await ask('现场查询等待期间先显示已知昵称，返回后更新昵称
   } finally {
     releaseLookup({success: false});
     await loading;
+  }
+});
+
+const {section: pushShell} = installDom('page-push');
+const shellLinks = scope => (scope?.querySelectorAll('a') || [])
+  .map(link => [link.getAttribute('href'), link.textContent]);
+
+await ask('推送的子页显示在左树、窄屏选择器和单主播设置上方', () => {
+  store.pages = [
+    {id: 'outbox', displayName: '外发箱', parent: 'push'},
+    {id: 'delivery-status', displayName: '投递状态', parent: 'push'},
+    {id: 'other', displayName: '其他页', parent: 'links'},
+  ];
+  const defaults = ['#/push/default', '默认模板'];
+  const children = [['#/outbox', '外发箱'], ['#/delivery-status', '投递状态']];
+  push.render(pushShell);
+  const desktop = shellLinks(pushShell.querySelector('.ptop'));
+  const narrow = shellLinks(pushShell.querySelector('.pnarrow-actions'));
+  store.singleStreamer = {platform: 'bilibili', uid: 1};
+  push.render(pushShell);
+  const right = pushShell.querySelector('#push-right');
+  const beforeRight = right.parentNode.children.slice(0, right.parentNode.children.indexOf(right));
+  same({desktop, narrow, single: beforeRight.flatMap(shellLinks)},
+    {desktop: [defaults, ...children], narrow: [defaults, ...children], single: children}, '各布局的入口');
+});
+
+await ask('页清单缺失、为空或没有推送子页时，不多画入口', () => {
+  for (const pages of [undefined, null, [], [{id: 'other', displayName: '其他页', parent: 'links'}]]) {
+    store.pages = pages;
+    store.singleStreamer = null;
+    push.render(pushShell);
+    const defaults = [['#/push/default', '默认模板']];
+    same(shellLinks(pushShell.querySelector('.ptop')), defaults, '左树只显示默认模板链接');
+    same(shellLinks(pushShell.querySelector('.pnarrow-actions')), defaults, '窄屏只显示默认模板链接');
+    store.singleStreamer = {platform: 'bilibili', uid: 1};
+    push.render(pushShell);
+    same(shellLinks(pushShell), [], '单主播页面没有子页链接');
   }
 });
 

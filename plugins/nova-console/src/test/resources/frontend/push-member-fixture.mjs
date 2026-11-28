@@ -113,12 +113,16 @@ const cases = {
   // 单主播成员的推送页不该保留只有一个名字的侧栏或手机选择框。
   single: async () => {
     await reset(); store.singleStreamer = {platform: 'bilibili', uid: 1};
+    store.pages = [{id: 'outbox', displayName: '外发箱', parent: 'push'}];
     for (const width of [1280, 390]) {
       window.innerWidth = width;
       push.render(shell); await open();
       assert.ok(!shell.querySelector('.ptree'), width + ' 宽不出主播左栏');
       assert.ok(!shell.querySelector('.pnarrow'), width + ' 宽不出下拉框');
       assert.equal(shell.querySelector('#push-nav'), null);
+      const outbox = shell.querySelector('[href="#/outbox"]');
+      assert.ok(outbox, width + ' 宽可从推送设置打开外发箱');
+      assert.ok(!nodes(root()).includes(outbox), '切换主播或通道设置时入口留在内容区外');
       assert.ok(button(root(), '＋ 添加通道'), '直接打开主播一级设置');
       await open(1, 'qq-onebot|1|81001');
       assert.ok(input('直播收益等金额'), '仍能进入通道设置');

@@ -10,6 +10,7 @@ public class OutboxConsolePageProvider implements ConsolePageProvider {
     @Override public String displayName() { return "外发箱"; }
     @Override public String script() { return "outbox.js"; }
     @Override public ConsolePageSlot slot() { return ConsolePageSlot.TOP; }
+    @Override public String parent() { return "push"; }
     @Override public boolean memberAccessible() { return true; }
     @Override public int order() { return 40; }
     @Override public String icon() {

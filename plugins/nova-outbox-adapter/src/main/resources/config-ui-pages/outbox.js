@@ -1,4 +1,4 @@
-import {api, CONSOLE, el, loadingHtml, say} from './core.js';
+import {api, CONSOLE, el, esc, loadingHtml, say} from './core.js';
 import {ask} from './confirm.js';
 import {store} from './store.js';
 
@@ -31,12 +31,16 @@ function part(selector) { return root.querySelector(selector); }
 
 export function render(section) {
   root = section;
+  const pages = store.pages ?? [];
+  const parentId = pages.find(page => page.id === 'outbox')?.parent;
+  const parent = parentId && pages.find(page => page.id === parentId);
   root.innerHTML = `
     <style>
       #page-outbox {overflow-wrap:anywhere}
       .ob-head,.ob-toolbar,.ob-actions,.ob-pages,.ob-tabs {display:flex;align-items:center;gap:10px;flex-wrap:wrap}
       .ob-head,.ob-toolbar {justify-content:space-between;margin-bottom:16px}
       .ob-head h2,.ob-toolbar h3,.ob-conv h4 {margin:0}
+      .ob-back {width:100%}
       .ob-tabs {padding:3px;border:1px solid var(--line);border-radius:var(--r-pill);gap:2px;background:var(--surface)}
       .ob-tabs a {padding:5px 15px;border-radius:inherit;text-decoration:none;color:var(--dim)}
       .ob-tabs a[aria-current] {background:var(--soft);color:var(--accent-text);font-weight:600}
@@ -87,8 +91,13 @@ export function render(section) {
         .ob-panel {padding:12px}
       }
     </style>
-    <header class="ob-head"><h2>外发箱</h2><nav aria-label="外发箱分区" class="ob-tabs">
-      <a href="#/outbox">记录</a><a href="#/outbox/conversations">会话</a></nav></header>
+    <header class="ob-head">
+      ${parent ? `<div class="ob-back"><a class="lnkbtn" href="#/${esc(parent.id)}">‹ ${esc(parent.displayName)}</a></div>` : ''}
+      <h2>外发箱</h2>
+      <nav aria-label="外发箱分区" class="ob-tabs">
+        <a href="#/outbox">记录</a><a href="#/outbox/conversations">会话</a>
+      </nav>
+    </header>
     <p class="ob-pickup" hidden></p>
     <p class="ob-pickup-alert" role="status" hidden><strong>外发箱取件异常。</strong>
       请检查取件设备的网络和取件程序，再到「记录」查看待发和过期通知。</p>
