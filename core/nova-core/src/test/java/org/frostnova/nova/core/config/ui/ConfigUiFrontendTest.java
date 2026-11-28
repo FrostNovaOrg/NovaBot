@@ -2433,13 +2433,13 @@ class ConfigUiFrontendTest {
     }
 
     /**
-     * 其余六处危险确认同样走自绘弹层，核心与插件页里原生 confirm() 的调用钉在 0
+     * 其余六处危险确认同样走自绘弹层，核心与插件页也不调用原生 confirm() 或 window.alert。
      * <p>
      * 改回去同样不会让任何功能变坏。六处是接线不是新判法，所以这一格走静态扫描，
      * 不另起一份纯模型夹具——打开／取消／确认那一份已经在量弹层本身。
      */
     @Test
-    @DisplayName("其余危险确认也不再调用原生 confirm")
+    @DisplayName("确认和提示均使用页内界面")
     void remainingDangerConfirmsUsePaintedDialog() {
         Map<String, String> sources = sources();
         List<String> bad = new ArrayList<>();
@@ -2462,13 +2462,20 @@ class ConfigUiFrontendTest {
             }
         }
 
+        Pattern nativeAlert = Pattern.compile("\\bwindow\\s*\\.\\s*alert\\b");
         sources.forEach((name, text) -> {
-            if (codeOnly(text).contains("confirm(")) {
+            String code = codeOnly(text);
+            if (code.contains("confirm(")) {
                 bad.add(name + " 仍有原生 confirm() 调用");
+            }
+            Matcher alert = nativeAlert.matcher(code);
+            while (alert.find()) {
+                long line = code.substring(0, alert.start()).chars().filter(ch -> ch == '\n').count() + 1;
+                bad.add(name + ":" + line + " 仍在使用 window.alert");
             }
         });
 
-        assertTrue(bad.isEmpty(), "其余危险确认少了这几件事:\n  " + String.join("\n  ", bad));
+        assertTrue(bad.isEmpty(), "确认和提示应使用页内界面\n  " + String.join("\n  ", bad));
     }
 
     /**

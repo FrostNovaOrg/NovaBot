@@ -61,6 +61,30 @@ const TEMPLATE_DRAGS = ['new', 'move', 'card', 'at'];
 /** 正在拖的是别的编辑器里的东西 */
 const foreignDrag = () => !!drag && !TEMPLATE_DRAGS.includes(drag.kind);
 
+function installRefusalStatusStyle() {
+  if (document.getElementById('tpl-refusal-style')) return;
+  const style = el('style');
+  style.id = 'tpl-refusal-style';
+  style.textContent = `
+.tpl-refusal{position:fixed;top:0;inset-inline:12px;z-index:8;pointer-events:none;
+  width:fit-content;max-width:min(480px,calc(100% - 24px));margin:12px auto 0;overflow-wrap:anywhere}
+.tpl-refusal:not(:empty){padding:8px 12px;color:var(--err);background:var(--surface);
+  border:1px solid var(--line);border-radius:var(--r-ctl);box-shadow:var(--shadow)}
+@media (max-width:959px){
+  .tpl-refusal{top:var(--side-h,0)}
+}`;
+  document.head.appendChild(style);
+
+  // 窄屏导航的高度会随字体与内容变化，提示始终留在它下方。
+  const side = document.getElementById('side');
+  if (!side) return;
+  const syncNavHeight = () => {
+    document.documentElement.style.setProperty('--side-h', side.offsetHeight + 'px');
+  };
+  syncNavHeight();
+  if (typeof ResizeObserver === 'function') new ResizeObserver(syncNavHeight).observe(side, {box: 'border-box'});
+}
+
 /**
  * 建一个模板编辑器
  * @param host 挂在哪
@@ -100,6 +124,10 @@ export function buildTemplateEditor(host, options) {
   const palette = el('div', 'tpl-pal');
   palette.id = 'tpl-palette';
   left.appendChild(palette);
+  installRefusalStatusStyle();
+  const refusalStatus = el('div', 'tpl-refusal xs');
+  refusalStatus.setAttribute('role', 'status');
+  left.appendChild(refusalStatus);
   const cards = el('div', 'tpl-cards');
   cards.id = 'tpl-cards';
   left.appendChild(cards);
@@ -129,6 +157,7 @@ export function buildTemplateEditor(host, options) {
 
   /** 换一类通知：把它的模板读成块表 */
   function load(handler) {
+    refusalStatus.textContent = '';
     state.handler = handler;
     state.spec = blockSpec(handler);
     const params = (opts.paramsOf ? opts.paramsOf(handler) : null) || {};
@@ -154,6 +183,7 @@ export function buildTemplateEditor(host, options) {
    * 此刻看着一样，而下一次改默认时这个通道会独自停在原地。
    */
   function commit() {
+    refusalStatus.textContent = '';
     if (!opts.onChange) return;
     const params = (opts.paramsOf ? opts.paramsOf(state.handler) : null) || {};
     if (!supportsAt(state.spec)) {
@@ -228,7 +258,7 @@ export function buildTemplateEditor(host, options) {
     const at = state.caret || {card: 0, index: state.cards[0].blocks.length, offset: 0};
     const refusal = blockRefusal(state.cards, at.card, key, state.spec, -1);
     if (refusal) {
-      window.alert(refusal);
+      refusalStatus.textContent = refusal;
       return;
     }
     const cut = splitText(state.cards, at);
@@ -279,7 +309,7 @@ export function buildTemplateEditor(host, options) {
     remove.addEventListener('click', () => {
       const result = removeCard(state.cards, index);
       if (result.refused) {
-        window.alert(result.refused);
+        refusalStatus.textContent = result.refused;
         return;
       }
       state.cards = result.cards;
@@ -497,7 +527,7 @@ export function buildTemplateEditor(host, options) {
   function placeAt(next, spot) {
     const result = placeAtBlock(next, state.atMode, spot, state.spec);
     if (result.refused) {
-      window.alert(result.refused);
+      refusalStatus.textContent = result.refused;
       return false;
     }
     state.cards = result.cards;
@@ -551,7 +581,7 @@ export function buildTemplateEditor(host, options) {
     const refusal = blockRefusal(state.cards, cardIndex, key, state.spec, from ? from.card : -1);
     if (refusal) {
       drag = null;
-      window.alert(refusal);
+      refusalStatus.textContent = refusal;
       return;
     }
 
