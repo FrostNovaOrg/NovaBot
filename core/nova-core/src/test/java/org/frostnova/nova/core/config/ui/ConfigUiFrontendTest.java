@@ -1472,6 +1472,12 @@ class ConfigUiFrontendTest {
         assertTrue(bad.isEmpty(), "日志页少了这几件事的落点:\n  " + String.join("\n  ", bad));
     }
 
+    @Test
+    @DisplayName("日志搜索在输入停顿后筛选，等输入法上屏再筛")
+    void logSearchWaitsForTypingAndComposition() throws IOException, InterruptedException {
+        FrontendFixture.run(FrontendFixture.fixture("log-search-fixture.mjs"), "日志搜索");
+    }
+
     /**
      * 初始设置页那一份渲染
      */
