@@ -17,6 +17,7 @@ import java.io.IOException;
 import java.net.JarURLConnection;
 import java.net.URI;
 import java.util.HashSet;
+import java.util.List;
 import java.util.Set;
 
 /** 在解析自动配置之前检查插件，并将本次启动的结果交给自动配置过滤器与首页健康自检。 */
@@ -28,7 +29,15 @@ public class PluginCompatibilityGuard implements ApplicationContextInitializer<C
 
     @Override
     public void initialize(ConfigurableApplicationContext context) {
-        var plugins = new PluginJarScanner(context.getClassLoader()).scan();
+        // 扫描完成后再发布排除项和首页提示，整体失败时不采用部分结果。
+        List<PluginJarScanner.IncompatiblePlugin> plugins;
+        try {
+            plugins = new PluginJarScanner(context.getClassLoader()).scan();
+        } catch (Throwable e) {
+            rethrowIfFatal(e);
+            log.warn("插件兼容性检查未完成，所有插件将按原样加载（{}）", e.getClass().getSimpleName());
+            return;
+        }
         if (plugins.isEmpty()) {
             return;
         }
@@ -52,6 +61,15 @@ public class PluginCompatibilityGuard implements ApplicationContextInitializer<C
                     new CompatibilityProbe(name, HealthStatus.degraded(summary, ADVICE)));
         }
         beanFactory.registerSingleton(SKIPPED_PLUGINS_BEAN, new SkippedPlugins(Set.copyOf(exclusions), Set.copyOf(archives)));
+    }
+
+    static void rethrowIfFatal(Throwable failure) {
+        if (failure instanceof VirtualMachineError error && !(error instanceof StackOverflowError)) {
+            throw error;
+        }
+        if (failure instanceof ThreadDeath death) {
+            throw death;
+        }
     }
 
     @Override

@@ -7,6 +7,8 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.api.io.TempDir;
+import org.objectweb.asm.ClassWriter;
+import org.objectweb.asm.Opcodes;
 import org.springframework.beans.factory.BeanDefinitionStoreException;
 import org.springframework.beans.factory.UnsatisfiedDependencyException;
 import org.springframework.boot.SpringApplication;
@@ -131,6 +133,37 @@ class PluginCompatibilityStartupTest {
         assertTrue(warnings.stream().anyMatch(line -> line.contains("broken-archive.jar")));
         assertTrue(warnings.stream().anyMatch(line -> line.contains("working-plugin.jar")));
         assertFalse(output.getAll().contains("已跳过"));
+    }
+
+    @Test
+    @DisplayName("未使用的插件类含极深泛型签名时，检查不会拦住启动，原插件照常加载并提示")
+    void deeplyNestedPluginSignatureDoesNotStopStartupOrCheckingOtherPlugins(CapturedOutput output) throws IOException {
+        Path plugin = compatiblePlugin();
+        // 短类型名让签名能在类文件的 UTF-8 长度上限内达到足够深的嵌套。
+        var genericClass = new ClassWriter(0);
+        genericClass.visit(Opcodes.V17, Opcodes.ACC_PUBLIC | Opcodes.ACC_SUPER, "G", "<T:Ljava/lang/Object;>Ljava/lang/Object;",
+                "java/lang/Object", null);
+        genericClass.visitEnd();
+        var dormantClass = new ClassWriter(0);
+        dormantClass.visit(Opcodes.V17, Opcodes.ACC_SUPER, "fixture/DormantSignature", null, "java/lang/Object", null);
+        int depth = 13000;
+        String signature = "LG<".repeat(depth) + "Ljava/lang/String;" + ">;".repeat(depth);
+        dormantClass.visitField(0, "nested", "LG;", signature, null).visitEnd();
+        dormantClass.visitEnd();
+        try (var zip = FileSystems.newFileSystem(plugin)) {
+            Files.write(zip.getPath("/G.class"), genericClass.toByteArray());
+            Files.write(zip.getPath("/fixture/DormantSignature.class"), dormantClass.toByteArray());
+        }
+        Path old = obsoletePlugin("obsolete-plugin.jar", "fixture.ObsoleteConfiguration");
+        try (var loader = pluginLoader(plugin, old); var context = start(loader)) {
+            assertTrue(context.isActive());
+            assertEquals("working", context.getBean("workingPluginBean"));
+            assertFalse(context.containsBean("obsoletePluginBean"));
+        }
+        var warnings = output.getAll().lines().filter(line -> line.contains("无法检查插件")).toList();
+        assertEquals(1, warnings.size());
+        assertTrue(warnings.get(0).contains("working-plugin.jar"));
+        assertTrue(warnings.get(0).contains("按原样加载"));
     }
 
     @Test
