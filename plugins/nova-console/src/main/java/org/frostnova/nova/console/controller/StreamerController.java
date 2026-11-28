@@ -1,11 +1,12 @@
 package org.frostnova.nova.console.controller;
 
+import org.frostnova.nova.core.plugin.console.ConsolePaths;
 import com.alibaba.fastjson2.JSON;
 import com.alibaba.fastjson2.JSONArray;
 import com.alibaba.fastjson2.JSONObject;
 import com.alibaba.fastjson2.JSONWriter;
-import org.frostnova.nova.core.analytics.LiveDetail;
-import org.frostnova.nova.core.analytics.LiveMetricCatalog;
+import org.frostnova.nova.core.plugin.report.LiveDetail;
+import org.frostnova.nova.core.plugin.report.LiveMetricCatalog;
 import org.frostnova.nova.core.analytics.LiveSessionAnalytics;
 import org.frostnova.nova.core.analytics.StatisticsDay;
 import org.frostnova.nova.core.analytics.StreamerInsights;
@@ -15,14 +16,13 @@ import org.frostnova.nova.core.analytics.StreamerStartSlots;
 import org.frostnova.nova.core.analytics.StreamerEntryRhythm;
 import org.frostnova.nova.core.service.StreamerCalendarService;
 import org.frostnova.nova.core.service.WeeklyReportContentService;
-import org.frostnova.nova.core.config.ui.ConfigUiController;
 import org.frostnova.nova.core.datasource.AbstractDataSource;
 import org.frostnova.nova.core.model.LiveSession;
 import org.frostnova.nova.core.model.PushUser;
 import org.frostnova.nova.core.model.StreamerSnapshot;
-import org.frostnova.nova.core.service.LiveDataService;
+import org.frostnova.nova.core.plugin.data.LiveDataService;
 import org.frostnova.nova.core.service.LiveDetailArchive;
-import org.frostnova.nova.core.service.LiveReportRedrawer;
+import org.frostnova.nova.core.plugin.report.LiveReportRedrawer;
 import org.frostnova.nova.core.service.LiveSessionArchive;
 import org.frostnova.nova.core.service.StreamerDirectory;
 import org.frostnova.nova.core.plugin.NovaComponent;
@@ -69,7 +69,7 @@ import java.util.Set;
 @Slf4j
 @NovaComponent
 @RestController
-@RequestMapping(ConfigUiController.BASE_PATH + "/api/streamers")
+@RequestMapping(ConsolePaths.BASE_PATH + "/api/streamers")
 @ConditionalOnProperty(name = "novabot.core.config-ui.enabled", havingValue = "true", matchIfMissing = true)
 public class StreamerController {
     /**

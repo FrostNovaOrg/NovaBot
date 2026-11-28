@@ -4,7 +4,7 @@ import com.alibaba.fastjson2.JSONObject;
 import org.frostnova.nova.core.config.NovaCoreProperties;
 import org.frostnova.nova.core.datasource.AbstractDataSource;
 import org.frostnova.nova.core.model.PushUser;
-import org.frostnova.nova.core.service.LiveDataService;
+import org.frostnova.nova.core.plugin.data.LiveDataService;
 import org.frostnova.nova.core.service.NovaSenderService;
 import org.frostnova.nova.core.service.NovaStateStore;
 import org.frostnova.nova.core.sender.PushGate;

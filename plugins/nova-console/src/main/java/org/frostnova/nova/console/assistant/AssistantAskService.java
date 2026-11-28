@@ -1,5 +1,6 @@
 package org.frostnova.nova.console.assistant;
 
+import org.frostnova.nova.core.plugin.report.AssistantChartRenderer;
 import com.alibaba.fastjson2.JSON;
 import com.alibaba.fastjson2.JSONArray;
 import com.alibaba.fastjson2.JSONException;
@@ -12,7 +13,7 @@ import org.frostnova.nova.core.analytics.StatisticsDay;
 import org.frostnova.nova.core.assistant.*;
 import org.frostnova.nova.core.model.PushTarget;
 import org.frostnova.nova.core.plugin.NovaComponent;
-import org.frostnova.nova.core.service.LiveReportRedrawer;
+import org.frostnova.nova.core.plugin.report.LiveReportRedrawer;
 import org.slf4j.Logger;
 import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.beans.factory.annotation.Autowired;

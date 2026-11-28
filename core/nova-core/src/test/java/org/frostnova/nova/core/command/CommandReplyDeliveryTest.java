@@ -1,5 +1,10 @@
 package org.frostnova.nova.core.command;
 
+import org.frostnova.nova.core.plugin.command.CommandContext;
+import org.frostnova.nova.core.plugin.command.CommandFallback;
+import org.frostnova.nova.core.plugin.command.CommandFollowUp;
+import org.frostnova.nova.core.plugin.command.CommandReply;
+import org.frostnova.nova.core.plugin.command.NovaCommand;
 import com.alibaba.fastjson2.JSONObject;
 import org.frostnova.nova.core.config.NovaCoreProperties;
 import org.frostnova.nova.core.datasource.AbstractDataSource;
@@ -10,14 +15,14 @@ import org.frostnova.nova.core.model.Message;
 import org.frostnova.nova.core.model.PushTarget;
 import org.frostnova.nova.core.model.PushUser;
 import org.frostnova.nova.core.model.Sender;
-import org.frostnova.nova.core.sender.AtAllPermissionResolver;
+import org.frostnova.nova.core.plugin.push.AtAllPermissionResolver;
 import org.frostnova.nova.core.sender.FirstPushTipService;
 import org.frostnova.nova.core.sender.NovaMessageSender;
 import org.frostnova.nova.core.sender.PushGate;
 import org.frostnova.nova.core.service.AtAllQuotaService;
 import org.frostnova.nova.core.service.NovaSenderService;
 import org.frostnova.nova.core.service.NovaStateStore;
-import org.frostnova.nova.core.timeline.TimelineWriter;
+import org.frostnova.nova.core.plugin.data.TimelineWriter;
 import org.frostnova.nova.core.util.HttpUtil;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;

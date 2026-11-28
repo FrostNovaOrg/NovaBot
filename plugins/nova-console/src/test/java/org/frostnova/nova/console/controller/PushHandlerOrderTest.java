@@ -8,7 +8,7 @@ import org.frostnova.nova.core.config.NovaCoreProperties;
 import org.frostnova.nova.core.config.ui.ConfigurationFileService;
 import org.frostnova.nova.core.config.ui.RuntimeConfigurationApplier;
 import org.frostnova.nova.core.event.NovaExternalBaseEvent;
-import org.frostnova.nova.core.handler.NovaEventHandler;
+import org.frostnova.nova.core.plugin.push.NovaEventHandler;
 import org.frostnova.nova.core.handler.WeeklyReportPushHandler;
 import org.frostnova.nova.core.health.PushActivityRecorder;
 import org.frostnova.nova.core.model.PushMessage;

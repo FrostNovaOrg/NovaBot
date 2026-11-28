@@ -1,6 +1,6 @@
 package org.frostnova.nova.core.web;
 
-import org.frostnova.nova.core.config.ui.ConfigUiController;
+import org.frostnova.nova.core.plugin.console.ConsolePaths;
 import org.springframework.boot.web.servlet.FilterRegistrationBean;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -23,7 +23,7 @@ public class SecurityHeadersConfiguration {
      * {@code /nova} 下面是程序接口，响应可能含账号信息
      */
     private static final List<String> NO_STORE_PREFIXES =
-            List.of(ConfigUiController.BASE_PATH, "/nova");
+            List.of(ConsolePaths.BASE_PATH, "/nova");
 
     @Bean
     public FilterRegistrationBean<SecurityHeadersFilter> securityHeadersFilterRegistration() {

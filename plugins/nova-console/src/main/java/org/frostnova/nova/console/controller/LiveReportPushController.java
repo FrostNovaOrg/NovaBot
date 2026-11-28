@@ -1,8 +1,8 @@
 package org.frostnova.nova.console.controller;
 
+import org.frostnova.nova.core.plugin.console.ConsolePaths;
 import lombok.extern.slf4j.Slf4j;
 import org.frostnova.nova.core.config.ui.ConfigUiAccess;
-import org.frostnova.nova.core.config.ui.ConfigUiController;
 import org.frostnova.nova.core.enums.PushTargetType;
 import org.frostnova.nova.core.model.PushTarget;
 import org.frostnova.nova.core.plugin.NovaComponent;
@@ -16,7 +16,7 @@ import java.util.Map;
 @Slf4j
 @NovaComponent
 @RestController
-@RequestMapping(ConfigUiController.BASE_PATH + "/api/live-report/{platform}/{uid}")
+@RequestMapping(ConsolePaths.BASE_PATH + "/api/live-report/{platform}/{uid}")
 @ConditionalOnProperty(name = "novabot.core.config-ui.enabled", havingValue = "true", matchIfMissing = true)
 public class LiveReportPushController {
     private final LiveReportDeliveryService reports;

@@ -1,5 +1,6 @@
 package org.frostnova.nova.core.config.ui;
 
+import org.frostnova.nova.core.plugin.console.ConsolePaths;
 import com.alibaba.fastjson2.JSONArray;
 import com.alibaba.fastjson2.JSONObject;
 import org.frostnova.nova.core.exec.EventCommandRunner;
@@ -17,7 +18,7 @@ import org.springframework.web.bind.annotation.RestController;
 @RestController
 @ConditionalOnProperty(name = "novabot.core.config-ui.enabled", havingValue = "true", matchIfMissing = true)
 public class ExecRuleNoticeController {
-    static final String PATH = ConfigUiController.BASE_PATH + "/api/exec/notice";
+    static final String PATH = ConsolePaths.BASE_PATH + "/api/exec/notice";
 
     private final EventCommandRunner runner;
 

@@ -2,7 +2,7 @@ package org.frostnova.nova.core.config.ui;
 
 import com.alibaba.fastjson2.JSONArray;
 import com.alibaba.fastjson2.JSONObject;
-import org.frostnova.nova.core.account.AccountLoginProvider;
+import org.frostnova.nova.core.plugin.account.AccountLoginProvider;
 import org.frostnova.nova.core.config.NovaCoreProperties;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;

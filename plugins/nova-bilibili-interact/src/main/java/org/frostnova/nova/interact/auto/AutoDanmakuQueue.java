@@ -14,7 +14,7 @@ import org.frostnova.nova.core.event.live.base.NovaLiveMessageEvent;
 import org.frostnova.nova.core.event.live.common.PkBattleEvent.Opponent;
 import org.frostnova.nova.core.model.UserInfo;
 import org.frostnova.nova.core.plugin.NovaComponent;
-import org.frostnova.nova.core.service.LiveDataService;
+import org.frostnova.nova.core.plugin.data.LiveDataService;
 import org.frostnova.nova.interact.auto.InteractStore.PkProgress;
 import org.frostnova.nova.interact.auto.RoomActivities.Pause;
 import org.frostnova.nova.interact.danmaku.DanmakuFailure;

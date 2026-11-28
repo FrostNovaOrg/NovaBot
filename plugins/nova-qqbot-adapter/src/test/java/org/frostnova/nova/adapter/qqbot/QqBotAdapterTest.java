@@ -2,12 +2,12 @@ package org.frostnova.nova.adapter.qqbot;
 
 import com.alibaba.fastjson2.JSON;
 import com.alibaba.fastjson2.JSONObject;
-import org.frostnova.nova.core.command.CommandContext;
+import org.frostnova.nova.core.plugin.command.CommandContext;
 import org.frostnova.nova.core.command.CommandReplyHint;
 import org.frostnova.nova.core.config.NovaCoreProperties;
 import org.frostnova.nova.core.enums.PushTargetType;
-import org.frostnova.nova.core.health.HealthProbe;
-import org.frostnova.nova.core.health.HealthStatus;
+import org.frostnova.nova.core.plugin.health.HealthProbe;
+import org.frostnova.nova.core.plugin.health.HealthStatus;
 import org.frostnova.nova.core.secret.SecretStore;
 import org.frostnova.nova.core.service.NovaSenderService;
 import org.junit.jupiter.api.Test;

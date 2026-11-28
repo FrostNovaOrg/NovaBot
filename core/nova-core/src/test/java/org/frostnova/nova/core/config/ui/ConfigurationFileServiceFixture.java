@@ -1,8 +1,9 @@
 package org.frostnova.nova.core.config.ui;
 
+import org.frostnova.nova.core.plugin.console.BotConnectionContributor;
 import org.frostnova.nova.core.config.NovaCoreProperties;
 import org.frostnova.nova.core.properties.DatasourceProperties;
-import org.frostnova.nova.core.timeline.TimelineWriter;
+import org.frostnova.nova.core.plugin.data.TimelineWriter;
 import org.springframework.beans.BeanUtils;
 import org.springframework.util.ReflectionUtils;
 

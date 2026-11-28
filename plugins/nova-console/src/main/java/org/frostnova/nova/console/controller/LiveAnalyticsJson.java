@@ -2,7 +2,7 @@ package org.frostnova.nova.console.controller;
 
 import com.alibaba.fastjson2.JSONArray;
 import com.alibaba.fastjson2.JSONObject;
-import org.frostnova.nova.core.analytics.LiveMetricCatalog;
+import org.frostnova.nova.core.plugin.report.LiveMetricCatalog;
 import org.frostnova.nova.core.analytics.LiveSessionAnalytics;
 import org.frostnova.nova.core.model.LiveSession;
 import org.slf4j.Logger;

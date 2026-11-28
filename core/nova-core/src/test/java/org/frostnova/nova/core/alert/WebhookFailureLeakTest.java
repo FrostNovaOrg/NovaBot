@@ -1,5 +1,6 @@
 package org.frostnova.nova.core.alert;
 
+import org.frostnova.nova.core.plugin.health.AlertChannel;
 import ch.qos.logback.classic.LoggerContext;
 import ch.qos.logback.classic.encoder.PatternLayoutEncoder;
 import ch.qos.logback.classic.spi.ILoggingEvent;
@@ -8,7 +9,7 @@ import com.sun.net.httpserver.HttpServer;
 import org.frostnova.nova.core.config.NovaCoreProperties;
 import org.frostnova.nova.core.config.RestTemplateConfig;
 import org.frostnova.nova.core.properties.LogProperties;
-import org.frostnova.nova.core.timeline.TimelineEvent;
+import org.frostnova.nova.core.plugin.data.TimelineEvent;
 import org.frostnova.nova.core.util.HttpUtil;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;

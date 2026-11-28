@@ -1,0 +1,144 @@
+# 插件接口位置对照表
+
+从本版本起，nova-core 提供给插件的扩展接口集中在 `org.frostnova.nova.core.plugin` 下，按功能分包。按旧名编译的第三方插件需要照表更新 import 和代码中的类型引用，再重新编译。
+
+## console
+
+| 旧全限定名 | 新全限定名 |
+| --- | --- |
+| `org.frostnova.nova.core.config.ui.BotConnectionContributor` | `org.frostnova.nova.core.plugin.console.BotConnectionContributor` |
+| `org.frostnova.nova.core.config.ui.ConfigUiController.BASE_PATH` | `org.frostnova.nova.core.plugin.console.ConsolePaths.BASE_PATH` |
+| `org.frostnova.nova.core.config.ui.ConfigUiOperationProvider` | `org.frostnova.nova.core.plugin.console.ConfigUiOperationProvider` |
+| `org.frostnova.nova.core.config.ui.ConfigUiOperationProvider.Operation` | `org.frostnova.nova.core.plugin.console.ConfigUiOperationProvider.Operation` |
+| `org.frostnova.nova.core.config.ui.ConfigUiPermissionProvider` | `org.frostnova.nova.core.plugin.console.ConfigUiPermissionProvider` |
+| `org.frostnova.nova.core.config.ui.ConfigUiPermissionProvider.Permission` | `org.frostnova.nova.core.plugin.console.ConfigUiPermissionProvider.Permission` |
+| `org.frostnova.nova.core.config.ui.ConfigUiPermissions.Access` | `org.frostnova.nova.core.plugin.console.Access` |
+| `org.frostnova.nova.core.config.ui.ConfigUiPermissions.Subject` | `org.frostnova.nova.core.plugin.console.Subject` |
+| `org.frostnova.nova.core.config.ui.ConfigurationGroupContributor` | `org.frostnova.nova.core.plugin.console.ConfigurationGroupContributor` |
+| `org.frostnova.nova.core.config.ui.ConfigurationGroups.Group` | `org.frostnova.nova.core.plugin.console.ConfigurationGroup` |
+| `org.frostnova.nova.core.config.ui.ConfigurationKeyAliasContributor` | `org.frostnova.nova.core.plugin.console.ConfigurationKeyAliasContributor` |
+| `org.frostnova.nova.core.config.ui.PushTargetDirectory` | `org.frostnova.nova.core.plugin.console.PushTargetDirectory` |
+| `org.frostnova.nova.core.config.ui.PushTargetDirectory.Friend` | `org.frostnova.nova.core.plugin.console.PushTargetDirectory.Friend` |
+| `org.frostnova.nova.core.config.ui.PushTargetDirectory.Group` | `org.frostnova.nova.core.plugin.console.PushTargetDirectory.Group` |
+| `org.frostnova.nova.core.config.ui.PushTargetDirectory.Snapshot` | `org.frostnova.nova.core.plugin.console.PushTargetDirectory.Snapshot` |
+| `org.frostnova.nova.core.config.ui.PushTargetLookup` | `org.frostnova.nova.core.plugin.console.PushTargetLookup` |
+| `org.frostnova.nova.core.config.ui.PushTargetLookup.Result` | `org.frostnova.nova.core.plugin.console.PushTargetLookup.Result` |
+| `org.frostnova.nova.core.config.ui.RuntimeConfigurationApplierContributor` | `org.frostnova.nova.core.plugin.console.RuntimeConfigurationApplierContributor` |
+| `org.frostnova.nova.core.config.ui.RuntimeConfigurationApplierContributor.BatchApplier` | `org.frostnova.nova.core.plugin.console.RuntimeConfigurationApplierContributor.BatchApplier` |
+| `org.frostnova.nova.core.config.ui.auth.ConfigUiAccount` | `org.frostnova.nova.core.plugin.console.ConfigUiAccount` |
+| `org.frostnova.nova.core.config.ui.auth.ConfigUiAccount.Role` | `org.frostnova.nova.core.plugin.console.ConfigUiAccount.Role` |
+| `org.frostnova.nova.core.config.ui.auth.ConfigUiAccount.Status` | `org.frostnova.nova.core.plugin.console.ConfigUiAccount.Status` |
+| `org.frostnova.nova.core.config.ui.page.ConsolePageProvider` | `org.frostnova.nova.core.plugin.console.ConsolePageProvider` |
+| `org.frostnova.nova.core.config.ui.page.ConsolePageSlot` | `org.frostnova.nova.core.plugin.console.ConsolePageSlot` |
+| `org.frostnova.nova.core.config.ui.vocab.ConsoleVocabulary` | `org.frostnova.nova.core.plugin.console.ConsoleVocabulary` |
+
+## command
+
+| 旧全限定名 | 新全限定名 |
+| --- | --- |
+| `org.frostnova.nova.core.command.CommandContext` | `org.frostnova.nova.core.plugin.command.CommandContext` |
+| `org.frostnova.nova.core.command.CommandFallback` | `org.frostnova.nova.core.plugin.command.CommandFallback` |
+| `org.frostnova.nova.core.command.CommandFollowUp` | `org.frostnova.nova.core.plugin.command.CommandFollowUp` |
+| `org.frostnova.nova.core.command.CommandFollowUp.Claimed` | `org.frostnova.nova.core.plugin.command.CommandFollowUp.Claimed` |
+| `org.frostnova.nova.core.command.CommandReply` | `org.frostnova.nova.core.plugin.command.CommandReply` |
+| `org.frostnova.nova.core.command.GroupMessageCapability` | `org.frostnova.nova.core.plugin.command.GroupMessageCapability` |
+| `org.frostnova.nova.core.command.NovaCommand` | `org.frostnova.nova.core.plugin.command.NovaCommand` |
+| `org.frostnova.nova.core.command.NovaCommand.StreamerSelection` | `org.frostnova.nova.core.plugin.command.NovaCommand.StreamerSelection` |
+| `org.frostnova.nova.core.command.SuperAdministratorResolver` | `org.frostnova.nova.core.plugin.command.SuperAdministratorResolver` |
+
+## push
+
+| 旧全限定名 | 新全限定名 |
+| --- | --- |
+| `org.frostnova.nova.core.handler.NovaEventHandler` | `org.frostnova.nova.core.plugin.push.NovaEventHandler` |
+| `org.frostnova.nova.core.sender.AtAllPermissionResolver` | `org.frostnova.nova.core.plugin.push.AtAllPermissionResolver` |
+| `org.frostnova.nova.core.sender.PlatformDeliveryGate` | `org.frostnova.nova.core.plugin.push.PlatformDeliveryGate` |
+| `org.frostnova.nova.core.service.ReportDeliveryListener` | `org.frostnova.nova.core.plugin.push.ReportDeliveryListener` |
+| `org.frostnova.nova.core.service.ReportDeliveryListener.Kind` | `org.frostnova.nova.core.plugin.push.ReportDeliveryListener.Kind` |
+| `org.frostnova.nova.core.service.ReportDeliveryListener.Report` | `org.frostnova.nova.core.plugin.push.ReportDeliveryListener.Report` |
+| `org.frostnova.nova.core.service.SessionMemberNames` | `org.frostnova.nova.core.plugin.push.SessionMemberNames` |
+
+## report
+
+| 旧全限定名 | 新全限定名 |
+| --- | --- |
+| `org.frostnova.nova.core.analytics.LiveDetail` | `org.frostnova.nova.core.plugin.report.LiveDetail` |
+| `org.frostnova.nova.core.analytics.LiveHighlightFinder.Highlight` | `org.frostnova.nova.core.plugin.report.LiveHighlight` |
+| `org.frostnova.nova.core.analytics.LiveMetricCatalog` | `org.frostnova.nova.core.plugin.report.LiveMetricCatalog` |
+| `org.frostnova.nova.core.analytics.LiveMetricCatalog.Insights` | `org.frostnova.nova.core.plugin.report.LiveMetricCatalog.Insights` |
+| `org.frostnova.nova.core.analytics.LiveMetricCatalog.Metric` | `org.frostnova.nova.core.plugin.report.LiveMetricCatalog.Metric` |
+| `org.frostnova.nova.core.analytics.StreamerCalendar.Day` | `org.frostnova.nova.core.plugin.report.StreamerCalendarDay` |
+| `org.frostnova.nova.core.analytics.StreamerCalendar.Result` | `org.frostnova.nova.core.plugin.report.StreamerCalendarResult` |
+| `org.frostnova.nova.core.analytics.StreamerInsights.Comparison` | `org.frostnova.nova.core.plugin.report.StreamerComparison` |
+| `org.frostnova.nova.core.analytics.StreamerInsights.Composition` | `org.frostnova.nova.core.plugin.report.StreamerComposition` |
+| `org.frostnova.nova.core.analytics.StreamerInsights.Coverage` | `org.frostnova.nova.core.plugin.report.StreamerCoverage` |
+| `org.frostnova.nova.core.analytics.StreamerInsights.Fans` | `org.frostnova.nova.core.plugin.report.StreamerFans` |
+| `org.frostnova.nova.core.analytics.StreamerInsights.Range` | `org.frostnova.nova.core.plugin.report.StreamerRange` |
+| `org.frostnova.nova.core.analytics.WeeklyReport` | `org.frostnova.nova.core.plugin.report.WeeklyReport` |
+| `org.frostnova.nova.core.analytics.WeeklyReport.CalendarTotals` | `org.frostnova.nova.core.plugin.report.WeeklyReport.CalendarTotals` |
+| `org.frostnova.nova.core.analytics.WeeklyReport.Card` | `org.frostnova.nova.core.plugin.report.WeeklyReport.Card` |
+| `org.frostnova.nova.core.analytics.WeeklyReport.Data` | `org.frostnova.nova.core.plugin.report.WeeklyReport.Data` |
+| `org.frostnova.nova.core.analytics.WeeklyReport.Day` | `org.frostnova.nova.core.plugin.report.WeeklyReport.Day` |
+| `org.frostnova.nova.core.analytics.WeeklyReport.Preview` | `org.frostnova.nova.core.plugin.report.WeeklyReport.Preview` |
+| `org.frostnova.nova.core.analytics.WeeklyReport.Session` | `org.frostnova.nova.core.plugin.report.WeeklyReport.Session` |
+| `org.frostnova.nova.core.assistant.AssistantChartRenderer` | `org.frostnova.nova.core.plugin.report.AssistantChartRenderer` |
+| `org.frostnova.nova.core.assistant.AssistantChartRenderer.Chart` | `org.frostnova.nova.core.plugin.report.AssistantChartRenderer.Chart` |
+| `org.frostnova.nova.core.assistant.AssistantChartRenderer.ReferenceLine` | `org.frostnova.nova.core.plugin.report.AssistantChartRenderer.ReferenceLine` |
+| `org.frostnova.nova.core.assistant.AssistantChartRenderer.Row` | `org.frostnova.nova.core.plugin.report.AssistantChartRenderer.Row` |
+| `org.frostnova.nova.core.assistant.AssistantChartRenderer.Sketch` | `org.frostnova.nova.core.plugin.report.AssistantChartRenderer.Sketch` |
+| `org.frostnova.nova.core.assistant.AssistantChartRenderer.SketchRejected` | `org.frostnova.nova.core.plugin.report.AssistantChartRenderer.SketchRejected` |
+| `org.frostnova.nova.core.assistant.AssistantChartRenderer.Type` | `org.frostnova.nova.core.plugin.report.AssistantChartRenderer.Type` |
+| `org.frostnova.nova.core.assistant.AssistantChartRenderer.Value` | `org.frostnova.nova.core.plugin.report.AssistantChartRenderer.Value` |
+| `org.frostnova.nova.core.service.LiveReportRedrawer` | `org.frostnova.nova.core.plugin.report.LiveReportRedrawer` |
+| `org.frostnova.nova.core.service.WeeklyReportLayout` | `org.frostnova.nova.core.plugin.report.WeeklyReportLayout` |
+| `org.frostnova.nova.core.service.WeeklyReportRenderer` | `org.frostnova.nova.core.plugin.report.WeeklyReportRenderer` |
+
+## data
+
+| 旧全限定名 | 新全限定名 |
+| --- | --- |
+| `org.frostnova.nova.core.analytics.LiveGiftTotal` | `org.frostnova.nova.core.plugin.data.LiveGiftTotal` |
+| `org.frostnova.nova.core.service.LiveDataService` | `org.frostnova.nova.core.plugin.data.LiveDataService` |
+| `org.frostnova.nova.core.timeline.TimelineCategory` | `org.frostnova.nova.core.plugin.data.TimelineCategory` |
+| `org.frostnova.nova.core.timeline.TimelineEvent` | `org.frostnova.nova.core.plugin.data.TimelineEvent` |
+| `org.frostnova.nova.core.timeline.TimelineEvent.Builder` | `org.frostnova.nova.core.plugin.data.TimelineEvent.Builder` |
+| `org.frostnova.nova.core.timeline.TimelineEvent.Level` | `org.frostnova.nova.core.plugin.data.TimelineEvent.Level` |
+| `org.frostnova.nova.core.timeline.TimelineEventType` | `org.frostnova.nova.core.plugin.data.TimelineEventType` |
+| `org.frostnova.nova.core.timeline.TimelineWriter` | `org.frostnova.nova.core.plugin.data.TimelineWriter` |
+
+## health
+
+| 旧全限定名 | 新全限定名 |
+| --- | --- |
+| `org.frostnova.nova.core.alert.AlertChannel` | `org.frostnova.nova.core.plugin.health.AlertChannel` |
+| `org.frostnova.nova.core.alert.AlertChannel.SendResult` | `org.frostnova.nova.core.plugin.health.AlertChannel.SendResult` |
+| `org.frostnova.nova.core.alert.AlertChannel.SendResult.Status` | `org.frostnova.nova.core.plugin.health.AlertChannel.SendResult.Status` |
+| `org.frostnova.nova.core.alert.AlertRecipientField` | `org.frostnova.nova.core.plugin.health.AlertRecipientField` |
+| `org.frostnova.nova.core.health.HealthProbe` | `org.frostnova.nova.core.plugin.health.HealthProbe` |
+| `org.frostnova.nova.core.health.HealthProbe.Scope` | `org.frostnova.nova.core.plugin.health.HealthProbe.Scope` |
+| `org.frostnova.nova.core.health.HealthStatus` | `org.frostnova.nova.core.plugin.health.HealthStatus` |
+| `org.frostnova.nova.core.health.HealthStatus.Level` | `org.frostnova.nova.core.plugin.health.HealthStatus.Level` |
+
+## account
+
+| 旧全限定名 | 新全限定名 |
+| --- | --- |
+| `org.frostnova.nova.core.account.AccountLoginProvider` | `org.frostnova.nova.core.plugin.account.AccountLoginProvider` |
+| `org.frostnova.nova.core.account.BotConnectionTester` | `org.frostnova.nova.core.plugin.account.BotConnectionTester` |
+| `org.frostnova.nova.core.account.BotConnectionTester.Applied` | `org.frostnova.nova.core.plugin.account.BotConnectionTester.Applied` |
+| `org.frostnova.nova.core.account.BotConnectionTester.ChannelSwitch` | `org.frostnova.nova.core.plugin.account.BotConnectionTester.ChannelSwitch` |
+| `org.frostnova.nova.core.account.BotConnectionTester.Connection` | `org.frostnova.nova.core.plugin.account.BotConnectionTester.Connection` |
+| `org.frostnova.nova.core.account.BotConnectionTester.Result` | `org.frostnova.nova.core.plugin.account.BotConnectionTester.Result` |
+
+## http
+
+| 旧全限定名 | 新全限定名 |
+| --- | --- |
+| `org.frostnova.nova.core.api.NovaApiCaller` | `org.frostnova.nova.core.plugin.http.NovaApiCaller` |
+| `org.frostnova.nova.core.api.NovaApiException` | `org.frostnova.nova.core.plugin.http.NovaApiException` |
+| `org.frostnova.nova.core.api.NovaApiProvider` | `org.frostnova.nova.core.plugin.http.NovaApiProvider` |
+| `org.frostnova.nova.core.api.NovaApiRequest` | `org.frostnova.nova.core.plugin.http.NovaApiRequest` |
+| `org.frostnova.nova.core.api.NovaApiRoute` | `org.frostnova.nova.core.plugin.http.NovaApiRoute` |
+| `org.frostnova.nova.core.api.NovaApiRoute.Handler` | `org.frostnova.nova.core.plugin.http.NovaApiRoute.Handler` |
+| `org.frostnova.nova.core.api.NovaApiScope` | `org.frostnova.nova.core.plugin.http.NovaApiScope` |
+| `org.frostnova.nova.core.api.NovaApiToken` | `org.frostnova.nova.core.plugin.http.NovaApiToken` |

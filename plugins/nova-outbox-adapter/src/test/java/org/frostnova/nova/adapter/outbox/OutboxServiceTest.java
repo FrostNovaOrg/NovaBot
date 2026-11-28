@@ -1,7 +1,7 @@
 package org.frostnova.nova.adapter.outbox;
 
 import org.frostnova.nova.core.model.Message.PushKind;
-import org.frostnova.nova.core.timeline.TimelineEvent;
+import org.frostnova.nova.core.plugin.data.TimelineEvent;
 import org.frostnova.nova.core.util.MessageImageAddressPolicy;
 import com.sun.net.httpserver.HttpServer;
 import org.junit.jupiter.api.Assumptions;

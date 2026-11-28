@@ -1,7 +1,7 @@
 package org.frostnova.nova.bilibili.config;
 
 import org.frostnova.nova.bilibili.service.BilibiliDynamicService;
-import org.frostnova.nova.core.config.ui.RuntimeConfigurationApplierContributor;
+import org.frostnova.nova.core.plugin.console.RuntimeConfigurationApplierContributor;
 import org.frostnova.nova.core.plugin.NovaComponent;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.ObjectProvider;

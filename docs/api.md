@@ -562,7 +562,7 @@ curl -X POST http://127.0.0.1:7827/nova/api/v1/push/messages \
 
 ## 插件怎么挂接口
 
-插件实现 `org.frostnova.nova.core.api.NovaApiProvider` 并注册为 Bean：
+插件实现 `org.frostnova.nova.core.plugin.http.NovaApiProvider` 并注册为 Bean：
 
 ```java
 @NovaComponent

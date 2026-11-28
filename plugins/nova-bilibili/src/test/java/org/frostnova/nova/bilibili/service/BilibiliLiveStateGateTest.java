@@ -1,7 +1,7 @@
 package org.frostnova.nova.bilibili.service;
 
 import org.frostnova.nova.bilibili.BilibiliPlatform;
-import org.frostnova.nova.core.service.LiveDataService;
+import org.frostnova.nova.core.plugin.data.LiveDataService;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;

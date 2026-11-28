@@ -1,11 +1,18 @@
 package org.frostnova.nova.console.controller;
 
+import org.frostnova.nova.core.plugin.console.ConfigUiAccount;
+import org.frostnova.nova.core.plugin.console.ConsolePageProvider;
+import org.frostnova.nova.core.plugin.console.ConsolePageSlot;
+import org.frostnova.nova.core.plugin.console.PushTargetLookup;
+import org.frostnova.nova.core.plugin.data.LiveDataService;
+import org.frostnova.nova.core.plugin.data.TimelineEvent;
+import org.frostnova.nova.core.plugin.data.TimelineEventType;
 import com.alibaba.fastjson2.*;
 import org.frostnova.nova.adapter.onebot.config.OneBotAdapterPluginProperties;
 import org.frostnova.nova.adapter.onebot.health.OneBotConnectionTester;
 import org.frostnova.nova.adapter.onebot.model.OneBotSender;
 import org.frostnova.nova.console.*;
-import org.frostnova.nova.core.account.BotConnectionTester;
+import org.frostnova.nova.core.plugin.account.BotConnectionTester;
 import org.frostnova.nova.core.config.NovaCoreProperties;
 import org.frostnova.nova.core.config.ui.*;
 import org.frostnova.nova.core.config.ui.auth.*;

@@ -1,5 +1,7 @@
 package org.frostnova.nova.console.assistant;
 
+import org.frostnova.nova.core.plugin.console.ConfigUiAccount;
+import org.frostnova.nova.core.plugin.report.AssistantChartRenderer;
 import jakarta.servlet.Filter;
 import jakarta.servlet.http.HttpServletResponse;
 import jakarta.servlet.http.HttpServletResponseWrapper;
@@ -11,7 +13,7 @@ import com.alibaba.fastjson2.JSONArray;
 import com.alibaba.fastjson2.JSONObject;
 import com.alibaba.fastjson2.JSONWriter;
 import org.frostnova.nova.console.assistant.AssistantQueryService.AudienceIdentity;
-import org.frostnova.nova.core.analytics.LiveMetricCatalog;
+import org.frostnova.nova.core.plugin.report.LiveMetricCatalog;
 import org.frostnova.nova.core.assistant.*;
 import org.frostnova.nova.core.config.NovaCoreProperties;
 import org.frostnova.nova.core.config.ui.*;
@@ -20,9 +22,9 @@ import org.frostnova.nova.core.datasource.AbstractDataSource;
 import org.frostnova.nova.core.datasource.DataSourceServiceRegistry;
 import org.frostnova.nova.core.model.DanmuRecord;
 import org.frostnova.nova.core.model.LiveSession;
-import org.frostnova.nova.core.service.LiveDataService;
+import org.frostnova.nova.core.plugin.data.LiveDataService;
 import org.frostnova.nova.core.service.LiveDetailArchive;
-import org.frostnova.nova.core.service.LiveReportRedrawer;
+import org.frostnova.nova.core.plugin.report.LiveReportRedrawer;
 import org.frostnova.nova.core.service.LiveSessionArchive;
 import org.frostnova.nova.core.service.StreamerDirectory;
 import org.frostnova.nova.core.service.StreamerNames;

@@ -1,5 +1,6 @@
 package org.frostnova.nova.core.config.ui;
 
+import org.frostnova.nova.core.plugin.console.ConfigurationGroup;
 import com.alibaba.fastjson2.JSON;
 import com.alibaba.fastjson2.JSONArray;
 import com.alibaba.fastjson2.JSONObject;
@@ -262,7 +263,7 @@ class SettingDescriptionPlainTest {
         for (ConfigurationMetadataService.ConfigurationField field : ExternalConfigurationFields.fields()) {
             descriptions.put(field.name(), field.description());
         }
-        for (ConfigurationGroups.Group group : ConfigurationGroups.all()) {
+        for (ConfigurationGroup group : ConfigurationGroups.all()) {
             descriptions.put("组 " + group.id(), group.description());
         }
         return descriptions;

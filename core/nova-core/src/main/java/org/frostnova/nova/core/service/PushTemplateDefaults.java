@@ -3,7 +3,7 @@ package org.frostnova.nova.core.service;
 import com.alibaba.fastjson2.JSONObject;
 import com.alibaba.fastjson2.JSONWriter;
 import org.frostnova.nova.core.config.NovaCoreProperties;
-import org.frostnova.nova.core.handler.NovaEventHandler;
+import org.frostnova.nova.core.plugin.push.NovaEventHandler;
 import org.frostnova.nova.core.model.HandlerOption;
 import org.frostnova.nova.core.sender.AtMode;
 import org.frostnova.nova.core.util.DurableFiles;

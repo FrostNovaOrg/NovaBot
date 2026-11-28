@@ -1,5 +1,7 @@
 package org.frostnova.nova.core.analytics;
 
+import org.frostnova.nova.core.plugin.report.StreamerCalendarDay;
+import org.frostnova.nova.core.plugin.report.StreamerCalendarResult;
 import org.frostnova.nova.core.model.LiveGap;
 import org.frostnova.nova.core.model.LiveSession;
 import org.junit.jupiter.api.*;
@@ -15,7 +17,7 @@ class StreamerCalendarTest {
     final long day = 86400000L;
     LiveGap interval(long from, long to) { return new LiveGap(from,to,LiveGap.Reason.UNKNOWN); }
     List<LiveGap> watched() { return List.of(interval(today-30*day,clock.millis())); }
-    StreamerCalendar.Result calendar(List<LiveSession> sessions, List<LiveGap> watched, List<LiveGap> down, List<LiveGap> room) {
+    StreamerCalendarResult calendar(List<LiveSession> sessions, List<LiveGap> watched, List<LiveGap> down, List<LiveGap> room) {
         return new StreamerCalendar().calculate(sessions,watched,down,room,7,clock);
     }
     LiveSession session(long from,long to) {
@@ -48,8 +50,8 @@ class StreamerCalendarTest {
         }
         var gaps = calendar(List.of(session),watched(),List.of(interval(today,today+3000)),List.of(interval(today+1000,today+4000)));
         assertEquals(4,gaps.items().get(6).gapSeconds(),"重叠缺口只计一次");
-        assertEquals(7200,gaps.items().stream().mapToLong(StreamerCalendar.Day::durationSeconds).sum());
-        assertEquals(7196,gaps.items().stream().mapToLong(StreamerCalendar.Day::effectiveSeconds).sum());
+        assertEquals(7200,gaps.items().stream().mapToLong(StreamerCalendarDay::durationSeconds).sum());
+        assertEquals(7196,gaps.items().stream().mapToLong(StreamerCalendarDay::effectiveSeconds).sum());
     }
     @Test @DisplayName("今天只检查截至此刻的监看且有场次优先记为有直播")
     void currentDay() {

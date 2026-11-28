@@ -1,9 +1,11 @@
 package org.frostnova.nova.core.service;
 
+import org.frostnova.nova.core.plugin.push.ReportDeliveryListener;
+import org.frostnova.nova.core.plugin.report.WeeklyReportLayout;
 import jakarta.annotation.PreDestroy;
 import com.alibaba.fastjson2.JSONObject;
 import lombok.extern.slf4j.Slf4j;
-import org.frostnova.nova.core.analytics.WeeklyReport;
+import org.frostnova.nova.core.plugin.report.WeeklyReport;
 import org.frostnova.nova.core.config.NovaCoreProperties;
 import org.frostnova.nova.core.datasource.AbstractDataSource;
 import org.frostnova.nova.core.event.datasource.base.NovaDataSourceChangeEvent;

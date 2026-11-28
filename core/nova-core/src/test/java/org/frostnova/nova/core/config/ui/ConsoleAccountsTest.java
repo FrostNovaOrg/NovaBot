@@ -1,5 +1,6 @@
 package org.frostnova.nova.core.config.ui;
 
+import org.frostnova.nova.core.plugin.console.ConfigUiAccount;
 import org.frostnova.nova.core.config.ui.auth.oidc.*;
 
 import ch.qos.logback.classic.Logger;
@@ -37,7 +38,7 @@ import java.util.List;
 import java.util.Map;
 
 import static org.frostnova.nova.core.config.ui.ConfigurationFileServiceFixture.configFiles;
-import static org.frostnova.nova.core.config.ui.auth.ConfigUiAccount.*;
+import static org.frostnova.nova.core.plugin.console.ConfigUiAccount.*;
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.*;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;

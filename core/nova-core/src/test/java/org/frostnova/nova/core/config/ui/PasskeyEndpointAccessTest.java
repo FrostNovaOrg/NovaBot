@@ -1,5 +1,6 @@
 package org.frostnova.nova.core.config.ui;
 
+import org.frostnova.nova.core.plugin.console.ConsolePaths;
 import org.frostnova.nova.core.config.NovaCoreProperties;
 import org.frostnova.nova.core.config.ui.auth.ConfigUiAuthService;
 import org.frostnova.nova.core.config.ui.auth.ConfigUiSession;
@@ -66,7 +67,7 @@ class PasskeyEndpointAccessTest {
     }
 
     private MockFilterChain visit(String path, String sessionId) throws Exception {
-        MockHttpServletRequest request = new MockHttpServletRequest("POST", ConfigUiController.BASE_PATH + path);
+        MockHttpServletRequest request = new MockHttpServletRequest("POST", ConsolePaths.BASE_PATH + path);
         request.setRemoteAddr("127.0.0.1");
         if (sessionId != null) {
             request.setCookies(new Cookie(ConfigUiSecurityFilter.SESSION_COOKIE, sessionId));

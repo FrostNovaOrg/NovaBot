@@ -1,7 +1,11 @@
 package org.frostnova.nova.core.service;
 
+import org.frostnova.nova.core.plugin.data.LiveDataService;
+import org.frostnova.nova.core.plugin.push.ReportDeliveryListener;
+import org.frostnova.nova.core.plugin.report.WeeklyReportLayout;
+import org.frostnova.nova.core.plugin.report.WeeklyReportRenderer;
 import com.alibaba.fastjson2.JSONObject;
-import org.frostnova.nova.core.analytics.LiveMetricCatalog;
+import org.frostnova.nova.core.plugin.report.LiveMetricCatalog;
 import org.frostnova.nova.core.config.NovaCoreProperties;
 import org.frostnova.nova.core.datasource.AbstractDataSource;
 import org.frostnova.nova.core.enums.LiveEndReason;
@@ -171,7 +175,7 @@ class WeeklyReportDeliveryServiceTest {
         gate = new PushGate(props, new SessionQuietHoursService(new NovaStateStore(props)));
         org.springframework.test.util.ReflectionTestUtils.setField(gate, "dataSource", source);
         reopen(); service.check(false);
-        var data = org.mockito.ArgumentCaptor.forClass(org.frostnova.nova.core.analytics.WeeklyReport.Data.class);
+        var data = org.mockito.ArgumentCaptor.forClass(org.frostnova.nova.core.plugin.report.WeeklyReport.Data.class);
         verify(renderer, times(2)).render(any(), data.capture(), any(), any());
         assertEquals(List.of(false, true), data.getAllValues().stream().map(d -> d.metrics().containsKey("revenue")).toList());
         assertEquals(2, sent.size());
@@ -255,7 +259,7 @@ class WeeklyReportDeliveryServiceTest {
         var identity = new PushTarget(); identity.setPlatform(target().getPlatform());
         identity.setType(target().getType()); identity.setNum(target().getNum());
         service.preview("sample", 1L, identity, null).orElseThrow();
-        var data = org.mockito.ArgumentCaptor.forClass(org.frostnova.nova.core.analytics.WeeklyReport.Data.class);
+        var data = org.mockito.ArgumentCaptor.forClass(org.frostnova.nova.core.plugin.report.WeeklyReport.Data.class);
         verify(renderer).render(any(), data.capture(), any(), any());
         assertTrue(data.getValue().metrics().containsKey("revenue"), "显示金额的通道预览应保留收益");
     }

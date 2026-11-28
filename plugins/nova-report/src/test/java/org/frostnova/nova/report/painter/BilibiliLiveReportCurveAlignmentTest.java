@@ -1,7 +1,7 @@
 package org.frostnova.nova.report.painter;
 
 import org.frostnova.nova.core.model.LiveGap;
-import org.frostnova.nova.core.service.LiveDataService;
+import org.frostnova.nova.core.plugin.data.LiveDataService;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 

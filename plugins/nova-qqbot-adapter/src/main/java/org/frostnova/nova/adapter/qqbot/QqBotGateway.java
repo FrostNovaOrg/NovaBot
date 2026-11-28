@@ -6,7 +6,7 @@ import com.alibaba.fastjson2.JSONObject;
 import com.alibaba.fastjson2.JSONWriter;
 import jakarta.annotation.PreDestroy;
 import lombok.extern.slf4j.Slf4j;
-import org.frostnova.nova.core.health.HealthStatus;
+import org.frostnova.nova.core.plugin.health.HealthStatus;
 import org.frostnova.nova.core.plugin.NovaComponent;
 import org.springframework.beans.factory.ObjectProvider;
 

@@ -1,11 +1,11 @@
 package org.frostnova.nova.core.config.ui;
 
 import com.alibaba.fastjson2.JSONObject;
-import org.frostnova.nova.core.alert.AlertChannel;
+import org.frostnova.nova.core.plugin.health.AlertChannel;
 import org.frostnova.nova.core.alert.AlertService;
 import org.frostnova.nova.core.alert.WebhookAlertChannel;
 import org.frostnova.nova.core.config.NovaCoreProperties;
-import org.frostnova.nova.core.timeline.TimelineWriter;
+import org.frostnova.nova.core.plugin.data.TimelineWriter;
 import org.frostnova.nova.core.util.HttpUtil;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;

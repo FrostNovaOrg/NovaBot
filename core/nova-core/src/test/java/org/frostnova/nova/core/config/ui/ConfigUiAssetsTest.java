@@ -1,9 +1,9 @@
 package org.frostnova.nova.core.config.ui;
 
 import org.frostnova.nova.core.config.NovaCoreProperties;
-import org.frostnova.nova.core.config.ui.auth.ConfigUiAccount;
+import org.frostnova.nova.core.plugin.console.ConfigUiAccount;
 import org.frostnova.nova.core.config.ui.auth.ConfigUiSession;
-import org.frostnova.nova.core.config.ui.page.ConsolePageProvider;
+import org.frostnova.nova.core.plugin.console.ConsolePageProvider;
 import org.frostnova.nova.core.util.IpMatcher;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;

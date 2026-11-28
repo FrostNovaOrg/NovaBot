@@ -1,5 +1,6 @@
 package org.frostnova.nova.adapter.onebot.config;
 
+import org.frostnova.nova.core.plugin.console.ConfigurationGroup;
 import org.frostnova.nova.core.config.ui.ConfigurationGroups;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -51,7 +52,7 @@ class OneBotAlertKeyMigrationTest {
         }
 
         try {
-            Map<String, ConfigurationGroups.Group> prefixes = new OneBotConfigurationGroups().prefixes();
+            Map<String, ConfigurationGroup> prefixes = new OneBotConfigurationGroups().prefixes();
             assertEquals(9, prefixes.size(), "申报须恰 9 条");
             assertEquals(ConfigurationGroups.ALERT, prefixes.get("novabot.adapter.onebot.alert"),
                     "alert 前缀须落告警组");

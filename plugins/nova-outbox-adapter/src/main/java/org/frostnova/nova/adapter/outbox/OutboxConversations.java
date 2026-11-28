@@ -1,8 +1,8 @@
 package org.frostnova.nova.adapter.outbox;
 
-import org.frostnova.nova.core.config.ui.PushTargetDirectory;
-import org.frostnova.nova.core.config.ui.PushTargetLookup;
-import org.frostnova.nova.core.config.ui.auth.ConfigUiAccount;
+import org.frostnova.nova.core.plugin.console.PushTargetDirectory;
+import org.frostnova.nova.core.plugin.console.PushTargetLookup;
+import org.frostnova.nova.core.plugin.console.ConfigUiAccount;
 import org.frostnova.nova.core.enums.PushTargetType;
 import org.frostnova.nova.core.plugin.NovaComponent;
 

@@ -17,7 +17,7 @@ import org.frostnova.nova.core.config.ui.ConfigUiPasskeyController;
 import org.frostnova.nova.core.config.ui.ConsoleCredentialLogAdvice;
 import org.frostnova.nova.core.config.ui.ConsoleCredentialLogFilter;
 import org.frostnova.nova.core.config.ui.ConfigurationMetadataService;
-import org.frostnova.nova.core.config.ui.auth.ConfigUiAccount;
+import org.frostnova.nova.core.plugin.console.ConfigUiAccount;
 import org.frostnova.nova.core.config.ui.auth.ConfigUiAuthService;
 import org.frostnova.nova.core.config.ui.auth.oidc.OidcClient;
 import org.frostnova.nova.core.config.ui.auth.passkey.PasskeyService;

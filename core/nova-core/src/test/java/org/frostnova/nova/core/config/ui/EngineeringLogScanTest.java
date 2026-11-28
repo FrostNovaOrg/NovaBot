@@ -1,5 +1,6 @@
 package org.frostnova.nova.core.config.ui;
 
+import org.frostnova.nova.core.plugin.console.ConsolePaths;
 import com.alibaba.fastjson2.JSON;
 import com.alibaba.fastjson2.JSONArray;
 import com.alibaba.fastjson2.JSONObject;
@@ -476,7 +477,7 @@ class EngineeringLogScanTest {
 
     private JSONObject call(String query) throws Exception {
         MvcResult result = mockMvc()
-                .perform(get(ConfigUiController.BASE_PATH + "/api/engineering-log" + query))
+                .perform(get(ConsolePaths.BASE_PATH + "/api/engineering-log" + query))
                 .andReturn();
         String body = result.getResponse().getContentAsString(StandardCharsets.UTF_8);
         assertTrue(result.getResponse().getStatus() == 200 && body != null && !body.isBlank(),

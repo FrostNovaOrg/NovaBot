@@ -1,5 +1,6 @@
 package org.frostnova.nova.core.config.ui;
 
+import org.frostnova.nova.core.plugin.console.ConfigurationKeyAliasContributor;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.LinkedHashMap;

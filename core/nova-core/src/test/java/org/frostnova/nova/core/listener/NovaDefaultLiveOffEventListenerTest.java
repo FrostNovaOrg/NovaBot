@@ -1,7 +1,7 @@
 package org.frostnova.nova.core.listener;
 
-import org.frostnova.nova.core.analytics.LiveDetail;
-import org.frostnova.nova.core.analytics.LiveHighlightFinder;
+import org.frostnova.nova.core.plugin.report.LiveHighlight;
+import org.frostnova.nova.core.plugin.report.LiveDetail;
 import org.frostnova.nova.core.enums.LiveEndReason;
 import org.frostnova.nova.core.event.live.common.LiveOffEvent;
 import org.frostnova.nova.core.model.DanmuRecord;
@@ -10,7 +10,7 @@ import org.frostnova.nova.core.model.LiveSession;
 import org.frostnova.nova.core.model.LiveStreamerInfo;
 import org.frostnova.nova.core.model.SeriesPeak;
 import org.frostnova.nova.core.model.UserScore;
-import org.frostnova.nova.core.service.LiveDataService;
+import org.frostnova.nova.core.plugin.data.LiveDataService;
 import org.frostnova.nova.core.service.LiveDetailArchive;
 import org.frostnova.nova.core.service.LiveInterventionTracker;
 import org.frostnova.nova.core.service.LiveRoomInfoHistory;
@@ -333,7 +333,7 @@ class NovaDefaultLiveOffEventListenerTest {
 
         ArgumentCaptor<LiveDetail> detailCaptor = ArgumentCaptor.forClass(LiveDetail.class);
         verify(details).store(detailCaptor.capture());
-        List<LiveHighlightFinder.Highlight> highlights = detailCaptor.getValue().highlights();
+        List<LiveHighlight> highlights = detailCaptor.getValue().highlights();
         long countedBucket = countedAt / LiveDataService.SERIES_BUCKET_MILLIS * LiveDataService.SERIES_BUCKET_MILLIS;
         long ignoredBucket = ignoredAt / LiveDataService.SERIES_BUCKET_MILLIS * LiveDataService.SERIES_BUCKET_MILLIS;
         assertEquals(1, highlights.size(), "只应挑出计入弹幕的那一分钟，实际: " + highlights);

@@ -1,5 +1,11 @@
 package org.frostnova.nova.core.command;
 
+import org.frostnova.nova.core.plugin.command.CommandContext;
+import org.frostnova.nova.core.plugin.command.CommandFallback;
+import org.frostnova.nova.core.plugin.command.CommandFollowUp;
+import org.frostnova.nova.core.plugin.command.CommandReply;
+import org.frostnova.nova.core.plugin.command.NovaCommand;
+import org.frostnova.nova.core.plugin.command.SuperAdministratorResolver;
 import org.frostnova.nova.core.config.NovaCoreProperties;
 import org.frostnova.nova.core.datasource.AbstractDataSource;
 import org.frostnova.nova.core.enums.PushTargetType;
@@ -8,9 +14,9 @@ import org.frostnova.nova.core.model.Message;
 import org.frostnova.nova.core.model.PushTarget;
 import org.frostnova.nova.core.model.PushUser;
 import org.frostnova.nova.core.sender.NovaMessageSender;
-import org.frostnova.nova.core.timeline.TimelineEvent;
-import org.frostnova.nova.core.timeline.TimelineEventType;
-import org.frostnova.nova.core.timeline.TimelineWriter;
+import org.frostnova.nova.core.plugin.data.TimelineEvent;
+import org.frostnova.nova.core.plugin.data.TimelineEventType;
+import org.frostnova.nova.core.plugin.data.TimelineWriter;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -428,7 +434,7 @@ public class CommandDispatcher {
     }
 
     private void sendCommandReply(NovaRemoteMessageEvent event, CommandContext context, CommandReply reply) {
-        Runnable publish = context.getChoiceListPublication();
+        Runnable publish = context.choiceListPublication();
         if (publish == null) {
             reply(event, context.getType(), reply.content(), context.getChannel());
             return;

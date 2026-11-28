@@ -11,7 +11,7 @@ import org.frostnova.nova.bilibili.model.BilibiliUserInfo;
 import org.frostnova.nova.bilibili.util.BilibiliApiUtil;
 import org.frostnova.nova.core.model.LiveStreamerInfo;
 import org.frostnova.nova.core.plugin.NovaComponent;
-import org.frostnova.nova.core.service.LiveDataService;
+import org.frostnova.nova.core.plugin.data.LiveDataService;
 
 import java.time.Duration;
 import java.time.Instant;

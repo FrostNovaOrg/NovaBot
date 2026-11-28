@@ -1,10 +1,10 @@
 package org.frostnova.nova.core.command.builtin;
 
-import org.frostnova.nova.core.command.CommandContext;
+import org.frostnova.nova.core.plugin.command.CommandContext;
 import org.frostnova.nova.core.command.CommandDispatcher;
-import org.frostnova.nova.core.command.CommandReply;
+import org.frostnova.nova.core.plugin.command.CommandReply;
 import org.frostnova.nova.core.command.CommandSettingsService;
-import org.frostnova.nova.core.command.NovaCommand;
+import org.frostnova.nova.core.plugin.command.NovaCommand;
 import org.frostnova.nova.core.config.NovaCoreProperties;
 import org.frostnova.nova.core.enums.PushTargetType;
 import org.frostnova.nova.core.service.NovaStateStore;

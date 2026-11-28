@@ -13,7 +13,7 @@ import org.frostnova.nova.core.config.ui.ConfigUiController;
 import org.frostnova.nova.core.config.ui.ConfigUiControllerFixture;
 import org.frostnova.nova.core.config.ui.ConfigurationDangerResolver;
 import org.frostnova.nova.core.config.ui.ConfigurationEffectResolver;
-import org.frostnova.nova.core.config.ui.ConfigurationGroupContributor;
+import org.frostnova.nova.core.plugin.console.ConfigurationGroupContributor;
 import org.frostnova.nova.core.config.ui.ConfigurationLabelResolver;
 import org.frostnova.nova.core.config.ui.ConfigurationLevelResolver;
 import org.frostnova.nova.core.config.ui.ConfigurationMetadataService;

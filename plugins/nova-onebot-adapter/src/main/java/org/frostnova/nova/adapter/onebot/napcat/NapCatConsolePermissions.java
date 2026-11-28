@@ -1,6 +1,6 @@
 package org.frostnova.nova.adapter.onebot.napcat;
 
-import org.frostnova.nova.core.config.ui.ConfigUiPermissionProvider;
+import org.frostnova.nova.core.plugin.console.ConfigUiPermissionProvider;
 import org.frostnova.nova.core.plugin.NovaComponent;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 

@@ -1,5 +1,8 @@
 package org.frostnova.nova.core.service;
 
+import org.frostnova.nova.core.plugin.data.LiveDataService;
+import org.frostnova.nova.core.plugin.report.StreamerCalendarDay;
+import org.frostnova.nova.core.plugin.report.StreamerCalendarResult;
 import org.frostnova.nova.core.analytics.StreamerCalendar;
 import org.frostnova.nova.core.model.LiveGap;
 import org.frostnova.nova.core.model.LiveSession;
@@ -17,7 +20,7 @@ public final class StreamerCalendarService {
 
     public StreamerCalendarService(LiveDataService live) { this.live = live; }
 
-    public StreamerCalendar.Result calculate(String platform, Long uid, boolean enabled, List<LiveSession> archived,
+    public StreamerCalendarResult calculate(String platform, Long uid, boolean enabled, List<LiveSession> archived,
                                              List<LiveGap> watched, LocalDate lastDay, int days, Clock clock) {
         var sessions = new ArrayList<>(archived);
         long now = clock.millis();
@@ -33,9 +36,9 @@ public final class StreamerCalendarService {
                 live.roomOutageIntervals(platform, uid, 0, now), lastDay, days, clock);
         if (living && ongoingStart.isEmpty()) {
             // 在播却无法定位本场时，最近归档之后缺少确认没播的依据。已归档的已播证据照留。
-            calendar = new StreamerCalendar.Result(calendar.provableFrom(), calendar.items().stream()
+            calendar = new StreamerCalendarResult(calendar.provableFrom(), calendar.items().stream()
                     .map(day -> day.status().equals("off") && day.end() > uncertainFrom && day.start() < now
-                            ? new StreamerCalendar.Day(day.date(), day.weekday(), day.start(), day.end(),
+                            ? new StreamerCalendarDay(day.date(), day.weekday(), day.start(), day.end(),
                                     day.current(), "unknown", day.durationSeconds(), day.effectiveSeconds(), day.gapSeconds(), day.starts())
                             : day).toList());
         }

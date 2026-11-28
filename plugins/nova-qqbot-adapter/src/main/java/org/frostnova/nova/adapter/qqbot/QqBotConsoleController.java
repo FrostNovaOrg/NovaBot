@@ -1,8 +1,8 @@
 package org.frostnova.nova.adapter.qqbot;
 
+import org.frostnova.nova.core.plugin.console.ConsolePaths;
 import com.alibaba.fastjson2.JSONObject;
 import jakarta.servlet.http.HttpServletResponse;
-import org.frostnova.nova.core.config.ui.ConfigUiController;
 import org.frostnova.nova.core.config.ui.ConsoleJsonBody;
 import org.frostnova.nova.core.config.ui.auth.ConfigUiStreamerId;
 import org.frostnova.nova.core.plugin.NovaComponent;
@@ -32,7 +32,7 @@ import java.util.UUID;
 @RestController
 @NovaComponent
 @ConditionalOnProperty(name = "novabot.core.config-ui.enabled", havingValue = "true", matchIfMissing = true)
-@RequestMapping(value = ConfigUiController.BASE_PATH + "/api/qqbot", produces = MediaType.APPLICATION_JSON_VALUE)
+@RequestMapping(value = ConsolePaths.BASE_PATH + "/api/qqbot", produces = MediaType.APPLICATION_JSON_VALUE)
 public class QqBotConsoleController {
     private final QqBotCredentials credentials;
     private final QqBotSettings settings;

@@ -9,25 +9,25 @@ import com.alibaba.fastjson2.JSONObject;
 import org.frostnova.nova.bilibili.command.BilibiliAtListCommand;
 import org.frostnova.nova.bilibili.command.BilibiliStreamerChoice;
 import org.frostnova.nova.bilibili.console.BilibiliConsolePageProvider;
-import org.frostnova.nova.core.command.CommandContext;
+import org.frostnova.nova.core.plugin.command.CommandContext;
 import org.frostnova.nova.core.command.CommandDispatcher;
-import org.frostnova.nova.core.command.CommandReply;
+import org.frostnova.nova.core.plugin.command.CommandReply;
 import org.frostnova.nova.core.command.CommandReplyHint;
 import org.frostnova.nova.core.command.CommandSettingsService;
-import org.frostnova.nova.core.command.NovaCommand;
+import org.frostnova.nova.core.plugin.command.NovaCommand;
 import org.frostnova.nova.core.config.NovaCoreProperties;
 import org.frostnova.nova.core.config.ui.ConfigUiAccess;
 import org.frostnova.nova.core.config.ui.ConfigUiApiInterceptor;
 import org.frostnova.nova.core.config.ui.ConfigUiControllerFixture;
 import org.frostnova.nova.core.config.ui.ConfigUiOperationAdvice;
 import org.frostnova.nova.core.config.ui.ConfigUiOperationFilter;
-import org.frostnova.nova.core.config.ui.ConfigUiOperationProvider;
+import org.frostnova.nova.core.plugin.console.ConfigUiOperationProvider;
 import org.frostnova.nova.core.config.ui.ConfigUiOperationStore;
 import org.frostnova.nova.core.config.ui.ConfigUiPushTargetsController;
 import org.frostnova.nova.core.config.ui.ConfigUiSetupController;
-import org.frostnova.nova.core.config.ui.auth.ConfigUiAccount;
+import org.frostnova.nova.core.plugin.console.ConfigUiAccount;
 import org.frostnova.nova.core.config.ui.auth.ConfigUiAuthService;
-import org.frostnova.nova.core.config.ui.page.ConsolePageProvider;
+import org.frostnova.nova.core.plugin.console.ConsolePageProvider;
 import org.frostnova.nova.core.config.ui.page.ConsolePages;
 import org.frostnova.nova.core.datasource.AbstractDataSource;
 import org.frostnova.nova.core.enums.PushTargetType;
@@ -40,8 +40,8 @@ import org.frostnova.nova.core.sender.PushGate;
 import org.frostnova.nova.core.service.AtSubscriptionService;
 import org.frostnova.nova.core.service.NovaSenderService;
 import org.frostnova.nova.core.service.NovaStateStore;
-import org.frostnova.nova.core.timeline.TimelineEvent;
-import org.frostnova.nova.core.timeline.TimelineWriter;
+import org.frostnova.nova.core.plugin.data.TimelineEvent;
+import org.frostnova.nova.core.plugin.data.TimelineWriter;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
@@ -859,7 +859,7 @@ class QqBotConsoleControllerTest {
                             .addInterceptors(new ConfigUiApiInterceptor(auth, null,
                                     new org.frostnova.nova.core.datasource.DataSourceServiceRegistry(List.of()),
                                     org.frostnova.nova.core.config.ui.ConfigUiPermissions.merge(List.copyOf(
-                                            app.getBeansOfType(org.frostnova.nova.core.config.ui.ConfigUiPermissionProvider.class).values()))))
+                                            app.getBeansOfType(org.frostnova.nova.core.plugin.console.ConfigUiPermissionProvider.class).values()))))
                             .addFilters(new ConfigUiOperationFilter(store,
                                     List.copyOf(app.getBeansOfType(ConfigUiOperationProvider.class).values())))
                             .setControllerAdvice(new ConfigUiOperationAdvice()).build();

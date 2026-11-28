@@ -1,16 +1,16 @@
 package org.frostnova.nova.core.service;
 
+import org.frostnova.nova.core.plugin.report.LiveHighlight;
 import com.alibaba.fastjson2.JSON;
 import com.alibaba.fastjson2.JSONArray;
 import com.alibaba.fastjson2.JSONObject;
 import org.frostnova.nova.core.protocol.StandbyPhases;
-import org.frostnova.nova.core.analytics.LiveDetail;
-import org.frostnova.nova.core.analytics.LiveHighlightFinder;
+import org.frostnova.nova.core.plugin.report.LiveDetail;
 import org.frostnova.nova.core.config.NovaCoreProperties;
 import org.frostnova.nova.core.lang.JsonlFiles;
 import org.frostnova.nova.core.model.DanmuRecord;
 import org.frostnova.nova.core.model.LiveGap;
-import org.frostnova.nova.core.analytics.LiveGiftTotal;
+import org.frostnova.nova.core.plugin.data.LiveGiftTotal;
 import org.frostnova.nova.core.model.RoomInfoSnapshot;
 import org.frostnova.nova.core.model.SeriesPeak;
 import org.frostnova.nova.core.model.UserScore;
@@ -784,7 +784,7 @@ public class LiveDetailArchive implements SmartLifecycle {
 
         JSONArray highlights = new JSONArray();
         if (detail.highlights() != null) {
-            for (LiveHighlightFinder.Highlight highlight : detail.highlights()) {
+            for (LiveHighlight highlight : detail.highlights()) {
                 JSONObject entry = new JSONObject();
                 entry.put("at", highlight.at());
                 entry.put("value", highlight.value());
@@ -913,13 +913,13 @@ public class LiveDetailArchive implements SmartLifecycle {
             rawWords.forEach((key, value) -> words.put(key, ((Number) value).intValue()));
         }
 
-        List<LiveHighlightFinder.Highlight> highlights = new ArrayList<>();
+        List<LiveHighlight> highlights = new ArrayList<>();
         JSONArray rawHighlights = json.getJSONArray("highlights");
         if (rawHighlights != null) {
             for (int i = 0; i < rawHighlights.size(); i++) {
                 JSONObject entry = rawHighlights.getJSONObject(i);
                 if (entry != null) {
-                    highlights.add(new LiveHighlightFinder.Highlight(
+                    highlights.add(new LiveHighlight(
                             entry.getLongValue("at"), entry.getDoubleValue("value"), entry.getDoubleValue("ratio")));
                 }
             }

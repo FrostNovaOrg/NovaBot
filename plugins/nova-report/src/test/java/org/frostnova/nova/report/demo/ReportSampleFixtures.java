@@ -11,7 +11,7 @@ import org.frostnova.nova.bilibili.model.Dynamic;
 import org.frostnova.nova.bilibili.util.BilibiliApiUtil;
 import org.frostnova.nova.core.analytics.StatisticsDay;
 import org.frostnova.nova.core.analytics.StreamerCalendar;
-import org.frostnova.nova.core.analytics.WeeklyReport;
+import org.frostnova.nova.core.plugin.report.WeeklyReport;
 import org.frostnova.nova.core.config.NovaCoreProperties;
 import org.frostnova.nova.core.enums.LiveEndReason;
 import org.frostnova.nova.core.model.LiveGap;

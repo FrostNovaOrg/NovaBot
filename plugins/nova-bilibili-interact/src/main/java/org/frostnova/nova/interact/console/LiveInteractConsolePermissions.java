@@ -1,7 +1,7 @@
 package org.frostnova.nova.interact.console;
 
-import org.frostnova.nova.core.config.ui.ConfigUiController;
-import org.frostnova.nova.core.config.ui.ConfigUiPermissionProvider;
+import org.frostnova.nova.core.plugin.console.ConsolePaths;
+import org.frostnova.nova.core.plugin.console.ConfigUiPermissionProvider;
 import org.frostnova.nova.core.plugin.NovaComponent;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 
@@ -11,7 +11,7 @@ import java.util.List;
 @NovaComponent
 @ConditionalOnProperty(name = "novabot.core.config-ui.enabled", havingValue = "true", matchIfMissing = true)
 public class LiveInteractConsolePermissions implements ConfigUiPermissionProvider {
-    private static final String DANMAKU = ConfigUiController.BASE_PATH + "/api/interact/danmaku";
+    private static final String DANMAKU = ConsolePaths.BASE_PATH + "/api/interact/danmaku";
 
     @Override
     public List<Permission> permissions() {

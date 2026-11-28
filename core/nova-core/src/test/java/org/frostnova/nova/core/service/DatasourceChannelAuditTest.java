@@ -9,7 +9,7 @@ import org.frostnova.nova.core.config.NovaCoreProperties;
 import org.frostnova.nova.core.config.ui.ConfigUiAccess;
 import org.frostnova.nova.core.config.ui.ConfigUiAudit;
 import org.frostnova.nova.core.config.ui.ConfigurationValidator;
-import org.frostnova.nova.core.config.ui.auth.ConfigUiAccount;
+import org.frostnova.nova.core.plugin.console.ConfigUiAccount;
 import org.frostnova.nova.core.datasource.JsonDataSource;
 import org.frostnova.nova.core.model.PushUser;
 import org.junit.jupiter.api.*;

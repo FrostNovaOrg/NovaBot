@@ -2,9 +2,9 @@ package org.frostnova.nova.bilibili.command;
 
 import org.frostnova.nova.core.model.MessagePlaceholders;
 import org.frostnova.nova.bilibili.BilibiliPlatform;
-import org.frostnova.nova.core.command.CommandContext;
-import org.frostnova.nova.core.command.CommandReply;
-import org.frostnova.nova.core.command.NovaCommand;
+import org.frostnova.nova.core.plugin.command.CommandContext;
+import org.frostnova.nova.core.plugin.command.CommandReply;
+import org.frostnova.nova.core.plugin.command.NovaCommand;
 import org.frostnova.nova.core.datasource.AbstractDataSource;
 import org.frostnova.nova.core.model.PushUser;
 import org.frostnova.nova.core.model.ChannelSettings;
@@ -104,7 +104,7 @@ public abstract class BilibiliStreamerCommand implements NovaCommand {
     public boolean channelScoped() { return true; }
 
     @Override
-    public org.frostnova.nova.core.command.NovaCommand.StreamerSelection selectForToggle(CommandContext context) {
+    public org.frostnova.nova.core.plugin.command.NovaCommand.StreamerSelection selectForToggle(CommandContext context) {
         List<PushUser> candidates = streamersOf(context);
         String keyword = toggleKeyword(context);
         if (StringUtil.isBlank(keyword)) return new StreamerSelection(candidates, null, false);

@@ -1,6 +1,7 @@
 package org.frostnova.nova.adapter.onebot.config;
 
-import org.frostnova.nova.core.config.ui.ConfigurationGroupContributor;
+import org.frostnova.nova.core.plugin.console.ConfigurationGroup;
+import org.frostnova.nova.core.plugin.console.ConfigurationGroupContributor;
 import org.frostnova.nova.core.config.ui.ConfigurationGroups;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -37,7 +38,7 @@ class OneBotConfigurationGroupsTest {
         OneBotConfigurationGroups contributor = new OneBotConfigurationGroups();
 
         try {
-            Map<String, ConfigurationGroups.Group> declared = contributor.prefixes();
+            Map<String, ConfigurationGroup> declared = contributor.prefixes();
             assertEquals(EXPECTED, List.copyOf(declared.keySet()),
                     "申报须恰 9 条且顺序为 enable-backup-at-all、alert、napcat 再其余六");
             assertEquals(ConfigurationGroups.PUSH,
@@ -71,7 +72,7 @@ class OneBotConfigurationGroupsTest {
         }
 
         try {
-            Map<String, ConfigurationGroups.Group> clash = new LinkedHashMap<>();
+            Map<String, ConfigurationGroup> clash = new LinkedHashMap<>();
             clash.put("novabot.core.push", ConfigurationGroups.COLLECT);
             ConfigurationGroupContributor duplicate = () -> clash;
             IllegalStateException ex = assertThrows(IllegalStateException.class,

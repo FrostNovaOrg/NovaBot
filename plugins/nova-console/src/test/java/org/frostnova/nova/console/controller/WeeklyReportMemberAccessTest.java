@@ -1,5 +1,6 @@
 package org.frostnova.nova.console.controller;
 
+import org.frostnova.nova.core.plugin.console.ConfigUiAccount;
 import com.alibaba.fastjson2.JSONObject;
 import org.frostnova.nova.core.config.NovaCoreProperties;
 import org.frostnova.nova.core.config.ui.*;
@@ -44,7 +45,7 @@ class WeeklyReportMemberAccessTest {
 
     @Test @DisplayName("成员可预览自己的主播图片，其他主播与不存在的主播均隐藏")
     void draftPreviewOnlyForOwnedStreamer() throws Exception {
-        var preview = mock(org.frostnova.nova.core.analytics.WeeklyReport.Preview.class);
+        var preview = mock(org.frostnova.nova.core.plugin.report.WeeklyReport.Preview.class);
         when(preview.image()).thenReturn(new byte[]{1, 2, 3});
         when(reports.preview(eq("bilibili"), eq(1L), any(), any())).thenReturn(java.util.Optional.of(preview));
         mvc.perform(post("/config/api/weekly-report/bilibili/1/preview")

@@ -1,5 +1,6 @@
 package org.frostnova.nova.core.handler;
 
+import org.frostnova.nova.core.plugin.push.NovaEventHandler;
 import com.alibaba.fastjson2.JSON;
 import com.alibaba.fastjson2.JSONObject;
 import org.frostnova.nova.core.datasource.PushMessageInitializer;

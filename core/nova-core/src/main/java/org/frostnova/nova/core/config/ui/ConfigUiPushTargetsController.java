@@ -1,5 +1,8 @@
 package org.frostnova.nova.core.config.ui;
 
+import org.frostnova.nova.core.plugin.console.ConsolePaths;
+import org.frostnova.nova.core.plugin.console.PushTargetDirectory;
+import org.frostnova.nova.core.plugin.console.PushTargetLookup;
 import com.alibaba.fastjson2.JSONArray;
 import com.alibaba.fastjson2.JSONObject;
 import org.frostnova.nova.core.config.ui.auth.ConfigUiStreamerId;
@@ -28,7 +31,7 @@ import java.util.Set;
 @RestController
 @ConditionalOnProperty(name = "novabot.core.config-ui.enabled", havingValue = "true", matchIfMissing = true)
 public class ConfigUiPushTargetsController {
-    static final String TARGETS_PATH = ConfigUiController.BASE_PATH + "/api/bot/targets";
+    static final String TARGETS_PATH = ConsolePaths.BASE_PATH + "/api/bot/targets";
 
     static final String REFRESH_PATH = TARGETS_PATH + "/refresh";
 

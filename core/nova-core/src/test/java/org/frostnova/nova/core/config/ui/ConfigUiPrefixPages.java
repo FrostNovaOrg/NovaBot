@@ -1,5 +1,6 @@
 package org.frostnova.nova.core.config.ui;
 
+import org.frostnova.nova.core.plugin.console.ConsolePaths;
 import org.frostnova.nova.core.config.NovaCoreProperties;
 import org.frostnova.nova.core.config.ui.auth.ConfigUiSession;
 import org.frostnova.nova.core.util.IpMatcher;
@@ -40,10 +41,10 @@ final class ConfigUiPrefixPages {
      */
     static String index(String configured, String onRequest) throws Exception {
         MockMvc mvc = MockMvcBuilders.standaloneSetup(controller()).build();
-        return mvc.perform(get(ConfigUiController.BASE_PATH).with(request -> {
+        return mvc.perform(get(ConsolePaths.BASE_PATH).with(request -> {
                     ((MockServletContext) request.getServletContext()).setContextPath(configured);
                     request.setContextPath(onRequest);
-                    request.setRequestURI(onRequest + ConfigUiController.BASE_PATH);
+                    request.setRequestURI(onRequest + ConsolePaths.BASE_PATH);
                     return request;
                 }))
                 .andReturn().getResponse().getContentAsString(StandardCharsets.UTF_8);
@@ -57,10 +58,10 @@ final class ConfigUiPrefixPages {
                 new NovaCoreProperties.ConfigUi.Auth(),
                 ConfigUiPrefixCookieTest.accepted(ConfigUiSession.Channel.PASSWORD));
         MockMvc mvc = MockMvcBuilders.standaloneSetup(controller()).addFilters(filter).build();
-        return mvc.perform(get(ConfigUiController.BASE_PATH + "/").with(request -> {
+        return mvc.perform(get(ConsolePaths.BASE_PATH + "/").with(request -> {
                     ((MockServletContext) request.getServletContext()).setContextPath(configured);
                     request.setContextPath(onRequest);
-                    request.setRequestURI(onRequest + ConfigUiController.BASE_PATH + "/");
+                    request.setRequestURI(onRequest + ConsolePaths.BASE_PATH + "/");
                     if (loggedIn) {
                         request.setCookies(new jakarta.servlet.http.Cookie(ConfigUiSecurityFilter.SESSION_COOKIE,
                                 authService.issueForPassword(request.getRemoteAddr()).getId()));
@@ -80,7 +81,7 @@ final class ConfigUiPrefixPages {
                 ConfigUiPrefixCookieTest.accepted(ConfigUiSession.Channel.PASSWORD));
 
         MockHttpServletRequest request = ConfigUiPrefixCookieTest.request("GET", configured, onRequest,
-                ConfigUiController.BASE_PATH);
+                ConsolePaths.BASE_PATH);
         MockHttpServletResponse response = new MockHttpServletResponse();
         MockFilterChain chain = new MockFilterChain();
         filter.doFilter(request, response, chain);

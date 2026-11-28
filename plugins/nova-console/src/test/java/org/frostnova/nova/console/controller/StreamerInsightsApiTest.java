@@ -1,5 +1,7 @@
 package org.frostnova.nova.console.controller;
 
+import org.frostnova.nova.core.plugin.data.LiveDataService;
+import org.frostnova.nova.core.plugin.report.LiveReportRedrawer;
 import com.alibaba.fastjson2.JSON;
 import com.alibaba.fastjson2.JSONObject;
 import org.frostnova.nova.core.config.NovaCoreProperties;
@@ -8,7 +10,7 @@ import org.frostnova.nova.core.enums.LiveEndReason;
 import org.frostnova.nova.core.model.LiveSession;
 import org.frostnova.nova.core.model.StreamerSnapshot;
 import org.frostnova.nova.core.service.*;
-import org.frostnova.nova.core.analytics.LiveMetricCatalog;
+import org.frostnova.nova.core.plugin.report.LiveMetricCatalog;
 import org.frostnova.nova.report.analytics.BilibiliLiveMetricCatalog;
 import org.junit.jupiter.api.*;
 import org.junit.jupiter.api.io.TempDir;
@@ -268,7 +270,7 @@ class StreamerInsightsApiTest {
         archive.append(new LiveSession("bilibili", 1L, "sample", 2L, start, start+60000, 60,
                 Map.of(), Map.of(), LiveEndReason.NORMAL, List.of(), 0,
                 Map.of("enter_users", ids), 0, Map.of(), Map.of()));
-        details.store(new org.frostnova.nova.core.analytics.LiveDetail(1, "bilibili", 1L, "sample", 2L,
+        details.store(new org.frostnova.nova.core.plugin.report.LiveDetail(1, "bilibili", 1L, "sample", 2L,
                 start, start+60000, 60, Map.of(), Map.of(), Map.of(),
                 Map.of("revenue_users", ids.stream().map(id -> new org.frostnova.nova.core.model.UserScore(id, "viewer"+(id-9200000000L), 10.5)).toList()),
                 Map.of(), List.of(), List.of(), List.of(), Map.of(), List.of()));
@@ -332,7 +334,7 @@ class StreamerInsightsApiTest {
             long start = now.minusSeconds(3600L*(n+1)).toEpochMilli();
             archive.append(new LiveSession("bilibili", 1L, "sample", 2L, start, start+60000, 60,
                     Map.of(), Map.of(), LiveEndReason.NORMAL, List.of(), 0, Map.of("enter_users", ids), 0, Map.of(), Map.of()));
-            details.store(new org.frostnova.nova.core.analytics.LiveDetail(1, "bilibili", 1L, "sample", 2L,
+            details.store(new org.frostnova.nova.core.plugin.report.LiveDetail(1, "bilibili", 1L, "sample", 2L,
                     start, start+60000, 60, Map.of(), Map.of(), Map.of(),
                     Map.of("revenue_users", ids.stream().map(id -> new org.frostnova.nova.core.model.UserScore(id, "viewer"+(id-9200000000L), 10.5)).toList()),
                     Map.of(), List.of(), List.of(), List.of(), Map.of(), List.of()));

@@ -1,5 +1,7 @@
 package org.frostnova.nova.core.command;
 
+import org.frostnova.nova.core.plugin.command.CommandContext;
+import org.frostnova.nova.core.plugin.command.GroupMessageCapability;
 import org.springframework.stereotype.Component;
 
 import java.util.List;

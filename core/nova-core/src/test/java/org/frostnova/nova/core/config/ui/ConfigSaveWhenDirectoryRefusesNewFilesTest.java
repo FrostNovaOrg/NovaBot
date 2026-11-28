@@ -1,6 +1,6 @@
 package org.frostnova.nova.core.config.ui;
 
-import org.frostnova.nova.core.timeline.TimelineEvent;
+import org.frostnova.nova.core.plugin.data.TimelineEvent;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;

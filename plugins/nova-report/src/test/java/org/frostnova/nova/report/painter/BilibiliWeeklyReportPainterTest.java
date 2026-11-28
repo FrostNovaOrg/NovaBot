@@ -5,7 +5,7 @@ import org.frostnova.nova.bilibili.util.BilibiliApiUtil;
 import org.frostnova.nova.bilibili.model.Up;
 import org.frostnova.nova.bilibili.health.BilibiliRiskMetrics;
 import org.frostnova.nova.core.util.HttpUtil;
-import org.frostnova.nova.core.analytics.WeeklyReport;
+import org.frostnova.nova.core.plugin.report.WeeklyReport;
 import org.frostnova.nova.core.analytics.StatisticsDay;
 import org.frostnova.nova.core.analytics.StreamerCalendar;
 import org.frostnova.nova.core.model.LiveGap;
@@ -14,8 +14,8 @@ import org.frostnova.nova.core.enums.LiveEndReason;
 import org.frostnova.nova.core.model.LiveSession;
 import org.frostnova.nova.core.model.LiveStreamerInfo;
 import org.frostnova.nova.core.model.StreamerSnapshot;
-import org.frostnova.nova.core.service.LiveDataService;
-import org.frostnova.nova.core.service.WeeklyReportLayout;
+import org.frostnova.nova.core.plugin.data.LiveDataService;
+import org.frostnova.nova.core.plugin.report.WeeklyReportLayout;
 import com.alibaba.fastjson2.JSONObject;
 import org.frostnova.nova.core.service.LiveRoomInfoHistory;
 import org.frostnova.nova.report.analytics.BilibiliLiveMetricCatalog;
@@ -219,8 +219,8 @@ class BilibiliWeeklyReportPainterTest {
     void comparisonDisappearsWithComparableMessageCard() {
         var source = data(false);
         var comparisons = Map.of(
-                "messages", new org.frostnova.nova.core.analytics.StreamerInsights.Comparison(.5, null, null),
-                "durationSeconds", new org.frostnova.nova.core.analytics.StreamerInsights.Comparison(
+                "messages", new org.frostnova.nova.core.plugin.report.StreamerComparison(.5, null, null),
+                "durationSeconds", new org.frostnova.nova.core.plugin.report.StreamerComparison(
                         null, "unavailable", "直播时长记录不完整"));
         var d = new WeeklyReport.Data(source.streamerName(), source.firstDay(), source.lastDay(), source.metrics(),
                 source.fans(), source.composition(), source.coverage(), source.daily(), source.chartMetric(),
@@ -626,9 +626,9 @@ class BilibiliWeeklyReportPainterTest {
     @Test void comparisonReasonsAreSharedWithText() {
         var d = data(true);
         for (String reason : List.of("上期没有开播", "本期或上期少于 2 场", "平台没有这项口径", "上期为 0", "有场次没有观众名单")) {
-            var comparisons = new LinkedHashMap<String, org.frostnova.nova.core.analytics.StreamerInsights.Comparison>();
+            var comparisons = new LinkedHashMap<String, org.frostnova.nova.core.plugin.report.StreamerComparison>();
             for (String key : List.of("durationSeconds", "revenue", "messages", "audience", "interactionAudience"))
-                comparisons.put(key, new org.frostnova.nova.core.analytics.StreamerInsights.Comparison(null, "unavailable", reason));
+                comparisons.put(key, new org.frostnova.nova.core.plugin.report.StreamerComparison(null, "unavailable", reason));
             var data = new WeeklyReport.Data(d.streamerName(), d.firstDay(), d.lastDay(), d.metrics(), d.fans(), d.composition(),
                     d.coverage(), d.daily(), d.chartMetric(), comparisons, null, d.sessionRows(), 0);
             var p = spy(factory.create(900, 1200, true));

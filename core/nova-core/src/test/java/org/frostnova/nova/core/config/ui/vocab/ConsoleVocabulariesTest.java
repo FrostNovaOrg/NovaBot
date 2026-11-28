@@ -1,5 +1,6 @@
 package org.frostnova.nova.core.config.ui.vocab;
 
+import org.frostnova.nova.core.plugin.console.ConsoleVocabulary;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 

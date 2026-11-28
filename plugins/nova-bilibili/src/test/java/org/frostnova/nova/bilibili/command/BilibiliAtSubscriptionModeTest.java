@@ -1,7 +1,7 @@
 package org.frostnova.nova.bilibili.command;
 
 import com.alibaba.fastjson2.JSONObject;
-import org.frostnova.nova.core.command.CommandContext;
+import org.frostnova.nova.core.plugin.command.CommandContext;
 import org.frostnova.nova.core.command.CommandSettingsService;
 import org.frostnova.nova.core.config.NovaCoreProperties;
 import org.frostnova.nova.core.datasource.AbstractDataSource;
@@ -12,7 +12,7 @@ import org.frostnova.nova.core.model.PushUser;
 import org.frostnova.nova.core.sender.AtMode;
 import org.frostnova.nova.core.service.AtSubscriptionService;
 import org.frostnova.nova.core.service.NovaStateStore;
-import org.frostnova.nova.core.service.SessionMemberNames;
+import org.frostnova.nova.core.plugin.push.SessionMemberNames;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.support.StaticListableBeanFactory;
