@@ -291,6 +291,7 @@ sudo systemctl enable novabot@<上一版>
    - `nova-onebot-adapter-<版本>.jar`
    - `nova-onebot-adapter-napcat-extension-<版本>.jar`
    - `nova-qqbot-adapter-<版本>.jar`
+   - `nova-outbox-adapter-<版本>.jar`（外发箱保存直播通知，供取件程序取走，见[第 17 章](17-outbox.md)）
    - `nova-bilibili-<版本>.jar`
    - `nova-bilibili-interact-<版本>.jar`（不想装直播间互动的，见[第 16 章](16-live-room-interact.md#装与不装)）
    - `nova-console-<版本>.jar`
