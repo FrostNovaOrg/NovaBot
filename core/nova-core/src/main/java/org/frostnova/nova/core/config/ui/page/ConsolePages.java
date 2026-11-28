@@ -93,7 +93,7 @@ public final class ConsolePages {
      * 只拦 {@link ConsolePageSlot#TOP}：设置页子页的地址是 {@code #/settings/<页标识>}，不占这一段。
      */
     private static final Set<String> BUILTIN_PAGE_IDS = Set.of(
-            "home", "log", "links", "settings", "setup");
+            "home", "log", "links", "settings", "setup", "api-tokens");
 
     /**
      * 向导内置步骤的键
@@ -108,7 +108,7 @@ public final class ConsolePages {
             "lock", "bot", "account", "test");
 
     /**
-     * 已通过登记的一项：注册项本身，加上登记时读到的标识与顺序值
+     * 已通过登记的页面，包含注册项本身及登记时校验过的路由信息。
      * <p>
      * 排序要用标识与顺序值，而<b>再问注册项一次就是再给它一次抛异常的机会</b>——
      * 那一下会发生在比较器里，掀掉的是整次排序。登记时读到什么就按什么排。
@@ -116,7 +116,7 @@ public final class ConsolePages {
      * 留着注册项本身而不是只留这几个值：取页面脚本要用它自己的类加载器去翻它自己的 jar，
      * 换成核心这边造的替身，翻的就是核心的资源目录，插件页从此取不到。
      */
-    private record Entry(ConsolePageProvider provider, String id, int order) {
+    public record RegisteredPage(ConsolePageProvider provider, String id, int order, ConsolePageSlot slot, String parent) {
     }
 
     private ConsolePages() {
@@ -160,11 +160,16 @@ public final class ConsolePages {
      * @return 按顺序值排好、标识不重复的可用注册项，不可修改
      */
     public static List<ConsolePageProvider> valid(List<ConsolePageProvider> providers) {
+        return registered(providers).stream().map(RegisteredPage::provider).toList();
+    }
+
+    /** 按导航顺序返回通过登记的页面与校验过的父页标识。 */
+    public static List<RegisteredPage> registered(List<ConsolePageProvider> providers) {
         if (providers == null || providers.isEmpty()) {
             return List.of();
         }
 
-        List<Entry> kept = new ArrayList<>();
+        List<RegisteredPage> kept = new ArrayList<>();
         Set<String> seen = new HashSet<>();
         Set<String> claimedFiles = new HashSet<>();
 
@@ -272,11 +277,31 @@ public final class ConsolePages {
             }
 
             claimedFiles.addAll(namesHere);
-            kept.add(new Entry(provider, id, order));
+            kept.add(new RegisteredPage(provider, id, order, slot, readParent(provider, id, slot)));
         }
 
-        kept.sort(Comparator.comparingInt(Entry::order).thenComparing(Entry::id));
-        return kept.stream().map(Entry::provider).toList();
+        kept.sort(Comparator.comparingInt(RegisteredPage::order).thenComparing(RegisteredPage::id));
+        return List.copyOf(kept);
+    }
+
+    private static String readParent(ConsolePageProvider provider, String id, ConsolePageSlot slot) {
+        String parent;
+        try {
+            parent = provider.parent();
+        } catch (RuntimeException | LinkageError e) {
+            log.warn("控制台页面 {} 的父页读取失败, 已忽略父页: {}", id, e.toString());
+            return "";
+        }
+        if (parent == null || parent.isEmpty()) return "";
+        if (slot != ConsolePageSlot.TOP) {
+            log.warn("控制台页面 {} 的父页仅适用于 TOP 落位, 已忽略父页", id);
+            return "";
+        }
+        if (!ID.matcher(parent).matches() || parent.equals(id)) {
+            log.warn("控制台页面 {} 的父页标识不合规或指向自身, 已忽略父页", id);
+            return "";
+        }
+        return parent;
     }
 
     /**

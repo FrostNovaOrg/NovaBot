@@ -1,7 +1,16 @@
 package org.frostnova.nova.core.config.ui.page;
 
+import ch.qos.logback.classic.Logger;
+import ch.qos.logback.classic.spi.ILoggingEvent;
+import ch.qos.logback.core.read.ListAppender;
+import com.alibaba.fastjson2.JSONObject;
+import org.frostnova.nova.core.config.ui.ConfigUiController;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
+import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.ObjectProvider;
+import org.springframework.test.util.ReflectionTestUtils;
+import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
@@ -12,11 +21,17 @@ import java.util.Arrays;
 import java.util.List;
 import java.util.Locale;
 import java.util.Optional;
+import java.util.stream.Stream;
 
+import static org.junit.jupiter.api.Assertions.assertAll;
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.junit.jupiter.api.Assertions.fail;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.when;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 
 /**
  * 控制台页面清单
@@ -48,6 +63,11 @@ class ConsolePagesTest {
             implements ConsolePageProvider {
     }
 
+    private record Parented(String id, ConsolePageSlot slot, String parent) implements ConsolePageProvider {
+        public String displayName() { return id; }
+        public String script() { return id + "-page.js"; }
+    }
+
     /**
      * 申报附属脚本的注册项。{@link Page} 不覆盖 {@code assets()}，才能守住缺省仍是空清单那一条
      */
@@ -70,6 +90,63 @@ class ConsolePagesTest {
     @DisplayName("空清单就是空的，不替谁兜底")
     void emptyStaysEmpty() {
         assertTrue(ConsolePages.valid(List.of()).isEmpty());
+    }
+
+    @Test
+    void pluginCannotReplaceBuiltInApiTokensPage() {
+        assertTrue(ConsolePages.valid(List.of(
+                new Slotted("api-tokens", "令牌", "plugin-tokens.js", 100, ConsolePageSlot.TOP))).isEmpty());
+    }
+
+    @Test
+    void pagesResponseIncludesOnlyDeclaredParent() throws Exception {
+        var pages = requestPages(
+                new Parented("history", ConsolePageSlot.TOP, "push"),
+                new Slotted("push", "推送", "push-page.js", 20, ConsolePageSlot.TOP)).getJSONArray("pages");
+        assertEquals("push", pages.getJSONObject(0).getString("id"));
+        assertFalse(pages.getJSONObject(0).containsKey("parent"));
+        assertEquals("push", pages.getJSONObject(1).getString("parent"));
+    }
+
+    @Test
+    void invalidParentsAreLoggedAndPagesAreKept() throws Exception {
+        var logger = (Logger) LoggerFactory.getLogger(ConsolePages.class);
+        var logs = new ListAppender<ILoggingEvent>();
+        logs.start();
+        logger.addAppender(logs);
+        try {
+            var pages = requestPages(
+                    new Parented("bad-id", ConsolePageSlot.TOP, "Push"),
+                    new Parented("bad-length", ConsolePageSlot.TOP, "p".repeat(33)),
+                    new Parented("wrong-slot", ConsolePageSlot.LINKS, "push"),
+                    new Parented("self", ConsolePageSlot.TOP, "self")).getJSONArray("pages");
+            var ids = List.of("bad-id", "bad-length", "self", "wrong-slot");
+            assertEquals(ids, pages.stream().map(JSONObject.class::cast).map(page -> page.getString("id")).toList());
+            assertAll(ids.stream().map(id -> () -> {
+                assertFalse(pages.stream().map(JSONObject.class::cast)
+                        .anyMatch(page -> id.equals(page.getString("id")) && page.containsKey("parent")), id);
+                assertTrue(logs.list.stream().map(ILoggingEvent::getFormattedMessage)
+                        .anyMatch(line -> line.contains(id) && line.contains("父页") && line.contains("忽略")), id);
+            }));
+        } finally {
+            logger.detachAppender(logs);
+            logs.stop();
+        }
+    }
+
+    @SuppressWarnings("unchecked")
+    private static JSONObject requestPages(ConsolePageProvider... providers) throws Exception {
+        var source = mock(ObjectProvider.class);
+        when(source.orderedStream()).thenAnswer(i -> Stream.of(providers));
+        var controller = mock(ConfigUiController.class);
+        when(controller.pages()).thenCallRealMethod();
+        ReflectionTestUtils.setField(controller, "pageProviders", source);
+        var response = MockMvcBuilders.standaloneSetup(controller).build().perform(get("/config/api/pages"))
+                .andReturn().getResponse();
+        assertEquals(200, response.getStatus());
+        String body = response.getContentAsString(StandardCharsets.UTF_8);
+        System.out.println(body);
+        return JSONObject.parseObject(body);
     }
 
     @Test
@@ -439,19 +516,15 @@ class ConsolePagesTest {
      * 向导步骤落位：合法项保留、枚举名小写与 /api/pages 的 slot 串对齐
      * <p>
      * 两问各自记下，末尾一起红：①红就 return 的话，②还没跑过，接口字面漂了也看不见。
-     * 本笔不改 ConfigUiController：slot 串由枚举名 {@code toLowerCase} 现算。
      */
     @Test
     @DisplayName("向导步骤：合法项保留、slot 字面为 setup_step")
-    void setupStepSlotKeepsLegalAndWiresPagesApi() throws IOException {
+    void setupStepSlotKeepsLegalAndWiresPagesApi() {
         List<String> red = new ArrayList<>();
-        String controller = Files.readString(
-                repoRoot().resolve("core/nova-core/src/main/java/org/frostnova/nova/core/config/ui/ConfigUiController.java"),
-                StandardCharsets.UTF_8);
+        var step = new Slotted("danmu", "弹幕", "danmu.js", 50, ConsolePageSlot.SETUP_STEP);
 
         try {
-            List<ConsolePageProvider> kept = ConsolePages.valid(list(
-                    new Slotted("danmu", "弹幕", "danmu.js", 50, ConsolePageSlot.SETUP_STEP)));
+            List<ConsolePageProvider> kept = ConsolePages.valid(List.of(step));
             assertEquals(List.of("danmu"), kept.stream().map(ConsolePageProvider::id).toList(),
                     "slot=SETUP_STEP 且标识合规、不撞内置步骤的，应当保留");
         } catch (Throwable t) {
@@ -459,9 +532,8 @@ class ConsolePagesTest {
         }
 
         try {
-            assertEquals("setup_step", ConsolePageSlot.SETUP_STEP.name().toLowerCase(Locale.ROOT),
-                    "SETUP_STEP 的枚举名小写必须是 setup_step，接口才吐得出 slot=setup_step");
-            assertTrue(controller.contains("page.slot().name().toLowerCase(Locale.ROOT)"),
+            var item = requestPages(step).getJSONArray("pages").getJSONObject(0);
+            assertEquals("setup_step", item.getString("slot"),
                     "/api/pages 应按枚举名小写吐 slot");
         } catch (Throwable t) {
             red.add("② " + t.getMessage());

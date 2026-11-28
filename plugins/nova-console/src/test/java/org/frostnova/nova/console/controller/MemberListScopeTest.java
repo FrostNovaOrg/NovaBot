@@ -296,7 +296,7 @@ class MemberListScopeTest {
         assertTrue(before.getJSONArray("pages").stream().map(item -> ((JSONObject)item).getString("id")).toList().contains("admin-tools"));
         use(MEMBER);
         var result = config.pages();
-        assertEquals(List.of("home", "push", "streamers"), result.getList("accessiblePages", String.class));
+        assertEquals(List.of("home", "streamers", "push"), result.getList("accessiblePages", String.class));
         assertFalse(result.toJSONString().contains("admin-tools"));
         use(ConfigUiAccount.local(Instant.EPOCH)); assertEquals(before, config.pages());
     }

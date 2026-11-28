@@ -94,12 +94,22 @@ public interface ConsolePageProvider {
      * 已有的实现一个字都不用改。账号登录这类「这台机器与外面怎么连」的页申报
      * {@link ConsolePageSlot#LINKS}，会成为连接页上的一张卡。
      * 需要与首页／推送／主播等并列的一整页申报 {@link ConsolePageSlot#TOP}，
-     * 导航里会多一个入口，地址是 {@code #/<页标识>}。
+     * 默认在导航里多一个入口，地址是 {@code #/<页标识>}。
      * 只要在首页放一张卡、不占导航的，申报 {@link ConsolePageSlot#HOME_CARD}。
      * @return 落位
      */
     default ConsolePageSlot slot() {
         return ConsolePageSlot.SETTINGS;
+    }
+
+    /**
+     * 父页的标识，仅用于 {@link ConsolePageSlot#TOP}。
+     * 父页在场时，本页省去独立的导航入口，打开本页会点亮父页的入口。
+     * 父页为 {@code streamers} 时，子页地址形如 {@code #/<页标识>/<平台>/<uid>}。
+     * @return 父页标识，空串表示独立页面
+     */
+    default String parent() {
+        return "";
     }
 
     /** 机器人连接卡在探针停用时仍属于机器人连接。 */

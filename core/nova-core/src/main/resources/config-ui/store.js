@@ -16,6 +16,8 @@ export const store = {
   singleStreamer: null,
   /** 身份与页面清单到达之后才处理路由。 */
   authReady: false,
+  /** 当前账号可用的插件页清单，来自 /pages。 */
+  pages: [],
   /** 配置项字段表，按设置页的九个组组织，来自编译期生成的元数据 */
   schema: [],
   /**
