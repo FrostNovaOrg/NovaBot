@@ -148,7 +148,7 @@ public class NovaEventStreamConfiguration implements DisposableBean, SmartLifecy
         status.state(EventStreamStatus.State.RUNNING);
         log.info("事件输出已启用, 路径 {}, 需在连接后首帧出示只读口令", properties.getPath());
         if (tokenService.list().stream().noneMatch(EventStreamToken::active)) {
-            log.warn("事件输出客户端请在控制台「连接 → 外部面板」签发只读口令并在连接后首帧发送；"
+            log.warn("事件输出客户端请在控制台「设置 → 访问令牌 → 外部面板只读口令」签发只读口令并在连接后首帧发送；"
                     + "浏览器面板还需在 " + EventStreamProperties.PREFIX + ".allowed-origins 填写页面来源后重启；"
                     + "require-token: false 也按 true 运行，连接地址和握手头中不填写口令");
         }

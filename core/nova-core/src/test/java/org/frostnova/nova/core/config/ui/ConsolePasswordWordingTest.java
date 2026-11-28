@@ -53,10 +53,12 @@ class ConsolePasswordWordingTest {
 
     /**
      * 注释之外仍可以写「口令」的说法：机器人程序界面那一把、日志页里「口令与 Cookie」那一类串；
-     * 事件流那一把的几处叫法照列，它们已不含「口令」
+     * 事件流那一把的几处叫法照列。访问令牌页下半那一节叫「外部面板只读口令」，好与上半的访问令牌分开，
+     * 连接页外部面板卡上去那一节的链接说「管理口令」——两处说的都是事件流那一把，不是控制台密码
      */
     private static final List<String> NOT_THE_CONSOLE = List.of(
-            "界面的口令", "界面口令", "WebUI 的口令", "只读访问令牌", "签发新令牌", "已签发的令牌", "口令与 Cookie");
+            "界面的口令", "界面口令", "WebUI 的口令", "只读访问令牌", "签发新令牌", "已签发的令牌", "口令与 Cookie",
+            "外部面板只读口令", "去访问令牌页管理口令");
 
     private static final Pattern LOG_CALL = Pattern.compile("(^|[^\\w.])log\\.(trace|debug|info|warn|error)\\s*\\(");
 

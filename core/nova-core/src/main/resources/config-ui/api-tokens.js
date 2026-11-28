@@ -22,10 +22,19 @@ let latest = null;
 const revoking = new Set();
 
 /**
+ * 离开过本页几次
+ *
+ * 签发回包到的时候与发出时不同，就是人中途走开过：那把明文不上屏，随签发那一趟一起丢掉。
+ * 不能只看回包到时人在不在：走开又回来之后才到的回包，会把明文写进回来时新画的那一页。
+ */
+let departures = 0;
+
+/**
  * 进入本页时调用：重取清单、重建签发表单，并抹掉上一次留在屏幕上的明文
+ * @return 清单回包；没取到时为 null。进页时下半那一节按它的 admin 决定给不给看
  */
 export async function loadApiTokens() {
-  clearIssuedApiToken();
+  wipeIssued();
   const status = $('#at-load');
   if (status) showLinkResult(status);
   try {
@@ -36,8 +45,10 @@ export async function loadApiTokens() {
     renderList(data);
     if (data.admin) await loadRemote();
     else hideRemote();
+    return data;
   } catch (e) {
     if (status) showLinkResult(status, '访问令牌读取失败：' + e.message, 'err');
+    return null;
   }
 }
 
@@ -164,8 +175,13 @@ async function toggleGroup(state, group, input) {
   }
 }
 
-/** 离开本页时抹掉屏幕上的令牌明文 */
+/** 离开本页时抹掉屏幕上的令牌明文，并让还没回来的签发回包作废 */
 export function clearIssuedApiToken() {
+  departures++;
+  wipeIssued();
+}
+
+function wipeIssued() {
   const box = $('#at-issued');
   if (box) box.innerHTML = '';
 }
@@ -215,6 +231,7 @@ async function issue() {
   const result = $('#at-msg');
   if (!name) return showLinkResult(result, '请给令牌起个名字，日后好认出是哪一把', 'err');
 
+  const trip = departures;
   const button = $('#at-issue-btn');
   button.disabled = true;
   showLinkResult(result, '正在签发…');
@@ -223,12 +240,15 @@ async function issue() {
       method: 'POST', headers: {'Content-Type': 'application/json'},
       body: JSON.stringify(issueBody(name, scopes, days)),
     });
+    // 人在等回包时离开过本页：明文不写进页面，也不留着，回来之后清单里照样有这一把可以吊销
+    if (trip !== departures) return;
     if (!data.success || !data.token) {
       showLinkResult(result, data.message || '签发失败', 'err');
       return;
     }
     // 先重画表单与清单，再把明文放上去：重画会把签发区清空
     await loadApiTokens();
+    if (trip !== departures) return;
     showIssued($('#at-issued'), data.token, name);
   } catch (e) {
     showLinkResult(result, '签发失败：' + e.message, 'err');

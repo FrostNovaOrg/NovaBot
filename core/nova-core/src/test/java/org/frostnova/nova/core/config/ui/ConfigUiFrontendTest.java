@@ -161,9 +161,12 @@ class ConfigUiFrontendTest {
      * {@code push} 已经不在这张表里：底部改动条从前写着 {@code store.tab === 'push'}，
      * 现在它按登记在册的供数方认（见 core.js 的 registerChangeSource），核心因此
      * 一个平台页的页签名也不认识了。
+     * <p>
+     * {@code api-tokens} 是访问令牌页的页签名（main.js 的 PAGE_TAB 里就是这一个），核心自己的页：
+     * 下半那一节只读口令只在人还停在这一页时才把刚签发的明文放上屏，按的就是它。
      */
     private static final Set<String> CORE_TABS = Set.of(
-            "overview", "bot", "sessions", "tokens", "settings", "log", "setup");
+            "overview", "bot", "sessions", "tokens", "settings", "log", "setup", "api-tokens");
 
     /**
      * 核心自己的六页导航与初始设置页，闭集
@@ -1330,12 +1333,12 @@ class ConfigUiFrontendTest {
      * 连接页上由 index.html 摆着、由脚本接线的那几处落点，闭集
      * <p>
      * 机器人那张卡里的连接表单与「打开机器人界面」、发一条试试那一块的目标下拉、
-     * 刷新名单、发送、结果与提示、以及外部面板卡里的签发表单与清单。
+     * 刷新名单、发送、结果与提示。外部面板卡上只剩状态和去访问令牌页的链接，
+     * 签发表单与清单在访问令牌页下半，由 EventTokensSectionTest 按页面原文接上脚本量。
      */
     private static final List<String> LINK_CONTROLS = List.of(
             "link-cards", "bot-form", "bot-entry", "bot-open",
-            "test-target", "test-refresh", "test-send", "test-result", "test-hint",
-            "token-issue", "token-list");
+            "test-target", "test-refresh", "test-send", "test-result", "test-hint");
 
     /**
      * 视图模型给卡片的标识，闭集
@@ -1397,8 +1400,34 @@ class ConfigUiFrontendTest {
         }
 
         bad.addAll(testMessageHasNoFreeTextField(html));
+        bad.addAll(panelCardLinksToApiTokens(html));
 
         assertTrue(bad.isEmpty(), "连接页少了这几件事的落点:\n  " + String.join("\n  ", bad));
+    }
+
+    /**
+     * 外部面板卡上有去访问令牌页的链接，卡里不再有签发表单与清单
+     * @param html index.html 全文
+     * @return 问题，没有则为空
+     */
+    private List<String> panelCardLinksToApiTokens(String html) {
+        List<String> bad = new ArrayList<>();
+        int from = html.indexOf("id=\"card-panel\"");
+        int to = html.indexOf("<section class=\"page\"", Math.max(from, 0));
+        if (from < 0 || to < 0) {
+            bad.add("index.html 里找不到外部面板卡（#card-panel 到下一页之间）");
+            return bad;
+        }
+        String card = html.substring(from, to);
+        if (!card.contains("href=\"#/api-tokens\"")) {
+            bad.add("外部面板卡上没有去访问令牌页的链接，签发与吊销只读令牌无从找起");
+        }
+        for (String id : List.of("token-issue", "token-list")) {
+            if (card.contains("id=\"" + id + "\"")) {
+                bad.add("外部面板卡里还有 #" + id + "：签发与名单已在访问令牌页，同一样东西摆两处");
+            }
+        }
+        return bad;
     }
 
     /**
@@ -1410,10 +1439,10 @@ class ConfigUiFrontendTest {
         List<String> bad = new ArrayList<>();
 
         int from = html.indexOf("id=\"card-test\"");
-        int to = html.indexOf("id=\"tokens\"", Math.max(from, 0));
+        int to = html.indexOf("id=\"card-panel\"", Math.max(from, 0));
         if (from < 0 || to < 0) {
             // 找不到那一块时判红而不是跳过：一把量不动却报绿的判据，比没有这把判据更糟
-            bad.add("index.html 里找不到「发一条试试」那一块（#card-test 到 #tokens 之间）");
+            bad.add("index.html 里找不到「发一条试试」那一块（#card-test 到 #card-panel 之间）");
             return bad;
         }
 

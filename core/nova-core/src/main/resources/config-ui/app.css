@@ -1065,7 +1065,20 @@ details.adv .inner{padding:0 16px 16px}
   #at-list td[data-label]::before{content:attr(data-label);display:block;margin-bottom:2px;
     color:var(--dim);font-size:var(--fs-xs)}
   #at-list td.act:has(.lc-actions:empty){display:none}
+  /* 下半旧方式的只读口令名单同样折成一张张小卡：横着滚才看得到「吊销」的话，手机上像是没有这个按钮 */
+  #token-list .lc-table,#token-list table{border:0}
+  #token-list table,#token-list tbody,#token-list tr,#token-list td{display:block;width:auto;min-width:0}
+  #token-list thead{display:none}
+  #token-list tr{margin-bottom:10px;padding:12px;border:1px solid var(--line);border-radius:var(--r-ctl)}
+  #token-list td{height:auto;padding:0;border:0;white-space:normal;overflow-wrap:anywhere}
+  #token-list td+td{margin-top:8px}
+  #token-list td[data-label]::before{content:attr(data-label);display:block;margin-bottom:2px;
+    color:var(--dim);font-size:var(--fs-xs)}
+  #token-list td.act:has(.lc-actions:empty){display:none}
 }
+/* 连接页外部面板卡上去访问令牌页的那个链接 */
+.lc-manage{margin:10px 0 0;font-size:var(--fs-sm)}
+.lc-manage a{color:var(--accent-text)}
 
 /* 访问令牌页：从别的机器访问（只给管理员） */
 #at-remote .at-groups{display:grid;gap:10px;margin:10px 0}

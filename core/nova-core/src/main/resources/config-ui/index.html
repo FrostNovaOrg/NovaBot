@@ -391,22 +391,12 @@
       </div>
     </div>
 
-    <div id="tokens">
-      <div class="nv-card lcard" id="card-panel">
-        <div class="lc-hd"><span class="lamp" aria-hidden="true"></span><b>外部面板</b><span class="lc-cap"></span></div>
-        <div class="lc-body">
-          <p class="hint lc-intro">为外部面板签发只读令牌，连接开播、弹幕等事件。</p>
-          <section class="lc-sub">
-            <h3 class="lc-h">签发新令牌</h3>
-            <details class="token-help"><summary>令牌使用说明</summary><p class="hint">令牌仅可读取事件，无法修改配置或登录控制台。签发时需再次输入控制台密码，启用二次验证时也需动态验证码；令牌明文只显示一次，请妥善保存。名称用于日后识别和吊销令牌，请使用不含真实姓名的设备别名。</p></details>
-            <div id="token-issue"></div>
-          </section>
-
-          <section class="lc-sub">
-            <h3 class="lc-h">已签发的令牌</h3>
-            <div id="token-list"></div>
-          </section>
-        </div>
+    <!-- 这里只看状态；签发与名单在访问令牌页下半，和访问令牌放在一处 -->
+    <div class="nv-card lcard" id="card-panel">
+      <div class="lc-hd"><span class="lamp" aria-hidden="true"></span><b>外部面板</b><span class="lc-cap"></span></div>
+      <div class="lc-body">
+        <p class="hint lc-intro">外部面板凭只读令牌连接开播、弹幕等事件。</p>
+        <p class="lc-manage"><a href="#/api-tokens">去访问令牌页管理口令 →</a></p>
       </div>
     </div>
   </section>
@@ -436,6 +426,23 @@
           <div id="at-remote-groups"></div>
           <div id="at-remote-routes"></div>
         </div>
+      </div>
+    </div>
+    <!-- 只给管理员：旧方式的外部面板只读口令。成员那里整块藏着，也不去取它的名单 -->
+    <div class="nv-card lcard" id="card-readonly-tokens" hidden>
+      <div class="lc-hd"><b>外部面板只读口令（旧方式）</b></div>
+      <div class="lc-body">
+        <p class="hint lc-intro">新接的面板请用上面的访问令牌，并勾选「读取事件流」。这里签发的只读令牌只能读取事件流，已经在用的照常可用。</p>
+        <p class="lc-result" id="token-load" role="status" hidden></p>
+        <section class="lc-sub">
+          <h3 class="lc-h">签发新令牌</h3>
+          <details class="token-help"><summary>令牌使用说明</summary><p class="hint">令牌仅可读取事件，无法修改配置或登录控制台。签发时需再次输入控制台密码，启用二次验证时也需动态验证码；令牌明文只显示一次，请妥善保存。名称用于日后识别和吊销令牌，请使用不含真实姓名的设备别名。</p></details>
+          <div id="token-issue"></div>
+        </section>
+        <section class="lc-sub">
+          <h3 class="lc-h">已签发的令牌</h3>
+          <div id="token-list"></div>
+        </section>
       </div>
     </div>
   </section>

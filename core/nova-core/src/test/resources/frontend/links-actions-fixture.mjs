@@ -36,8 +36,7 @@ if (process.argv[2] === 'send') {
   };
 
   const {loadTargets, sendTestMessage} = await loadModule('links.js', {
-    'overview.js': encodeModule('export function renderStatus() {}'),
-    'tokens.js': encodeModule('export function renderTokens() {}')
+    'overview.js': encodeModule('export function renderStatus() {}')
   });
   await loadTargets(false);
   const pick = nodes['#test-target'];
