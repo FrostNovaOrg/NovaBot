@@ -12,7 +12,7 @@ import java.util.List;
  * 注册安全响应头过滤器
  * <p>
  * <b>不挂 {@code @ConditionalOnProperty}。</b>这几条头与控制台开没开无关：
- * 控制台关掉时 {@code /nova/readonly-token} 与推送接口照样在跑，它们的响应同样要带上。
+ * 控制台关掉时 程序接口与推送接口照样在跑，它们的响应同样要带上。
  */
 @Configuration
 public class SecurityHeadersConfiguration {
@@ -20,7 +20,7 @@ public class SecurityHeadersConfiguration {
      * 响应不许被存下来的命名空间
      * <p>
      * {@code /config} 是控制台（配置原文、令牌清单都在它下面），
-     * {@code /nova} 下面是代签发只读口令——响应体里就是那把口令
+     * {@code /nova} 下面是程序接口，响应可能含账号信息
      */
     private static final List<String> NO_STORE_PREFIXES =
             List.of(ConfigUiController.BASE_PATH, "/nova");

@@ -9,7 +9,6 @@ import org.frostnova.nova.core.alert.AlertService;
 import org.frostnova.nova.core.assistant.AssistantProperties;
 import org.frostnova.nova.core.config.NovaCoreProperties;
 import org.frostnova.nova.core.config.RetiredConfigurationKeyCheck;
-import org.frostnova.nova.core.protocol.EventStreamTokenService;
 import org.frostnova.nova.core.service.PushTemplateDefaults;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
@@ -57,9 +56,9 @@ import static org.mockito.Mockito.when;
  */
 @DisplayName("控制台认旧配置键")
 class ConfigurationKeyAliasesTest {
-    private static final String CURRENT_PREFIX = "novabot.demo.event-stream";
+    private static final String CURRENT_PREFIX = "novabot.demo.settings";
 
-    private static final String DEMO_LEGACY = "legacy.demo.event-stream";
+    private static final String DEMO_LEGACY = "legacy.demo.settings";
 
     /**
      * 只写旧位置的既有部署
@@ -67,7 +66,7 @@ class ConfigurationKeyAliasesTest {
     private static final String LEGACY_ONLY = """
             legacy:
               demo:
-                event-stream:
+                settings:
                   enabled: true
                   buffer-size: 4000
             novabot:
@@ -82,12 +81,12 @@ class ConfigurationKeyAliasesTest {
     private static final String BOTH_PRESENT = """
             legacy:
               demo:
-                event-stream:
+                settings:
                   enabled: true
                   buffer-size: 4000
             novabot:
               demo:
-                event-stream:
+                settings:
                   enabled: false
             """;
 
@@ -151,7 +150,6 @@ class ConfigurationKeyAliasesTest {
                 RuntimeConfigurationApplier.bench(properties).build(),
                 mock(org.springframework.beans.factory.ObjectProvider.class),
                 mock(org.springframework.beans.factory.ObjectProvider.class),
-                new EventStreamTokenService(properties.getLive()),
                 mock(org.springframework.beans.factory.ObjectProvider.class),
                 mock(org.frostnova.nova.core.sender.PushGate.class),
                 mock(org.frostnova.nova.core.service.LiveDataService.class),
@@ -380,8 +378,8 @@ class ConfigurationKeyAliasesTest {
         }
 
         try {
-            assertEquals("starbot.bilibili.event-stream.enabled",
-                    aliases.currentName("starbot.bilibili.event-stream.enabled"),
+            assertEquals("starbot.bilibili.dynamic.auto-follow",
+                    aliases.currentName("starbot.bilibili.dynamic.auto-follow"),
                     "核心表为空时合并结果只含贡献者申报");
         } catch (AssertionError e) {
             reds.add("③ " + e.getMessage());

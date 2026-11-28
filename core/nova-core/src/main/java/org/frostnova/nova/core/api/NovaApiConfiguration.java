@@ -21,7 +21,7 @@ import java.util.List;
  * 统一接口面的装配
  *
  * <h2>不挂控制台开关</h2>
- * 与代签发只读口令、推送接口一样，控制台关掉之后这个前缀照常服务：
+ * 与推送接口一样，控制台关掉之后这个前缀照常服务：
  * 关控制台是不想让人在浏览器里改东西，不等于不让已经发出去的程序接着读。
  * 令牌照旧只能在控制台里签发与吊销，关着控制台时签不出新的，也吊销不了旧的。
  * 账号表在控制台开着时与控制台共用同一个对象；关着时另起一个读同一份运行状态的。
@@ -41,26 +41,9 @@ public class NovaApiConfiguration {
         return new NovaApiTokenStore(state);
     }
 
-    /**
-     * 插件登记的接口与范围，外加底座自己的范围「读取事件流」
-     * <p>
-     * 那一项不属于哪一组接口：事件输出不在 {@code /nova/api/v1/} 下，「从别的机器访问」里也就没有它的开关
-     */
     @Bean
     public NovaApiRegistry novaApiRegistry(ObjectProvider<NovaApiProvider> providers) {
-        return new NovaApiRegistry(List.of(NovaApiEventStreamTokens.SCOPE), providers.orderedStream().toList());
-    }
-
-    /**
-     * 让事件输出的首帧也认访问令牌
-     * <p>
-     * 账号表与统一接口、控制台用同一份：控制台开着时是同一个对象，改角色、停用之类的改动当场通知得到；
-     * 关着时另起一个读同一份运行状态的，那时没有地方改账号。
-     */
-    @Bean
-    public NovaApiEventStreamTokens novaApiEventStreamTokens(NovaStateStore state, NovaApiTokenStore tokens,
-                                                             ObjectProvider<ConfigUiAccountStore> accounts) {
-        return new NovaApiEventStreamTokens(tokens, accounts.getIfAvailable(() -> new ConfigUiAccountStore(state)));
+        return new NovaApiRegistry(providers.orderedStream().toList());
     }
 
     @Bean

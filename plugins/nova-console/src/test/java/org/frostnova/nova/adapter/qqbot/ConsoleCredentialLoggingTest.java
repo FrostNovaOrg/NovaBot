@@ -21,7 +21,6 @@ import org.frostnova.nova.core.config.ui.auth.ConfigUiAccount;
 import org.frostnova.nova.core.config.ui.auth.ConfigUiAuthService;
 import org.frostnova.nova.core.config.ui.auth.oidc.OidcClient;
 import org.frostnova.nova.core.config.ui.auth.passkey.PasskeyService;
-import org.frostnova.nova.core.web.ReadOnlyTokenController;
 import org.junit.jupiter.api.Test;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.ObjectProvider;
@@ -59,7 +58,7 @@ class ConsoleCredentialLoggingTest {
     private static final String MODEL_KEY = "fixture-model-credential";
     private static final String PUBLIC_APP_ID = "12349876";
     private static final String PUBLIC_QUERY = "fixture-public-query";
-    private static final String PUBLIC_SETTING = "novabot.core.event-stream.require-token";
+    private static final String PUBLIC_SETTING = "novabot.core.config-ui.auth.operator-token";
 
     @Test
     void submittedCredentialsStayOutOfDebugAndTraceLogs() throws Exception {
@@ -89,7 +88,6 @@ class ConsoleCredentialLoggingTest {
                 new ConfigUiAuthController(auth, null, properties),
                 new ConfigUiPasskeyController(passkeys, properties, auth),
                 new ConfigUiOidcController(mock(OidcClient.class), auth, null, properties),
-                new ReadOnlyTokenController(mock(ObjectProvider.class), null),
                 config).setControllerAdvice(new ConsoleCredentialLogAdvice(metadata)).build();
         mvc.getDispatcherServlet().setEnableLoggingRequestDetails(true);
 
@@ -180,8 +178,6 @@ class ConsoleCredentialLoggingTest {
                         "response", JSONObject.of("attestationObject", "fixture-passkey-attestation")),
                 json("/config/api/auth/passkey/login/verify", 401, new JSONObject(),
                         "response", JSONObject.of("signature", "fixture-passkey-assertion")),
-                json("/nova/readonly-token", 400, JSONObject.of("label", "fixture-panel"),
-                        "password", "fixture-readonly-password", "code", "493157"),
                 new Submission("/config/api/oidc/callback", get("/config/api/oidc/callback")
                         .queryParam("code", "fixture-authorization-code")
                         .queryParam("state", "fixture-browser-state").queryParam("view", PUBLIC_QUERY)

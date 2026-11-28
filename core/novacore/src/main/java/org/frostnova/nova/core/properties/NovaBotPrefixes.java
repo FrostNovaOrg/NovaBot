@@ -9,8 +9,6 @@ public final class NovaBotPrefixes {
 
     public static final String CORE = "novabot.core";
 
-    public static final String EVENT_STREAM = "novabot.core.event-stream";
-
     public static final String ADAPTER = "novabot.adapter.onebot";
 
     public static final String ADAPTER_ALERT = "novabot.adapter.onebot.alert";

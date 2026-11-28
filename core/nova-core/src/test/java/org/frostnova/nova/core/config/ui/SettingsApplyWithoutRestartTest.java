@@ -801,29 +801,6 @@ class SettingsApplyWithoutRestartTest {
         assertEquals(properties.getAlert().getWebhookTitleField(), restarted.getAlert().getWebhookTitleField());
     }
 
-    // ================================================================ 11 事件输出只读令牌
-
-    @Test
-    @DisplayName("「事件输出要求只读访问令牌」不在设置页上：填 false 也按 true 运行，摆出来只会让人以为关得掉")
-    void requireTokenIsNotOnTheSettingsPage() throws Exception {
-        Files.writeString(config, "novabot:\n  core:\n    event-stream:\n      require-token: false\n");
-        start(beans -> { });
-
-        JSONObject schema = settings.schema();
-        List<String> names = new ArrayList<>();
-        schema.getList("groups", JSONObject.class).forEach(group ->
-                group.getList("fields", JSONObject.class).forEach(field -> names.add(field.getString("name"))));
-        schema.getList("ungrouped", JSONObject.class).forEach(field -> names.add(field.getString("name")));
-
-        assertTrue(names.contains("novabot.core.event-stream.allowed-origins"), "同一组的其他项还在，否则下面量的是空集");
-        assertFalse(names.contains("novabot.core.event-stream.require-token"));
-        // 配置文件里写着它照旧读得下来
-        var source = new MapConfigurationPropertySource(new ConfigurationFileService(config).readAsLoaded());
-        var bound = new Binder(source).bind(org.frostnova.nova.core.properties.EventStreamProperties.PREFIX,
-                org.frostnova.nova.core.properties.EventStreamProperties.class);
-        assertTrue(bound.isBound(), "写着这个键的配置文件照旧读得下来");
-    }
-
     // ================================================================ 10 新版检查
 
     @Nested

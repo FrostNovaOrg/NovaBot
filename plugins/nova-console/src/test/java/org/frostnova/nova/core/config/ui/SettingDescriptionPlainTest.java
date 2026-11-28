@@ -40,11 +40,11 @@ class SettingDescriptionPlainTest {
      * WebUI：NapCat 自带的网页管理界面，地址和令牌是填给它的。
      * NovaBot：本程序的产品名。
      * DeepSeek：智能助手的模型服务产品名，设置页、手册和配置者说明沿用这个名字。
-     * WebSocket：连接方式，配事件输出和心跳时会碰到。
+     * WebSocket：连接方式，配机器人连接和心跳时会碰到。
      */
     private static final Map<String, String> ALLOWED = Map.of(
             "DeepSeek", "智能助手的模型服务产品名，设置页、手册和配置者说明沿用这个名字",
-            "WebSocket", "连接方式，配事件输出和心跳时会碰到",
+            "WebSocket", "连接方式，配机器人连接和心跳时会碰到",
             "NovaBot", "本程序的产品名",
             "WebUI", "NapCat 自带的网页管理界面，地址和令牌是填给它的",
             "NapCat", "使用者安装的 QQ 机器人程序",
@@ -252,7 +252,7 @@ class SettingDescriptionPlainTest {
         }
         assertTrue(missing.isEmpty(), "这些模块的说明没读到:\n" + String.join("\n", missing));
         assertTrue(files >= 3, "读到的配置元数据太少，说明没扫到：" + files);
-        assertTrue(descriptions.containsKey("novabot.core.event-stream.enabled"), "核心说明没扫到");
+        assertTrue(descriptions.containsKey("novabot.core.config-ui.enabled"), "核心说明没扫到");
         assertTrue(descriptions.containsKey("novabot.adapter.onebot.senders"), "推送平台说明没扫到");
         assertTrue(descriptions.containsKey("novabot.adapter.onebot.extension.napcat.enable-backup-at-all"),
                 "扩展说明没扫到");

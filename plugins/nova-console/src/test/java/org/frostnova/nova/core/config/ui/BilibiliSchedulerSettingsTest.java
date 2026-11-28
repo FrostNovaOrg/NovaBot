@@ -10,7 +10,6 @@ import org.frostnova.nova.bilibili.config.NovaBilibiliProperties;
 import org.frostnova.nova.bilibili.config.NovaBilibiliThreadPoolConfig;
 import org.frostnova.nova.core.config.NovaCoreProperties;
 import org.frostnova.nova.core.config.RetiredConfigurationKeyCheck;
-import org.frostnova.nova.core.protocol.EventStreamTokenService;
 import org.frostnova.nova.core.service.PushTemplateDefaults;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -184,7 +183,6 @@ class BilibiliSchedulerSettingsTest {
                 RuntimeConfigurationApplier.bench(properties).build(),
                 mock(org.springframework.beans.factory.ObjectProvider.class),
                 mock(org.springframework.beans.factory.ObjectProvider.class),
-                new EventStreamTokenService(properties.getLive()),
                 mock(org.springframework.beans.factory.ObjectProvider.class),
                 mock(org.frostnova.nova.core.sender.PushGate.class),
                 mock(org.frostnova.nova.core.service.LiveDataService.class),

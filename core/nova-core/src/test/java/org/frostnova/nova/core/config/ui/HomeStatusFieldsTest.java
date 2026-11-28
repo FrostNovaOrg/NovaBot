@@ -13,7 +13,6 @@ import org.frostnova.nova.core.health.HealthStatus;
 import org.frostnova.nova.core.model.PushUser;
 import org.frostnova.nova.core.sender.PushGate;
 import org.frostnova.nova.core.sender.NovaMessageSender;
-import org.frostnova.nova.core.protocol.EventStreamTokenService;
 import org.frostnova.nova.core.service.LiveDataService;
 import org.frostnova.nova.core.service.PushTemplateDefaults;
 import org.frostnova.nova.core.service.NovaMailService;
@@ -145,7 +144,6 @@ class HomeStatusFieldsTest {
                 mock(RuntimeConfigurationApplier.class),
                 mock(ObjectProvider.class),
                 mock(ObjectProvider.class),
-                new EventStreamTokenService(properties.getLive()),
                 mock(ObjectProvider.class),
                 new PushGate(properties),
                 liveDataService,

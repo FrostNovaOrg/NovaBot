@@ -13,7 +13,6 @@ import org.frostnova.nova.core.config.ui.auth.ConfigUiAuthService;
 import org.frostnova.nova.core.secret.SecretLogMask;
 import org.frostnova.nova.core.util.UrlMasker;
 import org.frostnova.nova.core.util.UrlRedactor;
-import org.frostnova.nova.core.web.ReadOnlyTokenController;
 import org.slf4j.LoggerFactory;
 import org.slf4j.Marker;
 import org.slf4j.helpers.MessageFormatter;
@@ -208,8 +207,7 @@ public class ConsoleCredentialLogFilter extends TurboFilter {
             return existing;
         }
         String path = UrlPathHelper.defaultInstance.getPathWithinApplication(request);
-        if (!path.equals(ConfigUiController.BASE_PATH) && !path.startsWith(ConfigUiController.BASE_PATH + "/")
-                && !path.equals(ReadOnlyTokenController.PATH)) {
+        if (!path.equals(ConfigUiController.BASE_PATH) && !path.startsWith(ConfigUiController.BASE_PATH + "/")) {
             return null;
         }
         var scope = new RequestCredentials(path);
@@ -249,7 +247,7 @@ public class ConsoleCredentialLogFilter extends TurboFilter {
                         || path.equals(AUTH + "passkey/register/options");
                 case "next" -> path.startsWith(AUTH + "password/");
                 case "code" -> path.equals(AUTH + "login") || path.startsWith(AUTH + "totp/")
-                        || path.equals(ReadOnlyTokenController.PATH) || path.equals("/config/api/oidc/callback");
+                        || path.equals("/config/api/oidc/callback");
                 case "state" -> path.equals("/config/api/oidc/callback");
                 case "response" -> path.startsWith(AUTH + "passkey/") && path.endsWith("/verify");
                 default -> false;

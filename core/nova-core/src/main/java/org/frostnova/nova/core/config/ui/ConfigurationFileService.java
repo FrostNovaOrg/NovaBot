@@ -1,7 +1,6 @@
 package org.frostnova.nova.core.config.ui;
 
 import org.frostnova.nova.core.properties.DatasourceProperties;
-import org.frostnova.nova.core.properties.EventStreamProperties;
 import org.frostnova.nova.core.properties.NovaBotPrefixes;
 import org.frostnova.nova.core.protocol.StandbyPhases;
 import org.frostnova.nova.core.config.NovaCoreProperties;
@@ -186,7 +185,7 @@ public class ConfigurationFileService implements SmartLifecycle {
     private static Supplier<String> coreTemplate(Set<String> blankMeansAbsent) {
         return () -> ConfigurationTemplate.render(new ConfigurationMetadataService().getFields(),
                 ConfigurationPropertyFields.values(List.of(
-                        new NovaCoreProperties(), new EventStreamProperties(), new DatasourceProperties())),
+                        new NovaCoreProperties(), new DatasourceProperties())),
                 blankMeansAbsent);
     }
 

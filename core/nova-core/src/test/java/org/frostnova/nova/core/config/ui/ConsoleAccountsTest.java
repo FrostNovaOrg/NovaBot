@@ -105,7 +105,7 @@ class ConsoleAccountsTest extends OidcTestSupport {
                 new ConfigurationEffectResolver(mock(ApplicationContext.class)),
                 new ConfigurationDangerResolver(mock(ApplicationContext.class)),
                 RuntimeConfigurationApplier.bench(properties).build(), mock(ObjectProvider.class), mock(ObjectProvider.class),
-                mock(org.frostnova.nova.core.protocol.EventStreamTokenService.class), mock(ObjectProvider.class),
+                mock(ObjectProvider.class),
                 mock(org.frostnova.nova.core.sender.PushGate.class), mock(org.frostnova.nova.core.service.LiveDataService.class),
                 mock(org.frostnova.nova.core.timeline.TimelineStore.class), auth, new PushTemplateDefaults(properties),
                 mock(UpdateCheckService.class));
@@ -280,7 +280,7 @@ class ConsoleAccountsTest extends OidcTestSupport {
     @ValueSource(strings = {"GET /config/%61pi/values", "POST /config/%61pi/values",
             "GET /config;x=1/api/values", "GET /config/api;x=1/values", "GET /config/api/values;x=1",
             "GET /config//api/values", "GET /config/./api/values", "GET /config/x/../api/values",
-            "GET /config%2Fapi%2Fvalues", "GET /config/%61pi/event-tokens", "GET /config/%61pi/datasource",
+            "GET /config%2Fapi%2Fvalues", "GET /config/%61pi/setup/bot", "GET /config/%61pi/datasource",
             "POST /config/%61pi/datasource/users", "GET /config/%61pi/accounts",
             "POST /config/%61pi/auth/agreement/revoke"})
     void memberCannotBypassApiGuardWithAlternatePaths(String target) throws Exception {
@@ -326,7 +326,7 @@ class ConsoleAccountsTest extends OidcTestSupport {
     @ValueSource(strings = {"GET /config/%61pi/values", "POST /config/%61pi/values",
             "GET /config;x=1/api/values", "GET /config/api;x=1/values", "GET /config/api/values;x=1",
             "GET /config//api/values", "GET /config/./api/values", "GET /config/x/../api/values",
-            "GET /config%2Fapi%2Fvalues", "GET /config/%61pi/event-tokens", "GET /config/%61pi/datasource",
+            "GET /config%2Fapi%2Fvalues", "GET /config/%61pi/setup/bot", "GET /config/%61pi/datasource",
             "GET /config/%61pi/datasource/users", "GET /config/%61pi/accounts",
             "POST /config/%61pi/auth/agreement/revoke"})
     void anonymousCannotBypassApiGuardWithAlternatePaths(String target) throws Exception {

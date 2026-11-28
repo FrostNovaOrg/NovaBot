@@ -102,6 +102,46 @@ class RetiredConfigurationKeyCheckTest {
     }
 
     @Test
+    @ExtendWith(OutputCaptureExtension.class)
+    void startsWithRetiredEventSettings(@TempDir Path dir, CapturedOutput output) throws IOException {
+        Path config = dir.resolve("application.yml");
+        Files.writeString(config, """
+                novabot:
+                  core:
+                    event-stream:
+                      enabled: true
+                      path: /legacy/events
+                      require-token: true
+                      allowed-origins:
+                        - https://panel.example
+                      buffer-size: 2000
+                      max-connections: 256
+                      max-pending-connections: 128
+                      max-connections-per-source: 128
+                      max-concurrent-handshakes: 64
+                      handshake-timeout-ms: 10000
+                      io-timeout-ms: 10000
+                  bilibili:
+                    event-stream:
+                      allowed-origins:
+                        - https://older.example
+                """);
+        SpringApplication application = new SpringApplication(StartupConfiguration.class);
+        application.setWebApplicationType(WebApplicationType.NONE);
+        application.setRegisterShutdownHook(false);
+        try (var context = application.run("--spring.config.location=" + config.toUri())) {
+            assertTrue(context.isActive());
+            for (String prefix : List.of("novabot.core.event-stream", "novabot.bilibili.event-stream")) {
+                List<String> warnings = output.getAll().lines()
+                        .filter(line -> line.contains("WARN") && line.contains(prefix)).toList();
+                assertEquals(1, warnings.size(), prefix);
+                assertTrue(warnings.get(0).contains("不再使用") && warnings.get(0).contains("可以删掉"),
+                        warnings.get(0));
+            }
+        }
+    }
+
+    @Test
     @DisplayName("配置文件里还留着撤销掉的键时，报一行并说清现在怎么办")
     void warnsOnceForRetiredKey() {
         new RetiredConfigurationKeyCheck(new MockEnvironment().withProperty(RETIRED_KEY, "/")).check();
@@ -172,7 +212,7 @@ class RetiredConfigurationKeyCheckTest {
         new RetiredConfigurationKeyCheck(new MockEnvironment()
                 .withProperty("starbot.adapter.onebot.senders[0].token", "legacy-secret-value")).check();
         new RetiredConfigurationKeyCheck(new MockEnvironment()
-                .withProperty("starbot.core.event-stream.require-token", "true")).check();
+                .withProperty("starbot.core.config-ui.auth.operator-token", "true")).check();
 
         List<String> warnings = warnings();
         assertEquals(2, warnings.size(), "两份配置应各报一行, 实际: " + warnings);
@@ -188,7 +228,7 @@ class RetiredConfigurationKeyCheckTest {
         // 序一乱这一格就时红时绿。用 LinkedHashMap 钉成口令键在前、开关键在后
         Map<String, Object> ordered = new LinkedHashMap<>();
         ordered.put("starbot.adapter.onebot.senders[0].token", "legacy-secret-value");
-        ordered.put("starbot.core.event-stream.require-token", "true");
+        ordered.put("starbot.core.config-ui.auth.operator-token", "true");
         MockEnvironment environment = new MockEnvironment();
         environment.getPropertySources().addLast(new MapPropertySource("application.yml", ordered));
 
@@ -230,23 +270,20 @@ class RetiredConfigurationKeyCheckTest {
     }
 
     @Test
-    @DisplayName("三节写在 5.3 挪位前的旧位置时各报一行，说清这一节没被读、该挪到哪，不贴值")
+    @DisplayName("两节写在 5.3 挪位前的旧位置时各报一行，说清这一节没被读、该挪到哪，不贴值")
     void warnsOnceForEachMovedSection() {
         MockEnvironment environment = new MockEnvironment()
                 .withProperty("novabot.core.alert.qq-platform", "moved-alert-value")
-                .withProperty("novabot.core.config-ui.napcat.address", "moved-napcat-value")
-                .withProperty("novabot.bilibili.event-stream.enabled", "true");
+                .withProperty("novabot.core.config-ui.napcat.address", "moved-napcat-value");
 
         new RetiredConfigurationKeyCheck(environment).check();
 
         List<String> warnings = warnings();
-        assertEquals(3, warnings.size(), "三节应各报一行, 实际: " + warnings);
+        assertEquals(2, warnings.size(), "两节应各报一行, 实际: " + warnings);
         assertTrue(warnings.stream().anyMatch(line -> line.contains("novabot.adapter.onebot.alert")),
                 "告警那行要写清挪到 novabot.adapter.onebot.alert: " + warnings);
         assertTrue(warnings.stream().anyMatch(line -> line.contains("novabot.adapter.onebot.napcat")),
                 "NapCat 那行要写清挪到 novabot.adapter.onebot.napcat: " + warnings);
-        assertTrue(warnings.stream().anyMatch(line -> line.contains("novabot.core.event-stream")),
-                "事件流那行要写清挪到 novabot.core.event-stream: " + warnings);
         for (String line : warnings) {
             assertTrue(line.contains("没有被读取"), "要说清这一节没被读取: " + line);
             assertFalse(line.contains("moved-alert-value") || line.contains("moved-napcat-value"),
@@ -281,12 +318,11 @@ class RetiredConfigurationKeyCheckTest {
     }
 
     @Test
-    @DisplayName("阴性：同样三节的键写在挪位后的新位置时不出声")
+    @DisplayName("阴性：同样两节的键写在挪位后的新位置时不出声")
     void staysQuietWhenMovedSectionsAreAtNewPosition() {
         new RetiredConfigurationKeyCheck(new MockEnvironment()
                 .withProperty("novabot.adapter.onebot.alert.platform", "new-alert-value")
-                .withProperty("novabot.adapter.onebot.napcat.address", "new-napcat-value")
-                .withProperty("novabot.core.event-stream.enabled", "true")).check();
+                .withProperty("novabot.adapter.onebot.napcat.address", "new-napcat-value")).check();
 
         assertEquals(List.of(), warnings());
     }

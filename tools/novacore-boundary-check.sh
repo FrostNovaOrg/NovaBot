@@ -2,16 +2,13 @@
 # NovaCore 边界尺：核心与平台壳的分界是否守住
 #
 # 判据来源：2026-09-03 产品边界定义 —— NovaCore ＝「一个礼貌的、能登录的 B 站直播事件源」，
-# 五层归核心（①连接 ②身份 ③解析与事件模型 ④事件输出协议 ⑤采集范围），
+# 核心包含连接、身份、解析与事件模型、采集范围。
 # 控制台／登录／推送／聚合／存储归 NovaBot 壳。一句话尺：莓果或 VRDash 用不到的，就不是核心。
 #
 # 本尺只 grep/find，不 build、不联网。拆仓／拆模块后作 CI 守卫。
 # 退码：任一格红 ⇒ 非 0。
 #
 # —— 格4／格5 为什么要加（2026-09-03 加严）——
-# 原来的格2 只按 NovaEventEndpoint／NovaEventStreamConfiguration 两个文件名判「在不在核心模块」。
-# 那量的是位置不是边界：把事件流的其余几个类挪回插件、或把核心的配置键写回平台前缀，
-# 尺一格都不会红，而边界已经破了。加两格补上这两条缝——
 #   格4 从「引用方向」判：核心引用了插件，就是核心依赖了平台，文件放在哪个目录都不作数。
 #   格5 从「配置键」判：键名带平台名，等于把平台写进了核心对外的接口面，改名要惊动所有使用者。
 # 两格都不写死任何平台名或插件包名，一律从源码现算，理由同格1。
@@ -373,46 +370,6 @@ else
     RED=1
 fi
 
-# ============================================================
-# 格2：§5 事件输出协议（真源）须在核心模块
-# 现状（拆前）＝红：端点与装配都在 nova-bilibili。
-# 拆法：NovaEventEndpoint / NovaEventStreamConfiguration 迁核心，协议与路径不变。
-# 候选件走 tree_files，与其余各格同一份清单：find 不看 .gitignore，
-# scratch/ 里放一份整树副本就假红「离核」。
-# ============================================================
-g2_files=$(tree_files | grep -E '(^|/)(NovaEventEndpoint|NovaEventStreamConfiguration)\.java$' | grep -v '/src/test/' | sort)
-
-g2_bad=""
-g2_n=0
-g2_total=0
-if [ -z "$g2_files" ]; then
-    echo "格2 红 命中0 未找到 NovaEventEndpoint/NovaEventStreamConfiguration（真源不在树里）"
-    RED=1
-else
-    while IFS= read -r f; do
-        [ -z "$f" ] && continue
-        g2_total=$((g2_total + 1))
-        # 不取路径第一段：模块在 core/novacore 时第一段是 core，对不上 ALLOWED 整串。
-        ok=0
-        for allowed in $ALLOWED_CORE_MODULES; do
-            case "$f" in
-                "$allowed"/*) ok=1 ;;
-            esac
-        done
-        if [ "$ok" -eq 0 ]; then
-            g2_bad="${g2_bad}${f} "
-            g2_n=$((g2_n + 1))
-        fi
-    done <<< "$g2_files"
-
-    if [ "$g2_n" -eq 0 ]; then
-        echo "格2 绿 在核${g2_total}/${g2_total} $(echo "$g2_files" | tr '\n' ' ')"
-    else
-        echo "格2 红 离核${g2_n}/${g2_total} ${g2_bad% }"
-        RED=1
-    fi
-fi
-
 # —— 核心模块的主码目录，供格3／格4／格5 使用 ——
 # 从 ALLOWED_CORE_MODULES 现算而不写死 nova-core：模块一改名，写死的那几格就静默地什么都不查了
 CORE_MAINS=""
@@ -463,9 +420,7 @@ fi
 # ============================================================
 # 格4：核心不得引用插件包
 #
-# 格2 问的是「事件流那两个类在哪个模块」，这一格问的是「核心有没有反过来依赖插件」——
-# 后者才是拆仓时真正拦路的那件事：核心一旦 import 了插件的类，它就编译不了，
-# 也就不可能单独发布给莓果或 VRDash 用。文件放在哪个目录跟这件事无关。
+# 核心独立发布时，引用插件类会导致编译失败。
 #
 # 插件包名当场从模块目录算出来，不写死：本仓实际的插件根包是 org.frostnova.nova.bilibili 与
 # org.frostnova.nova.adapter（OneBot 适配器的模块目录叫 nova-onebot-adapter，包却在 adapter 下）——
@@ -538,7 +493,6 @@ fi
 #
 # —— 例外表：每条写明理由与到期条件，没有到期条件的例外一律不许加 ——
 #    命中行的文件名与内容同时匹配才豁免。
-#    EventStreamProperties.LEGACY_PREFIX 已删，到期条清空。
 G5_EXEMPT=()
 # ============================================================
 
@@ -680,9 +634,8 @@ fi
 #     那几节的元数据出处，默认值取自字段初始值、说明取自 Javadoc，两者只存在于源码里，
 #     因此这份声明必须与那几个类同模块，放到壳侧生成出来的就是一列空值，它不参与绑定。
 #     properties 进了下面的「整目录收」，表上不再点名：留着旧路径的八行是空条目，
-#     路径一改谁也匹配不到，而表照旧看着是满的——同下面 EventStreamTokenService 那几行的处理）
-#   （EventStreamTokenService 与 DataSourceService / DataSourceServiceConfig 原先在这张表上，
-#     现已并入 protocol／datasource 两个包——那两个包在上面的「整目录收」里，
+#     路径一改谁也匹配不到，而表照旧看着是满的）
+#   （DataSourceService / DataSourceServiceConfig 已并入整目录收录的 datasource 包，
 #     再在表上点一次是空条目：路径下次一改它谁也匹配不到，而表照旧看着是满的）
 #   enums/LivePlatform / LiveEndReason / PushTargetType —— 平台标识与事件模型枚举；
 #                          PushTargetType 是 PushTarget 的字段类型，随推送模型一起走，
@@ -692,7 +645,7 @@ fi
 #     现已整体改到 lang 包——四个纯函数工具，不碰框架、不碰界面，各自都有核心侧的
 #     调用方（金额换算、推送参数判空、配置重载时的集合比对）。lang 进了下面的
 #     「整目录收」，表上不再点名：留着旧路径的四行是空条目，路径一改谁也匹配不到，
-#     而表照旧看着是满的——同 EventStreamTokenService 那几行的处理）
+#     而表照旧看着是满的）
 # ============================================================
 
 # —— 核心件：整目录收 ——

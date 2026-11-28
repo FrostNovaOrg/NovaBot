@@ -13,7 +13,7 @@ import org.frostnova.nova.core.plugin.NovaComponent;
  * 点开是一张空页——而使用者无从判断是插件没装还是它坏了。
  * <p>
  * 落位是连接页上的一张卡：这一页上做的事是扫码登录与查看登录态，
- * 也就是「这台机器与外面怎么连」，与机器人连接、外部面板口令是同一类事。
+ * 也就是「这台机器与外面怎么连」，与机器人连接是同一类事。
  */
 @NovaComponent
 public class BilibiliConsolePageProvider implements ConsolePageProvider {

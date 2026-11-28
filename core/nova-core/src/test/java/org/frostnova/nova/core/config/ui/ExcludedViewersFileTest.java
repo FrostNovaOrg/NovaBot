@@ -272,7 +272,7 @@ class ExcludedViewersFileTest {
                 new ConfigurationLevelResolver(context), new ConfigurationLabelResolver(context),
                 new ConfigurationEffectResolver(context), new ConfigurationDangerResolver(context), applier,
                 mock(ObjectProvider.class), mock(ObjectProvider.class),
-                mock(org.frostnova.nova.core.protocol.EventStreamTokenService.class), mock(ObjectProvider.class),
+                mock(ObjectProvider.class),
                 mock(org.frostnova.nova.core.sender.PushGate.class), mock(org.frostnova.nova.core.service.LiveDataService.class),
                 mock(org.frostnova.nova.core.timeline.TimelineStore.class),
                 mock(org.frostnova.nova.core.config.ui.auth.ConfigUiAuthService.class),

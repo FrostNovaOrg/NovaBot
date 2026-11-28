@@ -850,7 +850,7 @@ class QqBotConsoleControllerTest {
                     controllers.add(new ConfigUiPushTargetsController(List.of(directory), List.of(directory), dataSource));
                     controllers.add(new ConfigUiSetupController(new NovaStateStore(properties)));
                     controllers.add(new ConfigUiController(null, null, properties, dataSource, null, null, registry,
-                            sender, null, null, null, null, null, null, null, null, null, null, null, null, null, null,
+                            sender, null, null, null, null, null, null, null, null, null, null, null, null, null,
                             null, null, auth, null, null));
                     MockMvc mvc = MockMvcBuilders.standaloneSetup(controllers.toArray())
                             .addInterceptors(new ConfigUiApiInterceptor(auth))

@@ -8,7 +8,7 @@ import lombok.Setter;
  * <p>
  * <b>本类只承载字段与说明，不由 Spring 直接绑定</b>：它是
  * {@code NovaCoreProperties} 的一节，配置键仍是 {@code novabot.core.live.*}，
- * 绑定与装配都在那一侧。与 {@link EventStreamProperties} 同形。
+ * 绑定与装配都在那一侧。
  * <p>
  * ⚠️ <b>这一节的四项并不同源</b>：断线重连的判定间隔是事件本身的语义，
  * 而另外三项讲的是直播数据往哪儿存、多久存一次。四项写在同一个键前缀下是既成事实，

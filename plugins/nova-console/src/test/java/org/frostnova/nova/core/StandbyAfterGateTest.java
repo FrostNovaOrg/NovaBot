@@ -34,7 +34,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.junit.jupiter.api.Assertions.fail;
 
 /**
- * 候命开关开着、锁被另一进程占着时，门前不该动盘、不该起刷新和心跳。
+ * 候命开关开着、锁被另一进程占着时，门前不该动盘、不该起刷新。
  * 候命期间改过、要重启才生效的配置，过门后应记进待重启，并有一句日志。
  */
 @DisplayName("候命门后的写盘、线程与配置")
@@ -49,10 +49,6 @@ class StandbyAfterGateTest {
     private static final String CHANGED = "候命期间配置改过：";
 
     private static final String LIVE_DATA_READY = "直播数据加载完成";
-
-    private static final String HEARTBEAT = "事件输出心跳已排上";
-
-    private static final String ROOM = "事件输出房间统计已排上";
 
     private static final String RESTART_KEY = "server.tomcat.threads.max";
 
@@ -73,7 +69,7 @@ class StandbyAfterGateTest {
             "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef.png.tmp-half";
 
     @Test
-    @DisplayName("等锁期间：过期时间线、报告图半成品、斜杠地址都不动；刷新和心跳都没起")
+    @DisplayName("等锁期间：过期时间线、报告图半成品、斜杠地址都不动；刷新还没起")
     void untouchedWhileWaiting(@TempDir Path root) throws Exception {
         Path dir = root.resolve("work");
         Files.createDirectories(dir);
@@ -101,11 +97,7 @@ class StandbyAfterGateTest {
                         () -> assertTrue(Files.readString(fixtures.yml).contains("/127.0.0.1"),
                                 "等锁期间 application.yml 不该被回写"),
                         () -> assertFalse(app.out().contains(LIVE_DATA_READY),
-                                "等锁期间不应加载直播数据。\n" + dump(app)),
-                        () -> assertFalse(app.out().contains(HEARTBEAT),
-                                "等锁期间心跳不该已经排上。\n" + dump(app)),
-                        () -> assertFalse(app.out().contains(ROOM),
-                                "等锁期间房间统计不该已经排上。\n" + dump(app))
+                                "等锁期间不应加载直播数据。\n" + dump(app))
                 );
             } finally {
                 app.close();
@@ -185,7 +177,7 @@ class StandbyAfterGateTest {
     }
 
     @Test
-    @DisplayName("开关关着：同一次启动里五处写盘、直播数据加载和心跳都完成")
+    @DisplayName("开关关着：同一次启动里五处写盘、直播数据加载都完成")
     void switchOffStillRuns(@TempDir Path root) throws Exception {
         Path dir = root.resolve("work");
         Files.createDirectories(dir);
@@ -203,9 +195,7 @@ class StandbyAfterGateTest {
                     () -> assertFalse(Files.exists(fixtures.legacyLog), "改名前的旧日志应删掉"),
                     () -> assertFalse(Files.exists(fixtures.image), "报告图缓存半成品应删掉"),
                     () -> assertFalse(yml.contains("/127.0.0.1"), "斜杠形态的监听地址应写回裸地址"),
-                    () -> assertTrue(app.out().contains(LIVE_DATA_READY), "应已加载直播数据。\n" + dump(app)),
-                    () -> assertTrue(app.out().contains(HEARTBEAT), "心跳应在这次启动里排上。\n" + dump(app)),
-                    () -> assertTrue(app.out().contains(ROOM), "房间统计应在这次启动里排上。\n" + dump(app))
+                    () -> assertTrue(app.out().contains(LIVE_DATA_READY), "应已加载直播数据。\n" + dump(app))
             );
         } finally {
             app.close();
@@ -452,8 +442,6 @@ class StandbyAfterGateTest {
                 + "      max: 200\n"
                 + "novabot:\n"
                 + "  core:\n"
-                + "    event-stream:\n"
-                + "      enabled: true\n"
                 + "    timeline:\n"
                 + "      retention-days: 14\n"
                 + "    live:\n"

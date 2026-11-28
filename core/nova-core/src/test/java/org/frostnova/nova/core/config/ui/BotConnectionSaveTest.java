@@ -170,7 +170,6 @@ class BotConnectionSaveTest {
                 RuntimeConfigurationApplier.bench(properties).build(),
                 testers,
                 mock(ObjectProvider.class),
-                mock(org.frostnova.nova.core.protocol.EventStreamTokenService.class),
                 mock(ObjectProvider.class),
                 mock(org.frostnova.nova.core.sender.PushGate.class),
                 mock(org.frostnova.nova.core.service.LiveDataService.class),

@@ -16,9 +16,7 @@ import java.util.regex.Pattern;
  * 统一接口面认的「来访者」：这个请求实际是从哪个地址来的
  *
  * <h2>只给 {@code /nova/api/v1/} 用</h2>
- * 控制台、事件流、推送接口各有各的判法，这里一处也不碰：它们照旧只看连接的对端地址
- * （推送接口另有自己的「信任反向代理」开关）。全局的 {@code server.forward-headers-strategy} 也不靠它——
- * 打开那一项会把事件流「只认本机回环」的判据一并改写。
+ * 控制台与推送接口各自判定来源。推送接口有自己的「信任反向代理」开关。
  *
  * <h2>开着 {@code server.forward-headers-strategy=framework} 时</h2>
  * 转发头过滤器（{@link TrustedProxyForwardedHeaderFilter}）排在最前，先改写了对端、删掉了转发头。

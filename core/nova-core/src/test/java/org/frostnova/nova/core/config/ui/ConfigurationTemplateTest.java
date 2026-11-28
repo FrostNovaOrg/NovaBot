@@ -181,7 +181,6 @@ class ConfigurationTemplateTest {
         Map<String, Object> written = load(config);
         Map<String, Object> defaults = ConfigurationPropertyFields.values(List.of(
                 new org.frostnova.nova.core.config.NovaCoreProperties(),
-                new org.frostnova.nova.core.properties.EventStreamProperties(),
                 new org.frostnova.nova.core.properties.DatasourceProperties()));
 
         List<String> wrong = new ArrayList<>();

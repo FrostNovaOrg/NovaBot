@@ -12,11 +12,11 @@
 
     <artifactId>novacore</artifactId>
     <name>NovaCore</name>
-    <description>直播事件源：连接、身份、解析与事件模型、事件输出协议、采集范围</description>
+    <description>直播事件源：连接、身份、解析与事件模型、采集范围</description>
 
     <!--
         本模块是「一个礼貌的、能登录的直播事件源」——连接、身份、解析与事件模型、
-        事件输出协议、采集范围五层。控制台、登录、推送、聚合、存储都不在这里。
+        采集范围。控制台、登录、推送、聚合、存储都不在这里。
 
         🔴 **不许声明对运行壳模块的依赖。** 这不是一条风格约定，它是本模块存在的理由：
         依赖一旦加上，核心里写一句对壳侧类的引用就照样编得过，边界从此只剩一把
@@ -32,11 +32,6 @@
             <groupId>org.springframework.boot</groupId>
             <artifactId>spring-boot-starter</artifactId>
         </dependency>
-        <!--
-            事件输出协议 /nova/events 是一条 WebSocket：端点、握手拦截、处理器映射
-            都在 protocol 包里，因此这两个 starter 属核心自身的构件面，不是壳借来的。
-            核心该不该自带 HTTP/WS 服务器是模块化段另一问，答案改了这里跟着改。
-        -->
         <dependency>
             <groupId>org.springframework.boot</groupId>
             <artifactId>spring-boot-starter-web</artifactId>
@@ -46,11 +41,6 @@
             <artifactId>spring-boot-starter-websocket</artifactId>
         </dependency>
 
-        <!--
-            EventStreamProperties 带 @ConfigurationProperties，配置元数据由它生成。
-            漏掉这一项不会报错：nova.events.* 整节从元数据里消失，程序照常读得到值，
-            控制台的字段表却少一块——与单独成件的那几节漏标注解是同一种失效形态。
-        -->
         <dependency>
             <groupId>org.springframework.boot</groupId>
             <artifactId>spring-boot-configuration-processor</artifactId>
@@ -69,12 +59,7 @@
     <build>
         <plugins>
             <!--
-                把测试域也打成一个构件（test-jar）。用途有二：
-                一是事件输出协议的校验器 NovaProtocolSchema：协议真源在核心，各平台插件的映射器测试要按同一把尺
-                校验自己产出的信封。让插件仓各抄一份的话，抄出来的那份第二天就会和协议漂开，
-                而漂开的校验器不会红，只会安静地放行错的信封。
-                二是测试拉起 NovaBot 子进程用的启动类 ParentBoundMain：测试进程被强杀时子进程跟着退，
-                几处起子进程的测试共用这一份。
+                测试拉起 NovaBot 子进程时共用 ParentBoundMain：测试进程退出时子进程跟着退出。
                 test 作用域，不进任何交付产物。
             -->
             <plugin>

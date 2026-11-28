@@ -167,7 +167,6 @@ public final class ConfigurationGroups {
 
         // ---- 服务 ----
         map(map, "server", SERVICE);
-        map(map, NovaBotPrefixes.EVENT_STREAM, SERVICE);
         map(map, NovaBotPrefixes.CORE + ".exec", SERVICE);
         map(map, NovaBotPrefixes.CORE + ".network", SERVICE);
         map(map, NovaBotPrefixes.CORE + ".network-thread", SERVICE);

@@ -1107,14 +1107,14 @@ class ConfigurationFileServiceTest {
                   core:
                     log:
                       event-log: true
-                    event-stream:
+                    config-ui:
                       enabled: true
 
                 novabot:
                   core:
                     log:
                       event-log: false
-                    event-stream:
+                    config-ui:
                       enabled: false
                 """, StandardCharsets.UTF_8);
 

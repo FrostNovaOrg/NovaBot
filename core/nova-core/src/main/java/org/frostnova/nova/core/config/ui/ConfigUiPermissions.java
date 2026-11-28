@@ -105,9 +105,6 @@ public final class ConfigUiPermissions {
         add(entries, Access.ADMIN, Subject.NONE, "GET /config/api/schema");
         add(entries, Access.ADMIN, Subject.NONE, "GET /config/api/values");
         add(entries, Access.ADMIN, Subject.NONE, "POST /config/api/values");
-        add(entries, Access.ADMIN, Subject.NONE, "GET /config/api/event-tokens");
-        add(entries, Access.ADMIN, Subject.NONE, "POST /config/api/event-tokens");
-        add(entries, Access.ADMIN, Subject.NONE, "POST /config/api/event-tokens/{fingerprint}/revoke");
         add(entries, Access.ADMIN, Subject.NONE, "GET /config/api/setup/bot");
         add(entries, Access.ADMIN, Subject.NONE, "POST /config/api/setup/bot");
         add(entries, Access.ADMIN, Subject.NONE, "POST /config/api/setup/test-bot");

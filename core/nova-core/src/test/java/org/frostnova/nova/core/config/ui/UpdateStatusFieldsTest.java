@@ -6,7 +6,6 @@ import org.frostnova.nova.core.datasource.AbstractDataSource;
 import org.frostnova.nova.core.datasource.DataSourceServiceRegistry;
 import org.frostnova.nova.core.health.PushActivityRecorder;
 import org.frostnova.nova.core.model.PushUser;
-import org.frostnova.nova.core.protocol.EventStreamTokenService;
 import org.frostnova.nova.core.service.LiveDataService;
 import org.frostnova.nova.core.service.NovaEventHandlerService;
 import org.frostnova.nova.core.service.NovaSenderService;
@@ -164,7 +163,6 @@ class UpdateStatusFieldsTest {
                 mock(RuntimeConfigurationApplier.class),
                 mock(ObjectProvider.class),
                 mock(ObjectProvider.class),
-                new EventStreamTokenService(properties.getLive()),
                 mock(ObjectProvider.class),
                 new PushGate(properties),
                 liveDataService,
