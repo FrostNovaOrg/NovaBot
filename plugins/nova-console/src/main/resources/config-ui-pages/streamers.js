@@ -770,6 +770,17 @@ function renderHead() {
   push.href = '#/push/' + encodeURIComponent(detail.uid);
   push.textContent = '推送设置';
   side.appendChild(push);
+  const childPages = (store.pages ?? []).filter(page => page.parent === 'streamers');
+  if (childPages.length) {
+    const streamerPath = detailHash(detail.platform, detail.uid).slice('#/streamers'.length);
+    for (const page of childPages) {
+      const link = el('a', 'nv-btn2');
+      link.href = '#/' + page.id + streamerPath;
+      link.textContent = page.displayName;
+      link.style.overflowWrap = 'anywhere';
+      side.appendChild(link);
+    }
+  }
   assistantEntry = mountAssistantEntry(side, where, dashboardHash({panel: 'assistant'}));
   head.appendChild(side);
 

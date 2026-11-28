@@ -112,6 +112,7 @@ globalThis.location = {hash: ''};
 
 const PLATFORM = 'bilibili';
 const UID = 3493;
+const archivedStreamer = {platform: '测试/平台', uid: 'u/# ?'};
 const STARTS = [1760000000000, 1759900000000, 1759800000000, 1759700000000, 1759600000000];
 
 const sessions = STARTS.map((start, i) => ({
@@ -198,6 +199,9 @@ globalThis.fetch = url => {
     {platform: PLATFORM, uid: UID, uname: '甲', status: 'LIVE', living: true, series: []},
     {platform: PLATFORM, uid: UID + 1, uname: '乙', status: 'OFFLINE', series: []},
   ], days: 7});
+  if (path === '/config/api/streamers/%E6%B5%8B%E8%AF%95%2F%E5%B9%B3%E5%8F%B0/3494') {
+    return reply({success: true, ...archivedStreamer, configured: false, living: false, overview: {}});
+  }
   if (path.startsWith('/config/api/streamers/' + PLATFORM + '/' + UID)) {
     return Promise.resolve({status: 200, json: () => Promise.resolve({
       success: true, platform: PLATFORM, uid: UID, uname: '甲', configured,
@@ -237,11 +241,12 @@ async function clickRefresh() {
   for (const fn of button.listeners.click || []) await fn();
   await until(() => liveRequests > before, '手动刷新请求');
 }
-async function overview() {
-  location.hash = model.detailHash(PLATFORM, UID);
+async function overview(platform = PLATFORM, uid = UID) {
+  location.hash = model.detailHash(platform, uid);
   await page.loadStreamers();
 }
 
+const {store} = await import('../../../../../../core/nova-core/src/main/resources/config-ui/store.js');
 let page = null;
 let model = null;
 try {
@@ -266,6 +271,50 @@ function linksIn(row) {
 }
 
 const want = () => STARTS.map(start => model.sessionHash(PLATFORM, UID, start));
+
+const headActions = () => node('sd-head').querySelector('.sh-side').children
+  .map(({tagName, className, textContent, href}) => [tagName, className, textContent, href]);
+const archivePage = {id: 'archive', displayName: '直播归档', parent: 'streamers'};
+const reviewPage = {id: 'review', displayName: '内容回看', parent: 'streamers'};
+const unrelatedPage = {id: 'history', displayName: '推送记录', parent: 'push'};
+
+await ask('没有归在主播名下的页时保留原有页头按钮', async () => {
+  const previous = store.pages;
+  try {
+    await overview();
+    const baseline = headActions();
+    same(baseline.map(action => action[2]), ['推送设置', '智能助手'], '原有页头按钮');
+    for (const pages of [[unrelatedPage], [], undefined, null]) {
+      store.pages = pages;
+      await overview();
+      same(headActions(), baseline, '页头按钮');
+    }
+  } finally { store.pages = previous; }
+});
+
+await ask('归在主播名下的页在推送设置旁提供链接', async () => {
+  const previous = store.pages;
+  try {
+    store.pages = [unrelatedPage, archivePage];
+    await overview();
+    same(headActions().slice(1, -1), [
+      ['a', 'nv-btn2', '直播归档', '#/archive/bilibili/3493'],
+    ], '本主播的子页按钮');
+  } finally { store.pages = previous; }
+});
+
+await ask('子页按清单顺序显示，切到不在册主播后更新并转义地址', async () => {
+  const previous = store.pages;
+  try {
+    store.pages = [reviewPage, unrelatedPage, archivePage];
+    await overview();
+    await overview(archivedStreamer.platform, UID + 1);
+    same(headActions().slice(1, -1), [
+      ['a', 'nv-btn2', '内容回看', '#/review/%E6%B5%8B%E8%AF%95%2F%E5%B9%B3%E5%8F%B0/u%2F%23%20%3F'],
+      ['a', 'nv-btn2', '直播归档', '#/archive/%E6%B5%8B%E8%AF%95%2F%E5%B9%B3%E5%8F%B0/u%2F%23%20%3F'],
+    ], '不在册主播的子页按钮');
+  } finally { store.pages = previous; }
+});
 
 // 故障：只用键盘的人 Tab 过场次表一格都停不下，哪一场都打不开
 await ask('① 画出来的每一行都有一个链接，地址指向这一场', () => {
