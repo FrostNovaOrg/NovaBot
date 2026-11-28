@@ -197,6 +197,20 @@ if (mode === 'late') {
       assert.equal($('#at-load').hidden, true, '访问令牌页报错了：' + $('#at-load').textContent);
       assert.equal($('#at-list-title').textContent, '我的令牌');
       assert.ok($('#at-issue-btn'), '访问令牌的签发表单不见了');
+
+      srv.hold.add(ISSUE_API);
+      await issueApi();
+      assert.equal(srv.release(ISSUE_API), 1, '点击签发令牌应发出一次签发请求');
+      const deadline = Date.now() + 5000;
+      while ($('#at-value')?.value !== API_SECRET && Date.now() < deadline) await delay(10);
+      assert.equal($('#at-value')?.value, API_SECRET, '签发回包后没有显示访问令牌明文');
+      assert.deepEqual(srv.calls, [LIST_API, ISSUE_API, LIST_API], '签发后应重取一次自己的令牌清单');
+
+      const name = $('#at-name');
+      name.value = '同步脚本';
+      name.dispatchEvent({type: 'keydown', key: 'Enter'});
+      assert.equal(srv.release(ISSUE_API), 1, '名称框回车应发出一次签发请求');
+      await settle();
     });
   }
 } else {
