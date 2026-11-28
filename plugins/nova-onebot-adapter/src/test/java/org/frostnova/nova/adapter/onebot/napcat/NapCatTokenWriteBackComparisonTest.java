@@ -1,11 +1,11 @@
-package org.frostnova.nova.core.config.ui;
+package org.frostnova.nova.adapter.onebot.napcat;
 
+import org.frostnova.nova.core.config.ui.ConfigurationFileService;
 import ch.qos.logback.classic.Level;
 import ch.qos.logback.classic.Logger;
 import ch.qos.logback.classic.spi.ILoggingEvent;
 import ch.qos.logback.core.read.ListAppender;
 import org.frostnova.nova.adapter.onebot.config.OneBotAdapterPluginProperties;
-import org.frostnova.nova.adapter.onebot.napcat.NapCatCredentialService;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -33,6 +33,7 @@ import java.nio.file.Path;
 import java.util.List;
 import java.util.Map;
 
+import static org.frostnova.nova.core.config.ui.ConfigurationFileServiceFixture.configFiles;
 import static org.junit.jupiter.api.Assertions.assertAll;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -72,7 +73,7 @@ class NapCatTokenWriteBackComparisonTest {
     @BeforeEach
     void setUp() throws IOException {
         config = dir.resolve("application.yml");
-        fileService = new ConfigurationFileService(config);
+        fileService = configFiles(config);
     }
 
     private StandardEnvironment fileEnvironment() throws IOException {

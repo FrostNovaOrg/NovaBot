@@ -2,7 +2,6 @@ package org.frostnova.nova.core.config.ui;
 
 import com.alibaba.fastjson2.JSONObject;
 import org.frostnova.nova.core.config.NovaCoreProperties;
-import org.frostnova.nova.core.service.PushTemplateDefaults;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -17,11 +16,11 @@ import java.util.Arrays;
 import java.util.List;
 import java.util.Map;
 
+import static org.frostnova.nova.core.config.ui.ConfigurationFileServiceFixture.configFiles;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
-import static org.mockito.Mockito.mock;
 
 /**
  * 手写的跨行、锚点与别名写法：界面显示的是启动读到的值，改别的项不连累，改不了就明说
@@ -41,7 +40,7 @@ class HandWrittenValuesAsLoadedTest {
     @BeforeEach
     void setUp() {
         config = dir.resolve("application.yml");
-        service = new ConfigurationFileService(config);
+        service = configFiles(config);
     }
 
     private void write(String text) throws IOException {
@@ -393,33 +392,10 @@ class HandWrittenValuesAsLoadedTest {
         NovaCoreProperties properties = new NovaCoreProperties();
         properties.getLive().setLiveDataPath(dir.resolve("data.json").toString());
 
-        ConfigUiController controller = new ConfigUiController(
-                new ConfigurationMetadataService(),
-                service,
-                properties,
-                mock(org.frostnova.nova.core.datasource.AbstractDataSource.class),
-                mock(org.springframework.beans.factory.ObjectProvider.class),
-                mock(ConfigurationValidator.class),
-                mock(org.frostnova.nova.core.service.NovaSenderService.class),
-                mock(org.frostnova.nova.core.sender.NovaMessageSender.class),
-                mock(org.springframework.beans.factory.ObjectProvider.class),
-                mock(org.frostnova.nova.core.health.PushActivityRecorder.class),
-                mock(org.frostnova.nova.core.service.NovaEventHandlerService.class),
-                mock(org.frostnova.nova.core.datasource.DataSourceServiceRegistry.class),
-                mock(ConfigurationLevelResolver.class),
-                new ConfigurationLabelResolver(mock(org.springframework.context.ApplicationContext.class)),
-                new ConfigurationEffectResolver(mock(org.springframework.context.ApplicationContext.class)),
-                new ConfigurationDangerResolver(mock(org.springframework.context.ApplicationContext.class)),
-                RuntimeConfigurationApplier.bench(properties).build(),
-                mock(org.springframework.beans.factory.ObjectProvider.class),
-                mock(org.springframework.beans.factory.ObjectProvider.class),
-                mock(org.springframework.beans.factory.ObjectProvider.class),
-                mock(org.frostnova.nova.core.sender.PushGate.class),
-                mock(org.frostnova.nova.core.service.LiveDataService.class),
-                mock(org.frostnova.nova.core.timeline.TimelineStore.class),
-                mock(org.frostnova.nova.core.config.ui.auth.ConfigUiAuthService.class),
-                new PushTemplateDefaults(new NovaCoreProperties()),
-                mock(UpdateCheckService.class));
+        ConfigUiController controller = ConfigUiControllerFixture.builder(properties)
+                .metadataService(new ConfigurationMetadataService())
+                .fileService(service)
+                .build();
 
         JSONObject result = controller.values();
         assertTrue(result.getBooleanValue("success"), "读配置本身不该失败: " + result);

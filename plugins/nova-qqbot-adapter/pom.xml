@@ -22,6 +22,12 @@
         </dependency>
         <dependency>
             <groupId>org.frostnova.nova</groupId>
+            <artifactId>nova-core</artifactId>
+            <type>test-jar</type>
+            <scope>test</scope>
+        </dependency>
+        <dependency>
+            <groupId>org.frostnova.nova</groupId>
             <artifactId>novacore</artifactId>
         </dependency>
         <dependency>

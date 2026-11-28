@@ -30,11 +30,16 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 
+import static org.frostnova.nova.core.config.ui.ConfigUiControllerFixture.runtimeApplier;
+import static org.frostnova.nova.core.config.ui.ConfigurationFileServiceFixture.configFiles;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.mockito.ArgumentMatchers.anyMap;
+import static org.mockito.Mockito.doAnswer;
+import static org.mockito.Mockito.spy;
 
 /**
  * 免配置起步：没有 application.yml 的那台机器
@@ -71,7 +76,7 @@ class SetupBootstrapTest {
     @BeforeEach
     void setUp() {
         config = dir.resolve("application.yml");
-        fileService = new ConfigurationFileService(config);
+        fileService = configFiles(config);
 
         properties = new NovaCoreProperties();
         // 使用协议置为已同意：那道闸排在身份校验之后，不放行的话下面几趟量到的是协议闸，不是门
@@ -301,7 +306,12 @@ class SetupBootstrapTest {
     @DisplayName("③ 上锁关通道写盘用的键就是公开常量那一份")
     void firstLockWritesThePublicOperatorTokenKey() throws Exception {
         properties.getConfigUi().getAuth().setOperatorToken(true);
-        CapturingFileService capturing = new CapturingFileService(config);
+        List<Map<String, String>> writes = new ArrayList<>();
+        ConfigurationFileService capturing = spy(configFiles(config));
+        doAnswer(invocation -> {
+            writes.add(Map.copyOf(invocation.<Map<String, String>>getArgument(0)));
+            return invocation.callRealMethod();
+        }).when(capturing).write(anyMap());
         ConfigUiAuthService capturingAuth = new ConfigUiAuthService(
                 properties.getConfigUi().getAuth(),
                 new ConfigUiSessionStore(Duration.ofHours(24), Duration.ofHours(2)),
@@ -313,7 +323,7 @@ class SetupBootstrapTest {
         capturingController.setPassword(next(FIRST_PASSWORD), post("/api/auth/password/set"));
 
         Map<String, String> closeWrite = null;
-        for (Map<String, String> write : capturing.writes) {
+        for (Map<String, String> write : writes) {
             if (write.size() == 1 && "false".equals(write.values().iterator().next())) {
                 closeWrite = write;
             }
@@ -343,7 +353,7 @@ class SetupBootstrapTest {
     @Test
     @DisplayName("通用即时通道不得改口令或二次验证，这两项只走专用口")
     void genericApplierMustNotChangeAuthKeys() {
-        RuntimeConfigurationApplier applier = RuntimeConfigurationApplier.bench(properties).build();
+        RuntimeConfigurationApplier applier = runtimeApplier(properties).build();
 
         assertFalse(authService.isEnabled(), "夹具起点：还没上锁");
         boolean totpBefore = authService.totpEnabled();
@@ -363,7 +373,7 @@ class SetupBootstrapTest {
     @Test
     @DisplayName("配置界面被整个关掉时，那两项算「等重启」而不是静静跳过")
     void authKeysFallBackToRestartWhenTheConsoleIsOff() {
-        RuntimeConfigurationApplier applier = RuntimeConfigurationApplier.bench(properties).build();
+        RuntimeConfigurationApplier applier = runtimeApplier(properties).build();
 
         List<String> restart = applier.applyAndTrack(new java.util.LinkedHashMap<>(java.util.Map.of(
                 ConfigUiAuthService.PASSWORD_PROPERTY, FIRST_PASSWORD)));
@@ -463,22 +473,5 @@ class SetupBootstrapTest {
         }
 
         throw new IllegalStateException("未能定位仓库根目录");
-    }
-
-    /**
-     * 记下每次写盘拿到的键，用来对公开常量
-     */
-    private static final class CapturingFileService extends ConfigurationFileService {
-        private final List<Map<String, String>> writes = new ArrayList<>();
-
-        private CapturingFileService(Path config) {
-            super(config);
-        }
-
-        @Override
-        public synchronized List<String> write(Map<String, String> changes) throws IOException {
-            writes.add(Map.copyOf(changes));
-            return super.write(changes);
-        }
     }
 }

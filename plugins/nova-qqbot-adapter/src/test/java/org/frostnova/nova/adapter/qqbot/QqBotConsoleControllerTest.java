@@ -18,7 +18,7 @@ import org.frostnova.nova.core.command.NovaCommand;
 import org.frostnova.nova.core.config.NovaCoreProperties;
 import org.frostnova.nova.core.config.ui.ConfigUiAccess;
 import org.frostnova.nova.core.config.ui.ConfigUiApiInterceptor;
-import org.frostnova.nova.core.config.ui.ConfigUiController;
+import org.frostnova.nova.core.config.ui.ConfigUiControllerFixture;
 import org.frostnova.nova.core.config.ui.ConfigUiOperationAdvice;
 import org.frostnova.nova.core.config.ui.ConfigUiOperationFilter;
 import org.frostnova.nova.core.config.ui.ConfigUiOperationProvider;
@@ -849,9 +849,12 @@ class QqBotConsoleControllerTest {
                     var controllers = new ArrayList<>(app.getBeansWithAnnotation(RestController.class).values());
                     controllers.add(new ConfigUiPushTargetsController(List.of(directory), List.of(directory), dataSource));
                     controllers.add(new ConfigUiSetupController(new NovaStateStore(properties)));
-                    controllers.add(new ConfigUiController(null, null, properties, dataSource, null, null, registry,
-                            sender, null, null, null, null, null, null, null, null, null, null, null, null, null,
-                            null, null, auth, null, null));
+                    controllers.add(ConfigUiControllerFixture.builder(properties)
+                            .dataSource(dataSource)
+                            .senderService(registry)
+                            .messageSender(sender)
+                            .authService(auth)
+                            .build());
                     MockMvc mvc = MockMvcBuilders.standaloneSetup(controllers.toArray())
                             .addInterceptors(new ConfigUiApiInterceptor(auth, null,
                                     new org.frostnova.nova.core.datasource.DataSourceServiceRegistry(List.of()),

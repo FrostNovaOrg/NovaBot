@@ -18,7 +18,6 @@ import org.junit.jupiter.api.io.TempDir;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.slf4j.LoggerFactory;
-import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.context.annotation.AnnotationConfigApplicationContext;
 import org.springframework.context.SmartLifecycle;
 import org.springframework.core.env.MapPropertySource;
@@ -30,8 +29,9 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 
+import static org.frostnova.nova.core.config.ui.ConfigUiControllerFixture.runtimeApplier;
+import static org.frostnova.nova.core.config.ui.ConfigurationFileServiceFixture.configFiles;
 import static org.junit.jupiter.api.Assertions.*;
-import static org.mockito.Mockito.mock;
 
 class ExcludedViewersFileTest {
     private static final String KEY = "novabot.assistant.excluded-uids";
@@ -257,25 +257,20 @@ class ExcludedViewersFileTest {
     @SuppressWarnings("unchecked")
     static ConfigUiController controller(AnnotationConfigApplicationContext context, Path config) {
         var properties = context.getBean(NovaCoreProperties.class);
-        var applier = RuntimeConfigurationApplier.bench(properties)
+        var applier = runtimeApplier(properties)
                 .contributors(context.getBeansOfType(RuntimeConfigurationApplierContributor.class).values())
                 .listeners(context.getBeansOfType(org.frostnova.nova.core.config.SettingsAppliedListener.class)
                         .values().toArray(org.frostnova.nova.core.config.SettingsAppliedListener[]::new))
                 .build();
-        return new ConfigUiController(new ConfigurationMetadataService(), new ConfigurationFileService(config), properties,
-                mock(org.frostnova.nova.core.datasource.AbstractDataSource.class), mock(ObjectProvider.class),
-                mock(ConfigurationValidator.class), mock(org.frostnova.nova.core.service.NovaSenderService.class),
-                mock(org.frostnova.nova.core.sender.NovaMessageSender.class), mock(ObjectProvider.class),
-                mock(org.frostnova.nova.core.health.PushActivityRecorder.class),
-                mock(org.frostnova.nova.core.service.NovaEventHandlerService.class),
-                mock(org.frostnova.nova.core.datasource.DataSourceServiceRegistry.class),
-                new ConfigurationLevelResolver(context), new ConfigurationLabelResolver(context),
-                new ConfigurationEffectResolver(context), new ConfigurationDangerResolver(context), applier,
-                mock(ObjectProvider.class), mock(ObjectProvider.class),
-                mock(ObjectProvider.class),
-                mock(org.frostnova.nova.core.sender.PushGate.class), mock(org.frostnova.nova.core.service.LiveDataService.class),
-                mock(org.frostnova.nova.core.timeline.TimelineStore.class),
-                mock(org.frostnova.nova.core.config.ui.auth.ConfigUiAuthService.class),
-                new PushTemplateDefaults(properties), mock(UpdateCheckService.class));
+        return ConfigUiControllerFixture.builder(properties)
+                .metadataService(new ConfigurationMetadataService())
+                .fileService(configFiles(config))
+                .levelResolver(new ConfigurationLevelResolver(context))
+                .labelResolver(new ConfigurationLabelResolver(context))
+                .effectResolver(new ConfigurationEffectResolver(context))
+                .dangerResolver(new ConfigurationDangerResolver(context))
+                .runtimeApplier(applier)
+                .templateDefaults(new PushTemplateDefaults(properties))
+                .build();
     }
 }

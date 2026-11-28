@@ -14,7 +14,6 @@ import org.frostnova.nova.core.model.PushUser;
 import org.frostnova.nova.core.sender.PushGate;
 import org.frostnova.nova.core.sender.NovaMessageSender;
 import org.frostnova.nova.core.service.LiveDataService;
-import org.frostnova.nova.core.service.PushTemplateDefaults;
 import org.frostnova.nova.core.service.NovaMailService;
 import org.frostnova.nova.core.service.NovaSenderService;
 import org.frostnova.nova.core.timeline.TimelineEvent;
@@ -123,35 +122,19 @@ class HomeStatusFieldsTest {
         NovaSenderService senders = mock(NovaSenderService.class);
         when(senders.getSenderNames()).thenReturn(Set.of("默认"));
 
-        return new ConfigUiController(
-                mock(ConfigurationMetadataService.class),
-                fileService,
-                properties,
-                dataSource,
-                healthProbes,
-                mock(ConfigurationValidator.class),
-                senders,
-                messageSender,
-                mock(ObjectProvider.class),
-                mock(org.frostnova.nova.core.health.PushActivityRecorder.class),
-                mock(org.frostnova.nova.core.service.NovaEventHandlerService.class),
-                mock(org.frostnova.nova.core.datasource.DataSourceServiceRegistry.class),
-                mock(ConfigurationLevelResolver.class),
-                new ConfigurationLabelResolver(mock(org.springframework.context.ApplicationContext.class)),
-                // 不 mock 这个具体类：内联 mock 要改写它的字节码，clean 构建下实测会抛「could not instrument」
-                new ConfigurationEffectResolver(mock(org.springframework.context.ApplicationContext.class)),
-                new ConfigurationDangerResolver(mock(org.springframework.context.ApplicationContext.class)),
-                mock(RuntimeConfigurationApplier.class),
-                mock(ObjectProvider.class),
-                mock(ObjectProvider.class),
-                mock(ObjectProvider.class),
-                new PushGate(properties),
-                liveDataService,
-                timeline,
-                authService,
-                new PushTemplateDefaults(new NovaCoreProperties()),
-                mock(UpdateCheckService.class),
-                alertService());
+        return ConfigUiControllerFixture.builder(properties)
+                .fileService(fileService)
+                .dataSource(dataSource)
+                .healthProbes(healthProbes)
+                .senderService(senders)
+                .messageSender(messageSender)
+                .runtimeApplier(mock(RuntimeConfigurationApplier.class))
+                .pushGate(new PushGate(properties))
+                .liveDataService(liveDataService)
+                .timeline(timeline)
+                .authService(authService)
+                .alertService(alertService())
+                .build();
     }
 
     @SuppressWarnings("unchecked")

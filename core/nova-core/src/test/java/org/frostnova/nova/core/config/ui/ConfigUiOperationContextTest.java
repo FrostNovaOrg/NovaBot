@@ -26,6 +26,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.Comparator;
 
+import static org.frostnova.nova.core.config.ui.ConfigurationFileServiceFixture.configFiles;
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.*;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
@@ -62,7 +63,7 @@ class ConfigUiOperationContextTest {
     static ConfigurationFileService configurationFile() throws Exception {
         Path file = directory.resolve("application.yml");
         Files.writeString(file, "novabot:\n  core:\n    config-ui:\n      backup-keep: 2\n");
-        return new ConfigurationFileService(file);
+        return configFiles(file);
     }
 
     @Test @DisplayName("正式运行时过滤器未注册或排在权限拦截之后导致记录缺失：完整上下文验证拒绝与登录后的真实保存")

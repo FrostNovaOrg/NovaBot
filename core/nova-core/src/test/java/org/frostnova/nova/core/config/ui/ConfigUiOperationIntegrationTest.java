@@ -11,14 +11,14 @@ import org.frostnova.nova.core.service.PushTemplateDefaults;
 import org.frostnova.nova.core.util.IpMatcher;
 import org.junit.jupiter.api.*;
 import org.junit.jupiter.api.io.TempDir;
-import org.springframework.beans.factory.ObjectProvider;
-import org.springframework.context.ApplicationContext;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 import java.nio.file.*;
 import java.time.*;
 import java.util.*;
+import static org.frostnova.nova.core.config.ui.ConfigUiControllerFixture.runtimeApplier;
+import static org.frostnova.nova.core.config.ui.ConfigurationFileServiceFixture.configFiles;
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.*;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
@@ -45,7 +45,7 @@ class ConfigUiOperationIntegrationTest {
                     onebot:
                       token: old-secret
                 """);
-        fileService = new ConfigurationFileService(directory.resolve("application.yml"));
+        fileService = configFiles(directory.resolve("application.yml"));
         authService = mock(ConfigUiAuthService.class);
         accounts = mock(ConfigUiAccountStore.class);
         filter = new ConfigUiOperationFilter(new ConfigUiOperationStore(properties));
@@ -294,35 +294,15 @@ class ConfigUiOperationIntegrationTest {
                 "novabot.adapter.onebot.token", "java.lang.String",
                 "novabot.core.name", "java.lang.String"));
 
-        RuntimeConfigurationApplier applier = RuntimeConfigurationApplier.bench(properties).build();
+        RuntimeConfigurationApplier applier = runtimeApplier(properties).build();
 
-        return new ConfigUiController(
-                metadata,
-                fileService,
-                properties,
-                mock(org.frostnova.nova.core.datasource.AbstractDataSource.class),
-                mock(ObjectProvider.class),
-                mock(ConfigurationValidator.class),
-                mock(org.frostnova.nova.core.service.NovaSenderService.class),
-                mock(org.frostnova.nova.core.sender.NovaMessageSender.class),
-                mock(ObjectProvider.class),
-                mock(org.frostnova.nova.core.health.PushActivityRecorder.class),
-                mock(org.frostnova.nova.core.service.NovaEventHandlerService.class),
-                mock(org.frostnova.nova.core.datasource.DataSourceServiceRegistry.class),
-                mock(ConfigurationLevelResolver.class),
-                new ConfigurationLabelResolver(mock(org.springframework.context.ApplicationContext.class)),
-                new ConfigurationEffectResolver(mock(ApplicationContext.class)),
-                new ConfigurationDangerResolver(mock(ApplicationContext.class)),
-                applier,
-                mock(ObjectProvider.class),
-                mock(ObjectProvider.class),
-                mock(ObjectProvider.class),
-                mock(org.frostnova.nova.core.sender.PushGate.class),
-                mock(org.frostnova.nova.core.service.LiveDataService.class),
-                mock(org.frostnova.nova.core.timeline.TimelineStore.class),
-                authService,
-                new PushTemplateDefaults(properties),
-                mock(UpdateCheckService.class));
+        return ConfigUiControllerFixture.builder(properties)
+                .metadataService(metadata)
+                .fileService(fileService)
+                .runtimeApplier(applier)
+                .authService(authService)
+                .templateDefaults(new PushTemplateDefaults(properties))
+                .build();
     }
 
 }

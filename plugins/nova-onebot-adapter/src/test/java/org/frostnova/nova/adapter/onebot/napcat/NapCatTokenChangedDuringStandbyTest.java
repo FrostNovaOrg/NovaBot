@@ -1,7 +1,7 @@
-package org.frostnova.nova.core.config.ui;
+package org.frostnova.nova.adapter.onebot.napcat;
 
+import org.frostnova.nova.core.config.ui.ConfigurationFileService;
 import org.frostnova.nova.adapter.onebot.config.OneBotAdapterPluginProperties;
-import org.frostnova.nova.adapter.onebot.napcat.NapCatCredentialService;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -14,6 +14,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.Map;
 
+import static org.frostnova.nova.core.config.ui.ConfigurationFileServiceFixture.configFiles;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.mockito.Mockito.mock;
 
@@ -55,7 +56,7 @@ class NapCatTokenChangedDuringStandbyTest {
     void setUp() throws IOException {
         config = dir.resolve("application.yml");
         Files.writeString(config, TEMPLATE, StandardCharsets.UTF_8);
-        fileService = new ConfigurationFileService(config);
+        fileService = configFiles(config);
     }
 
     @Test

@@ -1,7 +1,7 @@
-package org.frostnova.nova.core.config.ui;
+package org.frostnova.nova.adapter.onebot.napcat;
 
+import org.frostnova.nova.core.config.ui.ConfigurationFileService;
 import org.frostnova.nova.adapter.onebot.config.OneBotAdapterPluginProperties;
-import org.frostnova.nova.adapter.onebot.napcat.NapCatCredentialService;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -16,6 +16,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.stream.Stream;
 
+import static org.frostnova.nova.core.config.ui.ConfigurationFileServiceFixture.configFiles;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.junit.jupiter.api.Assertions.fail;
@@ -56,7 +57,7 @@ class NapCatTokenBackupTest {
     void setUp() throws IOException {
         config = dir.resolve("application.yml");
         Files.writeString(config, TEMPLATE, StandardCharsets.UTF_8);
-        fileService = new ConfigurationFileService(config);
+        fileService = configFiles(config);
     }
 
     /**

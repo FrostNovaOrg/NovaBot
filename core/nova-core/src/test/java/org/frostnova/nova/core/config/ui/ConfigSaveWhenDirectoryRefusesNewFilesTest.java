@@ -76,8 +76,12 @@ class ConfigSaveWhenDirectoryRefusesNewFilesTest {
         Path config = dir.resolve("application.yml");
         Files.writeString(config, TEMPLATE, StandardCharsets.UTF_8);
         List<TimelineEvent> recorded = new ArrayList<>();
-        ConfigurationFileService service = new ConfigurationFileService(
-                config, () -> TEMPLATE, () -> 10, BACKUP_CLOCK, recorded::add);
+        ConfigurationFileService service = ConfigurationFileServiceFixture.builder(config)
+                .initialContent(() -> TEMPLATE)
+                .backupKeep(10)
+                .backupClock(BACKUP_CLOCK)
+                .timeline(recorded::add)
+                .build();
 
         Set<PosixFilePermission> original = Files.getPosixFilePermissions(dir);
         try {
@@ -130,8 +134,12 @@ class ConfigSaveWhenDirectoryRefusesNewFilesTest {
         Path config = dir.resolve("application.yml");
         Files.writeString(config, TEMPLATE, StandardCharsets.UTF_8);
         List<TimelineEvent> recorded = new ArrayList<>();
-        ConfigurationFileService service = new ConfigurationFileService(
-                config, () -> TEMPLATE, () -> 10, BACKUP_CLOCK, recorded::add);
+        ConfigurationFileService service = ConfigurationFileServiceFixture.builder(config)
+                .initialContent(() -> TEMPLATE)
+                .backupKeep(10)
+                .backupClock(BACKUP_CLOCK)
+                .timeline(recorded::add)
+                .build();
 
         Path backupFile = config.resolveSibling("application.yml." + STAMP + ".bak");
         try (MockedStatic<Files> files = mockStatic(Files.class, CALLS_REAL_METHODS)) {
@@ -156,8 +164,12 @@ class ConfigSaveWhenDirectoryRefusesNewFilesTest {
         Path config = dir.resolve("application.yml");
         Files.writeString(config, TEMPLATE, StandardCharsets.UTF_8);
         List<TimelineEvent> recorded = new ArrayList<>();
-        ConfigurationFileService service = new ConfigurationFileService(
-                config, () -> TEMPLATE, () -> 10, BACKUP_CLOCK, recorded::add);
+        ConfigurationFileService service = ConfigurationFileServiceFixture.builder(config)
+                .initialContent(() -> TEMPLATE)
+                .backupKeep(10)
+                .backupClock(BACKUP_CLOCK)
+                .timeline(recorded::add)
+                .build();
 
         try (MockedStatic<Files> files = mockStatic(Files.class, CALLS_REAL_METHODS)) {
             files.when(() -> Files.copy(any(Path.class), any(Path.class)))

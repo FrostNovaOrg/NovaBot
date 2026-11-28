@@ -1,4 +1,4 @@
-package org.frostnova.nova.core.config.ui;
+package org.frostnova.nova.console.controller;
 
 import com.alibaba.fastjson2.JSONObject;
 import ch.qos.logback.classic.Logger;
@@ -9,8 +9,15 @@ import org.frostnova.nova.bilibili.config.BilibiliConfigurationGroups;
 import org.frostnova.nova.bilibili.config.NovaBilibiliProperties;
 import org.frostnova.nova.bilibili.config.NovaBilibiliThreadPoolConfig;
 import org.frostnova.nova.core.config.NovaCoreProperties;
+import org.frostnova.nova.core.config.ui.ConfigUiController;
+import org.frostnova.nova.core.config.ui.ConfigUiControllerFixture;
+import org.frostnova.nova.core.config.ui.ConfigurationDangerResolver;
+import org.frostnova.nova.core.config.ui.ConfigurationEffectResolver;
+import org.frostnova.nova.core.config.ui.ConfigurationGroupContributor;
+import org.frostnova.nova.core.config.ui.ConfigurationLabelResolver;
+import org.frostnova.nova.core.config.ui.ConfigurationLevelResolver;
+import org.frostnova.nova.core.config.ui.ConfigurationMetadataService;
 import org.frostnova.nova.core.config.RetiredConfigurationKeyCheck;
-import org.frostnova.nova.core.service.PushTemplateDefaults;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
@@ -26,6 +33,7 @@ import java.io.IOException;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import static org.frostnova.nova.core.config.ui.ConfigurationFileServiceFixture.configFiles;
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.mock;
 
@@ -163,38 +171,16 @@ class BilibiliSchedulerSettingsTest {
         Files.writeString(config, CONFIG);
         NovaCoreProperties properties = new NovaCoreProperties();
         properties.getLive().setLiveDataPath(dir.resolve("data.json").toString());
-        return new ConfigUiController(
-                metadata,
-                new ConfigurationFileService(config),
-                properties,
-                mock(org.frostnova.nova.core.datasource.AbstractDataSource.class),
-                mock(org.springframework.beans.factory.ObjectProvider.class),
-                mock(ConfigurationValidator.class),
-                mock(org.frostnova.nova.core.service.NovaSenderService.class),
-                mock(org.frostnova.nova.core.sender.NovaMessageSender.class),
-                mock(org.springframework.beans.factory.ObjectProvider.class),
-                mock(org.frostnova.nova.core.health.PushActivityRecorder.class),
-                mock(org.frostnova.nova.core.service.NovaEventHandlerService.class),
-                mock(org.frostnova.nova.core.datasource.DataSourceServiceRegistry.class),
-                new ConfigurationLevelResolver(context),
-                labelResolver,
-                new ConfigurationEffectResolver(context),
-                new ConfigurationDangerResolver(context),
-                RuntimeConfigurationApplier.bench(properties).build(),
-                mock(org.springframework.beans.factory.ObjectProvider.class),
-                mock(org.springframework.beans.factory.ObjectProvider.class),
-                mock(org.springframework.beans.factory.ObjectProvider.class),
-                mock(org.frostnova.nova.core.sender.PushGate.class),
-                mock(org.frostnova.nova.core.service.LiveDataService.class),
-                mock(org.frostnova.nova.core.timeline.TimelineStore.class),
-                mock(org.frostnova.nova.core.config.ui.auth.ConfigUiAuthService.class),
-                new PushTemplateDefaults(new NovaCoreProperties()),
-                mock(UpdateCheckService.class),
-                context.getBeanProvider(ConfigurationGroupContributor.class),
-                mock(org.springframework.beans.factory.ObjectProvider.class),
-                mock(org.springframework.beans.factory.ObjectProvider.class),
-                mock(org.frostnova.nova.core.alert.AlertService.class),
-                mock(org.springframework.beans.factory.ObjectProvider.class));
+        return ConfigUiControllerFixture.builder(properties)
+                .metadataService(metadata)
+                .fileService(configFiles(config))
+                .levelResolver(new ConfigurationLevelResolver(context))
+                .labelResolver(labelResolver)
+                .effectResolver(new ConfigurationEffectResolver(context))
+                .dangerResolver(new ConfigurationDangerResolver(context))
+                .groupContributors(context.getBeanProvider(ConfigurationGroupContributor.class))
+                .alertService(mock(org.frostnova.nova.core.alert.AlertService.class))
+                .build();
     }
 
 }

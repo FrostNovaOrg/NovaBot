@@ -66,6 +66,7 @@ import java.util.function.BooleanSupplier;
 import java.util.function.Consumer;
 import java.util.stream.Stream;
 
+import static org.frostnova.nova.core.config.ui.ConfigurationFileServiceFixture.configFiles;
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
@@ -870,7 +871,7 @@ class SettingsApplyWithoutRestartTest {
     // ================================================================ 工具
 
     private NovaCoreProperties boundFromFile() throws Exception {
-        var source = new MapConfigurationPropertySource(new ConfigurationFileService(config).readAsLoaded());
+        var source = new MapConfigurationPropertySource(configFiles(config).readAsLoaded());
         return new Binder(source).bind("novabot.core", NovaCoreProperties.class).orElseGet(NovaCoreProperties::new);
     }
 

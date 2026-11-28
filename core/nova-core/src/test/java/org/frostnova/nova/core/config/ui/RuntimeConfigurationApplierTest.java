@@ -22,6 +22,8 @@ import java.util.concurrent.atomic.AtomicReference;
 import java.util.function.BiConsumer;
 import java.util.function.Consumer;
 
+import static org.frostnova.nova.core.config.ui.ConfigUiControllerFixture.runtimeApplier;
+import static org.frostnova.nova.core.config.ui.ConfigurationFileServiceFixture.configFiles;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNull;
@@ -49,7 +51,7 @@ class RuntimeConfigurationApplierTest {
     @BeforeEach
     void setUp() {
         properties = new NovaCoreProperties();
-        applier = RuntimeConfigurationApplier.bench(properties).build();
+        applier = runtimeApplier(properties).build();
     }
 
     @Test
@@ -206,14 +208,14 @@ class RuntimeConfigurationApplierTest {
     private ConfigurationFileService handWritten(Path dir, String text) throws Exception {
         Path config = dir.resolve("application.yml");
         Files.writeString(config, text, StandardCharsets.UTF_8);
-        return new ConfigurationFileService(config);
+        return configFiles(config);
     }
 
     /**
      * 照生产装配那样，在程序启动那一刻对着这份文件拍下账本
      */
     private RuntimeConfigurationApplier trackerStartedOn(ConfigurationFileService file) throws Exception {
-        return RuntimeConfigurationApplier.bench(properties).configFile(file).build();
+        return runtimeApplier(properties).configFile(file).build();
     }
 
     /**
@@ -260,7 +262,7 @@ class RuntimeConfigurationApplierTest {
                 applier.getPendingRestart(), "即时生效的那一项不该混进待重启名单");
 
         // 记录挂在实例上，实例的寿命就是进程的寿命——换一个实例等于程序重启了一次
-        assertEquals(List.of(), RuntimeConfigurationApplier.bench(properties).build().getPendingRestart());
+        assertEquals(List.of(), runtimeApplier(properties).build().getPendingRestart());
     }
 
     @Test
@@ -359,7 +361,7 @@ class RuntimeConfigurationApplierTest {
             appliers.put(key, seen::set);
             return appliers;
         };
-        RuntimeConfigurationApplier with = RuntimeConfigurationApplier.bench(properties)
+        RuntimeConfigurationApplier with = runtimeApplier(properties)
                 .contributors(List.of(contributor))
                 .build();
 
@@ -384,7 +386,7 @@ class RuntimeConfigurationApplierTest {
             RuntimeConfigurationApplierContributor clash = () -> Map.of(
                     "novabot.core.push.enabled", value -> { });
             assertThrows(IllegalStateException.class,
-                    () -> RuntimeConfigurationApplier.bench(properties)
+                    () -> runtimeApplier(properties)
                             .contributors(List.of(clash))
                             .build(),
                     "与核心自有表撞键须抛 IllegalStateException");
@@ -411,7 +413,7 @@ class RuntimeConfigurationApplierTest {
                 return Map.of(key, "专门入口落地");
             }
         };
-        RuntimeConfigurationApplier with = RuntimeConfigurationApplier.bench(properties)
+        RuntimeConfigurationApplier with = runtimeApplier(properties)
                 .contributors(List.of(contributor))
                 .build();
 
@@ -425,7 +427,7 @@ class RuntimeConfigurationApplierTest {
         }
 
         try {
-            RuntimeConfigurationApplier none = RuntimeConfigurationApplier.bench(properties).build();
+            RuntimeConfigurationApplier none = runtimeApplier(properties).build();
             assertFalse(none.supportedKeys().contains(key),
                     "没有申报时该键不得出现在核心表里");
         } catch (AssertionError e) {
@@ -445,7 +447,7 @@ class RuntimeConfigurationApplierTest {
                 }
             };
             assertThrows(IllegalStateException.class,
-                    () -> RuntimeConfigurationApplier.bench(properties)
+                    () -> runtimeApplier(properties)
                             .contributors(List.of(clash))
                             .build(),
                     "同一贡献者 appliers 与 appliedElsewhere 撞键须抛");

@@ -25,9 +25,13 @@ import java.time.Instant;
 import java.util.List;
 import java.util.Map;
 
+import static org.frostnova.nova.core.config.ui.ConfigurationFileServiceFixture.configFiles;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.mockito.Mockito.anyMap;
+import static org.mockito.Mockito.doThrow;
+import static org.mockito.Mockito.spy;
 
 /**
  * 绑定时核过的那枚码不能再拿来登录
@@ -73,7 +77,7 @@ class TotpEnrollCodeMustNotLogInAgainTest {
                         password: %s
                         totp: false
                 """.formatted(PASSWORD), StandardCharsets.UTF_8);
-        fileService = new ConfigurationFileService(config);
+        fileService = configFiles(config);
         properties = new NovaCoreProperties();
         properties.getConfigUi().getAuth().setPassword(PASSWORD_HASH);
         properties.getConfigUi().getAuth().setTotp(false);
@@ -181,12 +185,8 @@ class TotpEnrollCodeMustNotLogInAgainTest {
     @Test
     @DisplayName("🔴 存盘失败那一趟不烧码：同一格里拿同一枚码重试绑得成")
     void saveFailureMustNotConsumeTheStep() throws IOException {
-        ConfigurationFileService broken = new ConfigurationFileService(config) {
-            @Override
-            public synchronized List<String> write(Map<String, String> changes) throws IOException {
-                throw new IOException("磁盘满了");
-            }
-        };
+        ConfigurationFileService broken = spy(configFiles(config));
+        doThrow(new IOException("磁盘满了")).when(broken).write(anyMap());
         ConfigUiAuthController brokenController = new ConfigUiAuthController(authService, broken, properties);
         MockHttpServletRequest mine = loggedIn();
         String secret = pendingSecret(mine);

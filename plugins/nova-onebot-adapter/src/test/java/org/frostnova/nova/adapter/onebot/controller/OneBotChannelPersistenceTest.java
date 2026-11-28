@@ -1,21 +1,27 @@
-package org.frostnova.nova.core.config.ui;
+package org.frostnova.nova.adapter.onebot.controller;
 
-import org.frostnova.nova.adapter.onebot.config.OneBotAdapterPluginProperties;
 import com.alibaba.fastjson2.JSONObject;
+import org.frostnova.nova.adapter.onebot.config.OneBotAdapterPluginProperties;
 import org.frostnova.nova.adapter.onebot.config.OneBotRuntimeAppliers;
-import org.frostnova.nova.adapter.onebot.controller.OneBotController;
 import org.frostnova.nova.adapter.onebot.health.OneBotConnectionState;
 import org.frostnova.nova.adapter.onebot.health.OneBotConnectionTester;
 import org.frostnova.nova.adapter.onebot.service.OneBotConnectionManager;
+import org.frostnova.nova.adapter.onebot.service.OneBotHttpService;
 import org.frostnova.nova.adapter.onebot.service.OneBotTargetDirectory;
+import org.frostnova.nova.adapter.onebot.service.OneBotWebsocketService;
 import org.frostnova.nova.core.account.BotConnectionTester;
 import org.frostnova.nova.core.config.NovaCoreProperties;
+import org.frostnova.nova.core.config.ui.ConfigUiAccess;
+import org.frostnova.nova.core.config.ui.ConfigUiControllerFixture;
+import org.frostnova.nova.core.config.ui.ConfigUiOperationFilter;
+import org.frostnova.nova.core.config.ui.ConfigUiOperationStore;
+import org.frostnova.nova.core.config.ui.ConfigurationKeyAliasContributor;
+import org.frostnova.nova.core.config.ui.ConfigurationMetadataService;
 import org.frostnova.nova.core.config.ui.auth.ConfigUiAccount;
-import org.frostnova.nova.adapter.onebot.service.OneBotHttpService;
-import org.frostnova.nova.adapter.onebot.service.OneBotWebsocketService;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
+import org.springframework.beans.factory.support.StaticListableBeanFactory;
 import org.springframework.boot.context.properties.bind.Bindable;
 import org.springframework.boot.context.properties.bind.Binder;
 import org.springframework.boot.env.YamlPropertySourceLoader;
@@ -23,17 +29,17 @@ import org.springframework.core.io.FileSystemResource;
 import org.springframework.mock.env.MockEnvironment;
 import org.springframework.scheduling.TaskScheduler;
 import org.springframework.scheduling.concurrent.ThreadPoolTaskExecutor;
+import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.Instant;
 import java.util.List;
 import java.util.Map;
-import org.springframework.beans.factory.support.StaticListableBeanFactory;
-import org.springframework.test.util.ReflectionTestUtils;
-import org.springframework.test.web.servlet.MockMvc;
-import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 
+import static org.frostnova.nova.core.config.ui.ConfigUiControllerFixture.runtimeApplier;
+import static org.frostnova.nova.core.config.ui.ConfigurationFileServiceFixture.configFiles;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
@@ -97,13 +103,13 @@ class OneBotChannelPersistenceTest {
         var appliers = new OneBotRuntimeAppliers(running, beans.getBeanProvider(OneBotConnectionManager.class));
         var core = new NovaCoreProperties();
         core.getLive().setLiveDataPath(file.resolveSibling("live.json").toString());
-        var controller = mock(ConfigUiController.class, CALLS_REAL_METHODS);
-        ReflectionTestUtils.setField(controller, "metadataService", new ConfigurationMetadataService());
-        ReflectionTestUtils.setField(controller, "fileService", new ConfigurationFileService(file));
-        ReflectionTestUtils.setField(controller, "connectionTesters", beans.getBeanProvider(BotConnectionTester.class));
-        ReflectionTestUtils.setField(controller, "aliasContributors", beans.getBeanProvider(ConfigurationKeyAliasContributor.class));
-        ReflectionTestUtils.setField(controller, "runtimeApplier", RuntimeConfigurationApplier.bench(core)
-                .contributors(List.of(appliers)).build());
+        var controller = ConfigUiControllerFixture.builder(core)
+                .metadataService(new ConfigurationMetadataService())
+                .fileService(configFiles(file))
+                .connectionTesters(beans.getBeanProvider(BotConnectionTester.class))
+                .aliasContributors(beans.getBeanProvider(ConfigurationKeyAliasContributor.class))
+                .runtimeApplier(runtimeApplier(core).contributors(List.of(appliers)).build())
+                .build();
         return MockMvcBuilders.standaloneSetup(controller)
                 .addFilters(new ConfigUiOperationFilter(new ConfigUiOperationStore(core))).build();
     }

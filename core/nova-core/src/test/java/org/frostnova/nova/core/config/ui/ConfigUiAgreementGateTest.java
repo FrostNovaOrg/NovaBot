@@ -43,6 +43,7 @@ import java.util.HexFormat;
 import java.util.List;
 import java.util.Map;
 
+import static org.frostnova.nova.core.config.ui.ConfigurationFileServiceFixture.configFiles;
 import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -109,7 +110,7 @@ class ConfigUiAgreementGateTest {
     void setUp() throws IOException {
         config = dir.resolve("application.yml");
         Files.writeString(config, TEMPLATE, StandardCharsets.UTF_8);
-        fileService = new ConfigurationFileService(config);
+        fileService = configFiles(config);
 
         properties = new NovaCoreProperties();
         properties.getConfigUi().getAuth().setPassword(PASSWORD_HASH);
@@ -439,7 +440,7 @@ class ConfigUiAgreementGateTest {
 
         // 父目录是一个已经存在的普通文件，建目录必然失败——这是一次真的写盘失败，
         // 不是「压根没有 fileService」那种缺席
-        ConfigurationFileService broken = new ConfigurationFileService(config.resolve("sub").resolve("application.yml"));
+        ConfigurationFileService broken = configFiles(config.resolve("sub").resolve("application.yml"));
         ConfigUiAuthController failing = new ConfigUiAuthController(authService, broken, properties);
 
         ResponseEntity<JSONObject> outcome = failing.revokeAgreement(revokeRequest(ConfigUiSession.Channel.PASSWORD));
