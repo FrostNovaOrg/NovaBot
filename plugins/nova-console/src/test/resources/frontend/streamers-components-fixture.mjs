@@ -23,12 +23,22 @@ class Element extends EventTarget {
     }
   }
   appendChild(node) { this.append(node); return node; }
+  insertBefore(node, reference) {
+    this.children.splice(this.children.indexOf(reference), 0, node);
+    node.parentNode = this;
+  }
   replaceChildren(...nodes) { this.children.forEach(node => { node.parentNode = null; }); this.children = []; this.append(...nodes); }
   remove() { if (this.parentNode) this.parentNode.children = this.parentNode.children.filter(node => node !== this); this.parentNode = null; }
+  set innerHTML(_value) { this.textContent = ''; }
   set textContent(value) { this.ownText = String(value); this.replaceChildren(); }
   get textContent() { return this.ownText + this.children.map(node => node.textContent).join(''); }
   setAttribute(key, value) { this.attrs[key] = String(value); }
   getAttribute(key) { return this.attrs[key] ?? null; }
+  removeAttribute(key) { delete this.attrs[key]; }
+  querySelector(selector) {
+    return walk(this).slice(1).find(node => selector.startsWith('#') ? node.id === selector.slice(1)
+      : node.className.split(' ').includes(selector.slice(1))) ?? null;
+  }
   contains(node) { return this === node || this.children.some(child => child.contains(node)); }
   get isConnected() { return this === document.body || !!this.parentNode?.isConnected; }
   getBoundingClientRect() {
@@ -643,6 +653,49 @@ await check('零秒归档的日历缺口行省略覆盖', () => {
   const text = byClass(node, 'sc-calendar-quality')[0].textContent;
   assert.ok(!text.includes('覆盖'), '零秒缺口行不得显示覆盖：' + text);
   assert.ok(text.includes('缺口 0 秒') && text.includes('无已知缺口'), '其余缺口说明须保留');
+});
+
+await check('观众环心只显示读数，环外的名单入口可打开抽屉', async () => {
+  for (const id of ['sv-list', 'sv-detail', 'sv-session', 'sd-head', 'sd-body']) host().id = id;
+  document.querySelector = selector => document.body.querySelector(selector);
+  document.addEventListener = () => {};
+  const base = '#/streamers/sample/1';
+  globalThis.location = {hash: base};
+  globalThis.fetch = async url => {
+    const path = new URL(url, 'https://example.test').pathname.split('/').at(-1);
+    const payload = {
+      '1': {platform: 'sample', uid: 1, overview: {}, sessions: {items: []}},
+      insights: {insights: {audience: 12345, composition: {firstRecorded: 12344, returning: 1}}},
+      audience: {audience: {counts: {all: 12345}, page: 1, pages: 1, total: 12345, items: []}},
+      calendar: {calendar: {items: []}},
+    }[path];
+    return {status: 200, json: async () => ({success: true, ...payload})};
+  };
+  const page = await import('../../../main/resources/config-ui-pages/streamers.js');
+  try {
+    await page.refresh();
+    const summary = document.querySelector('#sd-audience-summary');
+    const ring = summary.querySelector('.sc-audience-ring');
+    assert.ok(ring && ring.textContent.includes('本期去重观众'), '应显示观众环与环心读数');
+    assert.doesNotMatch(ring.textContent, /查看名单/, '环心的文字不应包含查看名单');
+    const link = walk(summary).find(node => node.tagName === 'a' && node.textContent.includes('查看名单'));
+    assert.ok(link?.href, '环外应有可点击的查看名单链接');
+    assert.equal(ring.getAttribute('tabindex'), '0', '环心应保留键盘焦点');
+    assert.equal(ring.getAttribute('role'), 'link');
+    assert.match(ring.getAttribute('aria-label'), /查看名单/);
+    for (const activate of [() => {
+      if (!link.fire('click').defaultPrevented) location.hash = link.href;
+    }, () => ring.fire('click'), () => ring.fire('keydown', {key: 'Enter'})]) {
+      activate();
+      await page.refresh();
+      const drawer = document.body.querySelector('.sc-drawer');
+      assert.ok(drawer?.open && drawer.querySelector('#sd-audience'), '名单入口应打开观众名单抽屉');
+      location.hash = base;
+      await page.refresh();
+    }
+  } finally {
+    page.leave();
+  }
 });
 
 process.stdout.write(`跑了 ${checks} 格，失败 ${failures} 格\n`);

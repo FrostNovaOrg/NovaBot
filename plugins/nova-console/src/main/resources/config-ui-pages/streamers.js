@@ -179,7 +179,7 @@ details.sd-scope{margin:0;padding:0;border:0}.sd-scope p{margin:10px 0 0;font-si
 #sd-insights .sc-kpi-value{font-size:var(--fs-xl);letter-spacing:-.6px;overflow-wrap:normal;word-break:keep-all;white-space:nowrap}
 .sd-trend-controls>.hint{margin:0}
 .sd-trend-controls select,.sd-slot-controls select,.sd-session-filters input{width:auto;max-width:100%;border:1px solid var(--line);border-radius:var(--r-ctl,8px);background:var(--ground);color:var(--text);padding:7px 10px;font-size:var(--fs-md);min-height:32px;box-sizing:border-box}
-.sd-trend-controls select,.sd-slot-controls select{appearance:none;padding-right:30px;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='m1 1 5 5 5-5' fill='none' stroke='%23838391' stroke-width='1.5'/%3E%3C/svg%3E");background-position:right 10px center;background-repeat:no-repeat}
+.sd-trend-controls select,.sd-slot-controls select{appearance:none;padding-right:30px;background-image:var(--select-chevron);background-position:right 10px center;background-repeat:no-repeat}
 .sd-trend-hide input{width:16px;height:16px}
 .sd-trend-daily strong{font-weight:400;color:var(--dim)}
 .sd-comparison{position:relative;margin-left:auto;color:var(--dim);font-size:var(--fs-xs)}
@@ -223,7 +223,10 @@ details.sd-scope{margin:0;padding:0;border:0}.sd-scope p{margin:10px 0 0;font-si
 .sd-audience-group{display:flex;align-items:center;justify-content:space-between;gap:8px;border:1px solid var(--line);border-radius:var(--r-ctl,8px);padding:9px 10px;background:var(--ground);color:var(--text);text-decoration:none;font-size:var(--fs-xs)}
 .sd-audience-group strong{font-size:var(--fs-md);color:var(--text)}
 .sd-audience-group[aria-current=page]{border-color:var(--accent);background:var(--soft)}
-#sd-audience-summary .sd-ring-link{font-size:var(--fs-xs);color:var(--accent-text)}
+#sd-audience-summary .sc-audience{grid-template-areas:"ring composition" "list composition";row-gap:0}
+#sd-audience-summary .sc-audience-ring{grid-area:ring}
+#sd-audience-summary .sc-audience-composition{grid-area:composition}
+#sd-audience-summary .sd-ring-link{grid-area:list;justify-self:center}
 #sd-audience .sd-person-link,#sd-audience .sd-person-link:visited{color:var(--accent-text);text-decoration:none;font-size:var(--fs-md)}
 #sd-audience .sd-person-link:hover{text-decoration:underline;text-underline-offset:3px}
 .sd-scroll-hint{font-size:var(--fs-xs);color:var(--dim);margin:7px 0 0}
@@ -1595,7 +1598,9 @@ function renderAudienceSummary(data) {
     format: value => value == null ? '暂无数据' : fmtMetric(value)}, host);
   const caption = audienceRing.querySelector('.sc-audience-label');
   caption.children[0].textContent = '本期去重观众';
-  const viewList = el('span', 'sd-ring-link'); viewList.textContent = '查看名单'; caption.appendChild(viewList);
+  const viewList = panelLink('查看名单', 'audience', {group: 'all', sort: 'attendance'});
+  viewList.classList.add('sd-ring-link');
+  audienceRing.insertBefore(viewList, audienceRing.querySelector('.sc-audience-composition'));
   for (const count of [caption.children[1], ...['.sc-first', '.sc-returning'].map(selector => audienceRing.querySelector(selector)?.children[1])]) {
     if (count?.children[0]) count.children[0].textContent = ' 人';
   }

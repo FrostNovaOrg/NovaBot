@@ -84,10 +84,11 @@ export const COMPONENT_STYLE = `
 .sc-audience-track{stroke:color-mix(in srgb,var(--dim) 15%,var(--surface))}
 .sc-audience-first{stroke:color-mix(in srgb,var(--accent) 84%,var(--dim))}
 .sc-audience-returning{stroke:color-mix(in srgb,var(--accent2) 74%,var(--dim))}
-.sc-audience-label{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;min-width:0}
+.sc-audience-label{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;min-width:0;line-height:1.2}
 .sc-audience-label small{color:var(--dim);font-size:var(--fs-xs)}
-.sc-audience-label strong{font-size:var(--fs-xxl);line-height:1.3;font-variant-numeric:tabular-nums}
+.sc-audience-label strong{font-size:var(--fs-xxl);line-height:1.15;font-variant-numeric:tabular-nums}
 .sc-audience-label strong.sc-audience-large{font-size:var(--fs-xl)}
+.sc-audience-label strong.sc-audience-missing{font-size:var(--fs-lg)}
 .sc-audience-label strong small{display:block;text-align:center}
 .sc-audience-label strong small,.sc-audience-segment strong small{font-size:var(--fs-xs);color:var(--dim);font-weight:400}
 .sc-audience-composition{display:grid;gap:9px;min-width:0}
@@ -105,7 +106,7 @@ export const COMPONENT_STYLE = `
 .sc-drawer-body{padding:20px;overflow:auto;min-height:0;overscroll-behavior:contain}
 .sc-drawer-body .sc-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}
 @media(max-width:1000px){.sc-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}.sc-kpi-value{font-size:var(--fs-xl)}}
-@media(max-width:1150px) and (min-width:901px),(max-width:420px){.sc-audience{grid-template-columns:132px minmax(0,1fr);gap:12px}.sc-audience-ring{width:132px;height:132px}.sc-audience-label strong{font-size:var(--fs-xxl)}.sc-audience-segment{padding:9px}.sc-audience-segment strong{font-size:var(--fs-lg)}}
+@media(max-width:1150px) and (min-width:901px),(max-width:420px){.sc-audience{grid-template-columns:132px minmax(0,1fr);gap:12px}.sc-audience-ring{width:132px;height:132px}.sc-audience-label strong{font-size:var(--fs-xl)}.sc-audience-label strong.sc-audience-large{font-size:var(--fs-lg)}.sc-audience-segment{padding:9px}.sc-audience-segment strong{font-size:var(--fs-lg)}}
 @media(max-width:560px){.sc-chart-footer{flex-direction:column;align-items:flex-start;gap:10px}.sc-chart-action{margin-left:0}}
 @media(max-width:560px){.sc-calendar-layout{--sc-cell:30px;--sc-gap:4px}.sc-calendar-month{--sc-cell:34px}.sc-card{padding:14px;font-size:var(--fs-md)}.sc-card h3{font-size:var(--fs-lg)}.sc-kpis{gap:8px}.sc-kpi{padding:11px}.sc-kpi-value{font-size:var(--fs-xl)}.sc-section-head{align-items:center}.sc-drawer{width:100vw;border:0}.sc-drawer-head{padding:12px 14px}.sc-drawer-close{min-height:42px}.sc-drawer-body{padding:14px}}
 `;
@@ -582,9 +583,12 @@ export function createAudienceRing({first, returning, total, format = display}, 
   const caption = element('div', 'sc-audience-label');
   const rounded = Math.round(total / 100000) * 100000;
   const compact = finite(total) && rounded >= 100000000 ? (total / 100000000).toFixed(1) + ' 亿' : finite(total) && total >= 10000 ? (total / 10000).toFixed(1) + ' 万' : format(total);
-  const count = element('strong', total >= 1000000 ? 'sc-audience-large' : '', compact);
+  const count = element('strong', '', compact);
   count.title = finite(total) ? format(total) + ' 人' : compact;
-  if (finite(total)) count.append(element('small', '', '人'));
+  if (finite(total)) {
+    if (total >= 1000000) count.classList.add('sc-audience-large');
+    count.append(element('small', '', '人'));
+  } else count.classList.add('sc-audience-missing');
   caption.append(element('small', '', '本期观众'), count);
   ring.append(svg, caption); wrap.append(ring, composition); host?.append(wrap); return wrap;
 }

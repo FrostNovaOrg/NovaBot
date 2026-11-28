@@ -65,11 +65,11 @@ const STYLE = `
 .sa-memo-form>.sa-memo-actions{margin-top:8px}
 .sa-memo-feedback{min-height:1.5em}
 .sa-charts{display:grid;gap:10px;margin-top:10px}
-.sa-chart{display:block;width:min(100%,480px);padding:0;overflow:hidden;border:1px solid var(--line);border-radius:10px;background:white;cursor:zoom-in}
+.sa-chart{display:block;width:min(100%,480px);padding:0;overflow:hidden;border:1px solid var(--line);border-radius:10px;background:var(--ground);cursor:zoom-in}
 .sa-chart:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 .sa-chart img,.sa-chart-view img{display:block;width:100%;height:auto}
 .sa-chart-view{box-sizing:border-box;width:min(820px,calc(100% - 20px));max-height:calc(100% - 20px);padding:12px;border:1px solid var(--line);border-radius:12px;background:var(--ground);color:var(--text);overflow:auto}
-.sa-chart-view::backdrop{background:#0009}
+.sa-chart-view::backdrop{background:var(--overlay)}
 .sa-chart-toolbar{display:flex;justify-content:flex-end;gap:8px;margin-bottom:10px}
 .sa-chart-scroll{max-height:calc(100dvh - 100px);overflow:auto}
 .sa-chart-scroll[data-zoom="true"] img{width:auto;max-width:none}
