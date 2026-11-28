@@ -5,4 +5,8 @@ org.springframework.boot.EnvironmentPostProcessor=\
   org.frostnova.nova.core.config.StandbyBoundConfigCapture
 
 org.springframework.context.ApplicationContextInitializer=\
-  org.frostnova.nova.core.config.StandbyBoundConfigCapture
+  org.frostnova.nova.core.config.StandbyBoundConfigCapture,\
+  org.frostnova.nova.core.plugin.PluginCompatibilityGuard
+
+org.springframework.boot.autoconfigure.AutoConfigurationImportFilter=\
+  org.frostnova.nova.core.plugin.PluginCompatibilityGuard$ImportFilter

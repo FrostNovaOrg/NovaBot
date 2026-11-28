@@ -4,6 +4,9 @@ import com.alibaba.fastjson2.JSON;
 import com.alibaba.fastjson2.JSONArray;
 import com.alibaba.fastjson2.JSONObject;
 import lombok.extern.slf4j.Slf4j;
+import org.frostnova.nova.core.plugin.PluginCompatibilityGuard;
+import org.springframework.beans.factory.BeanFactory;
+import org.springframework.beans.factory.BeanFactoryAware;
 import org.springframework.core.io.Resource;
 import org.springframework.core.io.support.PathMatchingResourcePatternResolver;
 import org.springframework.stereotype.Service;
@@ -38,7 +41,7 @@ import java.util.regex.Pattern;
  */
 @Slf4j
 @Service
-public class ConfigurationMetadataService {
+public class ConfigurationMetadataService implements BeanFactoryAware {
     /**
      * 元数据文件在类路径中的位置
      */
@@ -67,6 +70,7 @@ public class ConfigurationMetadataService {
      * 读元数据用的类加载器。核心与插件都从它的类路径来。
      */
     private final ClassLoader metadataClassLoader;
+    private BeanFactory beanFactory;
 
     /**
      * 用本类自己的类加载器读元数据。
@@ -80,6 +84,11 @@ public class ConfigurationMetadataService {
      */
     ConfigurationMetadataService(ClassLoader metadataClassLoader) {
         this.metadataClassLoader = metadataClassLoader;
+    }
+
+    @Override
+    public void setBeanFactory(BeanFactory beanFactory) {
+        this.beanFactory = beanFactory;
     }
 
     /**
@@ -141,8 +150,13 @@ public class ConfigurationMetadataService {
                     .getResources(METADATA_LOCATION);
 
             for (Resource resource : resources) {
-                try (InputStream stream = resource.getInputStream()) {
-                    parse(new String(stream.readAllBytes(), StandardCharsets.UTF_8), merged, types, instances);
+                try {
+                    if (PluginCompatibilityGuard.skipsResource(beanFactory, resource)) {
+                        continue;
+                    }
+                    try (InputStream stream = resource.getInputStream()) {
+                        parse(new String(stream.readAllBytes(), StandardCharsets.UTF_8), merged, types, instances);
+                    }
                 } catch (Exception e) {
                     log.debug("解析配置元数据 {} 失败: {}", resource, e.getMessage());
                 }
