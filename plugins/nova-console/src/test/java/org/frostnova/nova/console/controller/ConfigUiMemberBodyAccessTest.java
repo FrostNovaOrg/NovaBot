@@ -7,6 +7,7 @@ import org.frostnova.nova.core.datasource.*;
 import org.frostnova.nova.core.model.PushUser;
 import org.frostnova.nova.core.service.*;
 import org.frostnova.nova.report.controller.BilibiliReportLayoutController;
+import org.frostnova.nova.report.controller.ReportConsolePermissions;
 import org.frostnova.nova.report.painter.BilibiliLiveReportPreviewPainter;
 import org.junit.jupiter.api.*;
 import org.springframework.test.web.servlet.*;
@@ -28,6 +29,9 @@ class ConfigUiMemberBodyAccessTest {
     private AtSubscriptionService subscriptions;
     private BilibiliLiveReportPreviewPainter painter;
 
+    // 报告预览的权限由报告插件申报
+    private static final ConfigUiPermissions PERMISSIONS = ConfigUiPermissions.merge(List.of(new ReportConsolePermissions()));
+
     @BeforeEach void setup() {
         var registry = mock(DataSourceServiceRegistry.class);
         when(registry.platforms()).thenReturn(List.of("bilibili"));
@@ -44,8 +48,8 @@ class ConfigUiMemberBodyAccessTest {
         when(painter.render(any(), any())).thenReturn(Optional.of(new byte[]{1, 2, 3}));
         mvc = MockMvcBuilders.standaloneSetup(new StreamerLookupController(registry), runtime,
                 new BilibiliReportLayoutController(painter, mock(RevenueVisibilityService.class)))
-                .addInterceptors(new ConfigUiApiInterceptor(mock(ConfigUiAuthService.class), null, registry))
-                .setControllerAdvice(new ConfigUiMemberBodyAdvice(registry)).build();
+                .addInterceptors(new ConfigUiApiInterceptor(mock(ConfigUiAuthService.class), null, registry, PERMISSIONS))
+                .setControllerAdvice(new ConfigUiMemberBodyAdvice(registry, PERMISSIONS)).build();
     }
 
     // 自家 uid 能查询，非自家 uid、直播间链接和其他平台不能触发对外查人。

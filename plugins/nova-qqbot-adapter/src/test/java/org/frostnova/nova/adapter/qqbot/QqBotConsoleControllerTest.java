@@ -853,7 +853,10 @@ class QqBotConsoleControllerTest {
                             sender, null, null, null, null, null, null, null, null, null, null, null, null, null,
                             null, null, auth, null, null));
                     MockMvc mvc = MockMvcBuilders.standaloneSetup(controllers.toArray())
-                            .addInterceptors(new ConfigUiApiInterceptor(auth))
+                            .addInterceptors(new ConfigUiApiInterceptor(auth, null,
+                                    new org.frostnova.nova.core.datasource.DataSourceServiceRegistry(List.of()),
+                                    org.frostnova.nova.core.config.ui.ConfigUiPermissions.merge(List.copyOf(
+                                            app.getBeansOfType(org.frostnova.nova.core.config.ui.ConfigUiPermissionProvider.class).values()))))
                             .addFilters(new ConfigUiOperationFilter(store,
                                     List.copyOf(app.getBeansOfType(ConfigUiOperationProvider.class).values())))
                             .setControllerAdvice(new ConfigUiOperationAdvice()).build();

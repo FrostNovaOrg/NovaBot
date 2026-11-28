@@ -2,6 +2,7 @@ package org.frostnova.nova.adapter.outbox;
 
 import org.frostnova.nova.core.config.ui.ConfigUiAccess;
 import org.frostnova.nova.core.config.ui.ConfigUiApiInterceptor;
+import org.frostnova.nova.core.config.ui.ConfigUiPermissions;
 import org.frostnova.nova.core.config.ui.auth.ConfigUiAuthService;
 import org.frostnova.nova.core.config.ui.auth.ConfigUiAccount;
 import org.frostnova.nova.core.enums.PushTargetType;
@@ -28,7 +29,8 @@ class OutboxConversationTest {
         var controller = new OutboxConversationController(directory);
         var mvc = MockMvcBuilders.standaloneSetup(controller)
                 .addInterceptors(new ConfigUiApiInterceptor(mock(ConfigUiAuthService.class), null,
-                        mock(org.frostnova.nova.core.datasource.DataSourceServiceRegistry.class))).build();
+                        mock(org.frostnova.nova.core.datasource.DataSourceServiceRegistry.class),
+                        ConfigUiPermissions.merge(List.of(new OutboxConsolePermissions())))).build();
         String url = "/config/api/outbox/conversations";
         var admin = ConfigUiAccount.local(Instant.EPOCH);
         var member = new ConfigUiAccount("member", ConfigUiAccount.Role.MEMBER, ConfigUiAccount.Status.ENABLED,

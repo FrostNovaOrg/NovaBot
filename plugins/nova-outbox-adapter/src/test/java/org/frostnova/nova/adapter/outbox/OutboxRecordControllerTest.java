@@ -54,7 +54,8 @@ class OutboxRecordControllerTest {
         when(platforms.platforms()).thenReturn(List.of("live", "other"));
         mvc = MockMvcBuilders.standaloneSetup(controller)
                 .addFilters(new ConfigUiOperationFilter(audit, List.of(controller)))
-                .addInterceptors(new ConfigUiApiInterceptor(mock(ConfigUiAuthService.class), null, platforms)).build();
+                .addInterceptors(new ConfigUiApiInterceptor(mock(ConfigUiAuthService.class), null, platforms,
+                        ConfigUiPermissions.merge(List.of(new OutboxConsolePermissions())))).build();
     }
 
     private long put(Streamer streamer, String text) {

@@ -1,0 +1,115 @@
+package org.frostnova.nova.core.config.ui;
+
+import org.frostnova.nova.core.config.ui.ConfigUiPermissions.Access;
+import org.frostnova.nova.core.config.ui.ConfigUiPermissions.Subject;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.ObjectProvider;
+import org.springframework.beans.factory.SmartInitializingSingleton;
+import org.springframework.web.bind.annotation.RequestMethod;
+import org.springframework.web.method.HandlerMethod;
+import org.springframework.web.servlet.mvc.method.RequestMappingInfo;
+import org.springframework.web.servlet.mvc.method.annotation.RequestMappingHandlerMapping;
+
+import java.util.ArrayList;
+import java.util.Collection;
+import java.util.EnumSet;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import java.util.TreeMap;
+
+/**
+ * 启动时把合成后的权限表与实际装上的接口对一遍
+ * <p>
+ * 在全部单例建好之后、对外服务之前跑：
+ * <ul>
+ *   <li>插件申报的接口在运行中找不到：告警写明申报类与那一条，不拦启动。</li>
+ *   <li>登记为「主播在请求体里」（LOOKUP／SUBSCRIPTION／PREVIEW）的接口，请求体却不是
+ *       {@link ConfigUiMemberBodyAdvice} 核得了的那种：启动失败。核心的登记与插件的申报一样查。</li>
+ * </ul>
+ */
+public final class ConfigUiPermissionCheck implements SmartInitializingSingleton {
+    private static final Logger log = LoggerFactory.getLogger(ConfigUiPermissionCheck.class);
+    private static final Set<Subject> BODY_SUBJECTS = EnumSet.of(Subject.LOOKUP, Subject.SUBSCRIPTION, Subject.PREVIEW);
+    private static final List<String> DECLARABLE_METHODS = List.of("GET", "POST", "PUT", "PATCH", "DELETE");
+
+    private final ConfigUiPermissions permissions;
+    private final ObjectProvider<RequestMappingHandlerMapping> mappings;
+
+    public ConfigUiPermissionCheck(ConfigUiPermissions permissions, ObjectProvider<RequestMappingHandlerMapping> mappings) {
+        this.permissions = permissions;
+        this.mappings = mappings;
+    }
+
+    @Override
+    public void afterSingletonsInstantiated() {
+        var handlerMethods = new LinkedHashMap<RequestMappingInfo, HandlerMethod>();
+        mappings.orderedStream().forEach(mapping -> handlerMethods.putAll(mapping.getHandlerMethods()));
+        Findings findings = check(permissions, handlerMethods);
+        findings.warnings().forEach(log::warn);
+        if (!findings.failures().isEmpty()) throw new IllegalStateException(String.join("\n", findings.failures()));
+        log.info("控制台接口权限：核心登记 {} 条，插件申报 {} 条", ConfigUiPermissions.coreEntries().size(),
+                permissions.declarations().size());
+    }
+
+    /**
+     * 核对的结果
+     * @param warnings 该告警的，不拦启动
+     * @param failures 该让启动失败的
+     */
+    public record Findings(List<String> warnings, List<String> failures) { }
+
+    /**
+     * 照实际装上的接口核对一张权限表
+     * @param permissions    合成后的表
+     * @param handlerMethods 各处理器映射登记的接口
+     * @return 核对结果
+     */
+    public static Findings check(ConfigUiPermissions permissions, Map<RequestMappingInfo, HandlerMethod> handlerMethods) {
+        Map<String, List<HandlerMethod>> handlers = handlers(handlerMethods);
+        var warnings = new ArrayList<String>();
+        var failures = new ArrayList<String>();
+        permissions.declarations().forEach((key, source) -> {
+            if (!handlers.containsKey(key)) {
+                warnings.add("控制台接口权限申报找不到对应的接口：" + source + " 申报的「" + key
+                        + "」在运行中没有这个接口（路径写错或接口已删除），这条申报不起作用");
+            }
+        });
+        permissions.entries().forEach((key, rule) -> {
+            if (rule.access() != Access.STREAMER || !BODY_SUBJECTS.contains(rule.subject())) return;
+            for (HandlerMethod handler : handlers.getOrDefault(key, List.of())) {
+                if (ConfigUiMemberBodyAdvice.checks(handler, rule.subject())) continue;
+                failures.add("控制台接口权限申报有误：" + permissions.declarations().getOrDefault(key, "核心的权限表")
+                        + " 把「" + key + "」登记为按请求体里的主播限制成员（" + rule.subject() + "），但处理它的 "
+                        + handler.getBeanType().getName() + "#" + handler.getMethod().getName()
+                        + " 没有请求体核查认得的参数：要一个类型恰为 JSONObject 的 @RequestBody 参数"
+                        + (rule.subject() == Subject.PREVIEW ? "" : "，且必填")
+                        + "。照现在这样，成员的请求没人核主播；改参数类型，或换一种主播取法");
+            }
+        });
+        return new Findings(List.copyOf(warnings), List.copyOf(failures));
+    }
+
+    /**
+     * 实际装上的 {@code /config} 接口，按权限表的键（方法 + 空格 + 路径模式）归
+     * <p>
+     * 不限方法的映射按可申报的五种方法各算一个键。
+     * @param handlerMethods 处理器映射登记的接口
+     * @return 键 → 处理器，按键排序
+     */
+    public static Map<String, List<HandlerMethod>> handlers(Map<RequestMappingInfo, HandlerMethod> handlerMethods) {
+        var result = new TreeMap<String, List<HandlerMethod>>();
+        handlerMethods.forEach((info, handler) -> {
+            Set<RequestMethod> declared = info.getMethodsCondition().getMethods();
+            Collection<String> methods = declared.isEmpty() ? DECLARABLE_METHODS
+                    : declared.stream().map(RequestMethod::name).filter(DECLARABLE_METHODS::contains).toList();
+            for (String path : info.getPatternValues()) {
+                if (!path.equals(ConfigUiController.BASE_PATH) && !path.startsWith(ConfigUiController.BASE_PATH + "/")) continue;
+                for (String method : methods) result.computeIfAbsent(method + " " + path, key -> new ArrayList<>()).add(handler);
+            }
+        });
+        return result;
+    }
+}

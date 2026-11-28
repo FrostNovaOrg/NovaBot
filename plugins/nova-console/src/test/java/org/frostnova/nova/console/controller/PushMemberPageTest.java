@@ -11,6 +11,7 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.context.annotation.ClassPathScanningCandidateComponentProvider;
 import org.springframework.core.type.filter.AnnotationTypeFilter;
+import org.springframework.core.type.filter.AssignableTypeFilter;
 import org.springframework.http.HttpMethod;
 import org.springframework.stereotype.Controller;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
@@ -50,9 +51,16 @@ class PushMemberPageTest {
         for (var bean : scanner.findCandidateComponents("org.frostnova.nova")) {
             if (!bean.getBeanClassName().contains("$")) controllers.add(mock(Class.forName(bean.getBeanClassName())));
         }
+        // 与启动时同一张：核心的表加上类路径上各插件的申报
+        var declared = new ClassPathScanningCandidateComponentProvider(false);
+        declared.addIncludeFilter(new AssignableTypeFilter(ConfigUiPermissionProvider.class));
+        var providers = new ArrayList<ConfigUiPermissionProvider>();
+        for (var bean : declared.findCandidateComponents("org.frostnova.nova"))
+            providers.add((ConfigUiPermissionProvider) Class.forName(bean.getBeanClassName()).getDeclaredConstructor().newInstance());
+        var permissions = ConfigUiPermissions.merge(providers);
         var mvc = MockMvcBuilders.standaloneSetup(controllers.toArray())
-                .addInterceptors(new ConfigUiApiInterceptor(mock(ConfigUiAuthService.class), null, platforms))
-                .setControllerAdvice(new ConfigUiMemberBodyAdvice(platforms)).build();
+                .addInterceptors(new ConfigUiApiInterceptor(mock(ConfigUiAuthService.class), null, platforms, permissions))
+                .setControllerAdvice(new ConfigUiMemberBodyAdvice(platforms, permissions)).build();
         var member = new ConfigUiAccount("member", ConfigUiAccount.Role.MEMBER, ConfigUiAccount.Status.ENABLED,
                 "Member", null, null, null, List.of("bilibili:1"), Instant.EPOCH, null, true);
         var denied = new ArrayList<String>();
