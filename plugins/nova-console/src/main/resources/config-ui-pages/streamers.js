@@ -320,14 +320,14 @@ export function render(section) {
       <div id="sx-body"></div>
     </div>`;
   section.querySelector('#st-add-streamer')?.addEventListener('click', event => {
-    const {body, dialog, close} = openDrawer({title: '添加主播', opener: event.currentTarget});
-    mountStreamerAdd(body, store.platforms || [], async ({platform, uid, uname}) => {
-      if (!dialog.open) return;
-      close();
+    const drawer = openDrawer({title: '添加主播', opener: event.currentTarget});
+    mountStreamerAdd(drawer, async ({platform, uid, uname}) => {
+      const wasOpen = drawer.dialog.open;
+      if (wasOpen) drawer.close();
       say('已添加 ' + uname, 'ok');
       const listHash = location.hash;
       await loadList();
-      if (location.hash === listHash) location.hash = detailHash(platform, uid);
+      if (wasOpen && location.hash === listHash) location.hash = detailHash(platform, uid);
     });
   });
 }

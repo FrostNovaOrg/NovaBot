@@ -1,9 +1,28 @@
-import {api, el, esc} from './core.js';
+import {api, el, esc, say} from './core.js';
+import {store} from './store.js';
 
 export const STREAMER_INPUT_HINT = 'uid、直播间号，或粘贴空间／直播间链接';
 
 /** 在抽屉中查询主播，确认后立即保存。 */
-export function mountStreamerAdd(body, platformNames, onSaved) {
+export async function mountStreamerAdd({body, dialog}, onSaved) {
+  let platformNames = store.platforms;
+  if (platformNames == null) {
+    const loading = body.appendChild(el('p', 'hint sa-status'));
+    loading.setAttribute('role', 'status');
+    loading.textContent = '正在加载直播平台列表…';
+    try {
+      const res = await api('/platforms');
+      if (res?.success === false || !Array.isArray(res?.platforms)) {
+        throw new Error(res?.message || '服务器未返回平台列表');
+      }
+      platformNames = res.platforms;
+    } catch (e) {
+      loading.textContent = '直播平台列表加载失败：' + e.message;
+      return;
+    }
+    if (!dialog.open) return;
+    loading.remove();
+  }
   if (!platformNames.length) {
     body.appendChild(el('p', 'hint')).textContent = '未加载任何直播平台插件，无法添加主播。';
     return;
@@ -103,7 +122,8 @@ export function mountStreamerAdd(body, platformNames, onSaved) {
         await onSaved({platform, uid: res.uid, uname: name.textContent});
         return;
       }
-      status.textContent = error;
+      if (dialog.open) status.textContent = error;
+      else say(error, 'err');
       setBusy(false);
       confirm.disabled = false;
     });

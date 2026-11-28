@@ -72,13 +72,22 @@ if (pushEntry) {
   };
 
   const indexReads = () => calls.filter(({path, method}) => path === '/datasource/users' && method === 'GET').length;
-  await push.reload();
   push.render(section);
-  const beforeFirstEntry = indexReads();
   location.hash = '#/push/1';
+  await push.refresh({sub: '1', tail: ''});
+  const readsBeforeHostLoad = indexReads();
+  const canEditBeforeHostLoad = query('#push-right').querySelectorAll('button')
+    .some(node => node.textContent.includes('添加通道'));
+  await push.reload();
   await push.refresh();
-  const readsAfterFirstEntry = indexReads();
-  await waitFor(() => !push.pushEntries()[0]._summary, '原有主播的详情仍在加载');
+  await waitFor(() => push.pushEntries()[0] && !push.pushEntries()[0]._summary, '宿主载入后没有显示选中的主播');
+  await check('直达推送页等宿主整份载入后才可编辑，首次打开只取一次索引', async () => {
+    assert.deepEqual({indexReads: readsBeforeHostLoad, canEdit: canEditBeforeHostLoad},
+      {indexReads: 0, canEdit: false}, '宿主载入前推送页已提前加载');
+    assert.equal(indexReads(), 1, '直达推送页重复请求索引');
+    assert.ok(query('#push-right').querySelectorAll('button').some(node => node.textContent.includes('添加通道')));
+  });
+
   const draft = push.pushEntries()[0];
   draft.enabled = false;
   const removed = push.pushEntries().pop();
@@ -92,7 +101,7 @@ if (pushEntry) {
     disk.push(user(3));
     const reads = indexReads();
     location.hash = '#/push/3';
-    await push.refresh();
+    await push.refresh({sub: '3', tail: ''});
 
     const nav = query('#push-nav');
     assert.ok(nav.children.some(node => node.value === 's:3'), '新主播没有出现在推送页导航');
@@ -107,16 +116,12 @@ if (pushEntry) {
     assert.equal(query('#change-count').textContent, changeText);
   });
 
-  await check('首次进页也取索引', async () => {
-    assert.equal(readsAfterFirstEntry, beforeFirstEntry + 1, '首次进页未请求索引');
-  });
-
   await check('索引请求失败仍能打开推送页', async () => {
     push.leave();
     indexUnavailable = true;
     const reads = indexReads();
     location.hash = '#/push/1';
-    await push.refresh();
+    await push.refresh({sub: '1', tail: ''});
     assert.equal(indexReads(), reads + 1, '进页未请求索引');
     assert.ok(!query('#status-text').textContent, '索引失败冒出报错');
     assert.ok(query('#push-right').querySelectorAll('button').some(node => node.textContent.includes('添加通道')));
@@ -131,9 +136,11 @@ if (pushEntry) {
   let rejectLookup = false;
   let saveResponse;
   let pendingSave;
+  let pendingPlatforms;
   globalThis.fetch = async (url, options = {}) => {
     const {path, method, body} = record(url, options);
     if (path === '/streamers') return response({streamers: saved, statuses: []});
+    if (path === '/platforms') return response(await pendingPlatforms);
     if (path === '/streamer/lookup') return response(rejectLookup ? {success: false, message: '找不到这位主播'} : found);
     if (path === '/datasource/users' && method === 'POST') {
       if (pendingSave) await pendingSave;
@@ -231,7 +238,51 @@ if (pushEntry) {
     submitLookup();
     await waitFor(() => message().includes('找不到这位主播'), '抽屉没有显示查询失败原因');
     assert.equal(saves().length, before);
+    rejectLookup = false;
   });
+
+  await check('平台清单迟到时同一个抽屉先等待，随后显示表单', async () => {
+    await render('ADMIN', null);
+    let finish;
+    pendingPlatforms = new Promise(resolve => { finish = resolve; });
+    const dialog = open();
+    const initialMessage = message();
+    assert.equal(dialog.querySelector('input'), null);
+    finish({platforms: ['bilibili', 'sample']});
+    assert.match(initialMessage, /正在加载直播平台列表/, '平台清单未到就说没有插件');
+    await waitFor(() => dialog.querySelector('input'), '平台清单到了还没有显示表单');
+    assert.equal(drawer(), dialog);
+    assert.equal(dialog.querySelector('select').children.length, 2);
+    assert.doesNotMatch(message(), /未加载任何直播平台插件/);
+  });
+
+  for (const succeeds of [true, false]) {
+    await check(succeeds ? '保存途中关抽屉，成功后刷新列表并提示' : '保存途中关抽屉，失败后底栏显示原因', async () => {
+      saved = [];
+      await render('ADMIN', ['bilibili']);
+      query('#status-text').textContent = '';
+      saveResponse = succeeds ? null : response({success: false, message: '主播人数已达到上限'}, 400);
+      const dialog = open();
+      const confirm = await lookup();
+      let finish;
+      pendingSave = new Promise(resolve => { finish = resolve; });
+      const before = saves().length;
+      confirm.click();
+      await waitFor(() => saves().length === before + 1, '没有发出保存请求');
+      button(dialog, '关闭').click();
+      assert.equal(drawer(), null);
+      finish();
+      pendingSave = null;
+      const expected = succeeds ? /已添加 样例主播/ : /主播人数已达到上限/;
+      await waitFor(() => expected.test(query('#status-text').textContent), '关闭后底栏没有显示保存结果');
+      if (succeeds) {
+        await waitFor(() => query('#st-list').querySelector('a')?.href === '#/streamers/bilibili/42',
+          '成功保存的主播没有出现在列表里');
+      }
+      assert.equal(drawer(), null);
+      assert.equal(location.hash, '#/streamers');
+    });
+  }
 
   await check('成员看不到添加按钮，空列表提示联系管理员', async () => {
     saved = [];

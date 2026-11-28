@@ -580,11 +580,14 @@ function routeFromHash() {
 export function refresh(route) {
   // 宿主整体刷新也会调用隐藏页；只有地址栏落在本页才算进入。
   if (!/^#\/?push(?:[/?]|$)/.test(location.hash || '')) return;
+  // 第一次 reload 会整份替换配置，等它取到清单再显示可编辑内容。
+  if (!datasourceGeneration) return;
   const r = route && typeof route.sub === 'string' ? route : routeFromHash();
   const entering = !pageLive;
   pageLive = true;
   showPush(r.sub, r.tail);
-  if (entering) return loadPushPage(mergeNewPushUsers());
+  // 宿主整份载入完成后的 refresh 不带路由参数，此时已经有最新清单。
+  if (entering) return loadPushPage(route ? mergeNewPushUsers() : undefined);
   // 整体载入末尾平台清单与配置才齐备，补上先前尚不能查询的昵称。
   return decoratePushData();
 }
