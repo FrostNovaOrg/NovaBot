@@ -3,7 +3,7 @@
  *
  * 抓的用户故障：
  *  - clear：刚签发的口令明文离开访问令牌页之后还留在页面里，切回来或别人凑过来就看得到；
- *  - late：签发请求还没回来人就走了，迟到的回包把明文写进已经不在屏幕上的那一页（两种凭据都量）；
+ *  - late：等签发回包或等访问令牌名单重取时离开，迟到的回包把明文写进已经不在屏幕上的那一页；
  *  - member：成员打开访问令牌页，看到只给管理员的那一节，或者页上落一句「没有权限」的报错。
  *
  * 页面骨架取自 index.html 里访问令牌页那一段，脚本是 api-tokens.js 与 tokens.js 原文；
@@ -15,6 +15,7 @@
 
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
+import {setTimeout as delay} from 'node:timers/promises';
 import {MiniNode, bracedFrom} from './layout-dom.mjs';
 import {store} from '../../../main/resources/config-ui/store.js';
 
@@ -322,6 +323,25 @@ if (mode === 'clear') {
     assert.equal(srv.release(ISSUE_API), 1, '签发请求没发出去，这一格量不到东西');
     await settle();
     assert.deepEqual(onPage(API_SECRET), [], '回到本页后，上一趟迟到的回包把访问令牌明文写了上来');
+  });
+
+  await check('访问令牌：签发成功、重取名单时离开，名单回来后不写明文', async () => {
+    freshPage();
+    const srv = server();
+    await enter();
+    srv.hold.add(LIST_API);
+    $('#at-name').value = '备份脚本';
+    // 小桩的 click 不返回监听函数的结果，直接调用已绑定的处理函数以等到签发流程结束。
+    const issuing = $('#at-issue-btn').listeners.click[0]();
+    const deadline = Date.now() + 5000;
+    const listHeld = () => srv.held.some(item => item.key === LIST_API);
+    while (!listHeld() && Date.now() < deadline) await delay(10);
+    assert.ok(listHeld(), '签发成功后没有发出重取名单的请求');
+
+    leave();
+    assert.equal(srv.release(LIST_API), 1, '应放行一次重取名单的请求');
+    await issuing;
+    assert.deepEqual(onPage(API_SECRET), [], '人走了，名单回来后还是把访问令牌明文写进了页面');
   });
 
   await check('访问令牌：人一直在本页时照常显示明文（阳性对照）', async () => {
