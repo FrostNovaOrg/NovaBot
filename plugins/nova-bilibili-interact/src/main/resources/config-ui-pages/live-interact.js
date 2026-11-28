@@ -1,6 +1,6 @@
 /** 管理员使用的直播间互动页。 */
 
-import {api, esc} from './core.js';
+import {api, esc, markDirty} from './core.js';
 import {store} from './store.js';
 
 let root = null;
@@ -19,8 +19,11 @@ let defaultTemplates = {};
 let settingsRequest = 0;
 let historyRequest = 0;
 let page = 1;
-let settingsEdited = false;
+const settingsDrafts = new Map();
 const settingsSaves = new Map();
+let savingSettings = false;
+const initialEffects = store.effects;
+let initialReloadDone = false;
 const unknownSendResult = '没有收到 NovaBot 的发送结果，不确定有没有发出。请去发送记录或直播间确认。';
 const outcomes = {SENT: '已发出', NOT_SENT: '没发出', UNCERTAIN: '不确定', DROPPED: '已跳过'};
 const thanksKinds = {
@@ -122,6 +125,7 @@ export function render(section) {
         <a class="lnkbtn" href="#/links">去连接页改 →</a>
       </p>
       <p class="hint" id="li-load-error" hidden></p>
+      <p class="hint" id="li-drafts" role="status" hidden></p>
       <div class="li-content" id="li-content"></div>
     </div>`;
 }
@@ -141,6 +145,7 @@ function editorMarkup() {
       <section class="nv-card li-card">
         <h3>按主播设置</h3>
         <div class="li-form">
+          <p class="hint" id="li-other-drafts" role="status" hidden></p>
           <fieldset class="li-fields" id="li-editor" disabled>
             <label class="li-check"><input id="li-enabled" type="checkbox">自动发弹幕</label>
             <p class="hint" id="li-off-note">总开关已关闭，这位主播的所有自动弹幕都已停用。</p>
@@ -164,7 +169,6 @@ function editorMarkup() {
                 <p class="hint">本房天选期间或红包开启后 60 秒内跳过自动弹幕，活动重叠时等到全部结束，试发照常。</p>
               </fieldset>
             </fieldset>
-            <div class="li-actions"><button type="button" class="primary" id="li-save">保存设置</button></div>
           </fieldset>
           <p class="li-result" id="li-settings-result" role="status"></p>
         </div>
@@ -229,33 +233,67 @@ const isList = () => !target.platform && !target.uid;
 const isBilibiliUid = () => target.platform === 'bilibili' && /^[0-9]+$/.test(target.uid);
 const hasStreamersPage = () => (store.pages ?? []).some(page => page.id === 'streamers');
 
-/** 进页和整体载入都按当前地址取数。同一位主播的未保存设置随表单保留。 */
+/** 进页和整体载入都按当前地址取数，未保存的设置按主播保留。 */
 export function refresh(route) {
   if (!onPage()) return;
   pageActive = true;
   const next = streamerRoute(typeof route?.sub === 'string' ? route : routeFromHash());
   if (!sameTarget(target, next)) {
+    replaceView('loading', '<p class="hint">正在读取直播间互动…</p>');
     target = next;
     room = null;
     part('li-load-error').hidden = true;
     drawHeading();
-    replaceView('loading', '<p class="hint">正在读取直播间互动…</p>');
+    drawOtherDrafts();
   }
   return load();
 }
 
 export function leave() {
+  collectCurrentChanges();
   pageActive = false;
 }
 
 function replaceView(next, markup) {
+  collectCurrentChanges();
   view = next;
   settingsRequest++;
   historyRequest++;
   draft = null;
-  settingsEdited = false;
   page = 1;
   part('li-content').innerHTML = markup;
+}
+
+export function changeCount() {
+  return settingsDrafts.size;
+}
+
+export async function reload() {
+  // 宿主首轮整体载入会先换配置项表，再调用 reload。互动表单可能更早就可编辑。
+  if (!initialReloadDone && store.effects !== initialEffects) {
+    initialReloadDone = true;
+    return;
+  }
+  if (!pageActive || !onPage() || !changeCount()) return;
+  settingsDrafts.clear();
+  drawOtherDrafts();
+  markDirty();
+  if (room && isCurrentTarget(target) && !settingsSaves.get(target.uid)?.pending) await readSettings();
+}
+
+function drawOtherDrafts() {
+  const settingsNote = part('li-other-drafts');
+  const pageNote = part('li-drafts');
+  const note = settingsNote || pageNote;
+  const links = [];
+  for (const [uid, change] of settingsDrafts) {
+    if (uid === room?.uid && settingsNote) continue;
+    links.push('<a class="lnkbtn" href="' + streamerHash('live-interact', 'bilibili', uid) + '">' + esc(change.name)
+      + '</a>' + (change.error ? '（' + esc(change.error) + '）' : ''));
+  }
+  pageNote.hidden = true;
+  note.hidden = !links.length;
+  note.innerHTML = links.length ? '另有未保存的互动设置：' + links.join('、') : '';
 }
 
 async function load({refreshSettings = true} = {}) {
@@ -299,6 +337,7 @@ function draw(refreshSettings) {
   if (isList()) {
     const removed = historyRooms.filter(past => !rooms.some(current => current.uid === past.uid));
     replaceView('list', listMarkup(rooms, removed));
+    drawOtherDrafts();
     return;
   }
 
@@ -308,6 +347,7 @@ function draw(refreshSettings) {
   if (!room && !past) {
     const back = hasStreamersPage() ? '' : ' <a class="lnkbtn" href="#/live-interact">‹ 返回互动清单</a>';
     replaceView('unavailable', '<p class="hint">这位主播现在不能设置直播间互动（没有添加、已停用，或还不知道直播间号）。' + back + '</p>');
+    drawOtherDrafts();
     return;
   }
 
@@ -324,10 +364,16 @@ function draw(refreshSettings) {
     drawSending();
     drawCount();
     const save = settingsSaves.get(target.uid);
-    if (save?.pending || save?.error) drawSave(save);
-    else if (save || !draft || (refreshSettings && !settingsEdited)) readSettings(save);
+    const change = settingsDrafts.get(target.uid);
+    if (save?.pending) drawSave(save);
+    else if (change) {
+      drawDraft(change);
+      part('li-editor').disabled = false;
+      if (change.error) showSaveResult(change.error);
+    } else if (save || !draft || refreshSettings) readSettings(save);
     else drawPreviews();
   }
+  drawOtherDrafts();
   readHistory();
 }
 
@@ -443,8 +489,8 @@ async function send() {
 }
 
 function bindSettings() {
-  part('li-editor').addEventListener('input', markDirty);
-  part('li-editor').addEventListener('change', markDirty);
+  part('li-editor').addEventListener('input', rememberSettingsEdit);
+  part('li-editor').addEventListener('change', rememberSettingsEdit);
   part('li-enabled').addEventListener('change', enableFields);
   part('li-add').addEventListener('click', () => {
     if (!draft || draft.plans.length >= 10) return;
@@ -452,16 +498,15 @@ function bindSettings() {
     const id = globalThis.crypto?.randomUUID?.() || 'p-' + Date.now().toString(36) + Math.random().toString(36).slice(2);
     draft.plans.push({id, enabled: true, minutes: 10, texts: [], random: false, skipQuiet: true});
     drawPlans();
-    markDirty();
+    rememberSettingsEdit();
   });
   part('li-rule-add').addEventListener('click', () => {
     if (!draft || draft.keywordRules.length >= 30) return;
     collectRules();
     draft.keywordRules.push({enabled: true, keywords: [''], exact: false, replies: [''], random: false, cooldownSeconds: 60});
     drawRules();
-    markDirty();
+    rememberSettingsEdit();
   });
-  part('li-save').addEventListener('click', saveSettings);
 }
 
 function bindHistory() {
@@ -471,9 +516,17 @@ function bindHistory() {
   part('li-next').addEventListener('click', () => { page++; readHistory(); });
 }
 
-function markDirty() {
-  settingsEdited = true;
-  showResult('li-settings-result', '有尚未保存的修改。');
+function rememberSettingsEdit() {
+  if (!draft || part('li-editor').disabled) return;
+  if (!settingsDrafts.has(target.uid)) {
+    settingsDrafts.set(target.uid, {name: room.name, settings: draft, templates: defaultTemplates, error: ''});
+  }
+  markDirty();
+}
+
+function collectCurrentChanges() {
+  const change = settingsDrafts.get(target?.uid);
+  if (change && draft === change.settings && !settingsSaves.get(target.uid)?.pending) collectDraft();
 }
 
 function enableFields() {
@@ -485,7 +538,6 @@ function enableFields() {
 async function readSettings(completedSave) {
   const requested = target;
   const mine = ++settingsRequest;
-  settingsEdited = false;
   draft = null;
   part('li-editor').disabled = true;
   part('li-plans').innerHTML = '';
@@ -545,7 +597,7 @@ function drawPlans() {
       collectDraft();
       draft.plans.splice(i, 1);
       drawPlans();
-      markDirty();
+      rememberSettingsEdit();
     });
   });
   part('li-add').disabled = draft.plans.length >= 10;
@@ -593,7 +645,7 @@ function drawFeatures() {
     collectPeople();
     draft.welcome.people.push({uid: '', alias: '', template: ''});
     drawPeople();
-    markDirty();
+    rememberSettingsEdit();
   });
   for (const [key, kind] of Object.entries(templateKinds)) {
     part('li-' + key).checked = !!draft.features[key];
@@ -651,7 +703,7 @@ function collectRules() {
     enabled: !!row.querySelector('.li-rule-on').checked,
     keywords: row.querySelector('.li-keywords').value.split(/\r?\n/),
     exact: row.querySelector('.li-match').value === 'exact',
-    cooldownSeconds: Number(row.querySelector('.li-cooldown').value),
+    cooldownSeconds: row.querySelector('.li-cooldown').value,
     random: row.querySelector('.li-reply-order').value === 'random',
     replies: Array.from(row.querySelectorAll('.li-reply'), input => input.value),
   }));
@@ -661,7 +713,7 @@ function editRules(change) {
   collectRules();
   change(draft.keywordRules);
   drawRules();
-  markDirty();
+  rememberSettingsEdit();
 }
 
 function drawRules() {
@@ -732,7 +784,7 @@ function drawPeople() {
       collectPeople();
       draft.welcome.people.splice(i, 1);
       drawPeople();
-      markDirty();
+      rememberSettingsEdit();
     });
     drawPersonPreview(row);
   });
@@ -806,12 +858,12 @@ function showPreview(key, override, viewer, output, counter) {
 
 function collectDraft() {
   draft.enabled = !!part('li-enabled').checked;
-  draft.perMinute = Number(part('li-per-minute').value);
+  draft.perMinute = part('li-per-minute').value;
   draft.features.timed = !!part('li-timed').checked;
   for (const [key, kind] of Object.entries(thanksKinds)) {
     draft.features[key] = !!part('li-' + key).checked;
     draft.thanks.templates[key] = part('li-' + key + '-template').value;
-    if (kind.window) draft.thanks[kind.window] = Number(part('li-' + kind.window).value);
+    if (kind.window) draft.thanks[kind.window] = part('li-' + kind.window).value;
   }
   for (const [key, kind] of Object.entries(welcomeKinds)) {
     draft.features[key] = !!part('li-' + key).checked;
@@ -822,36 +874,39 @@ function collectDraft() {
   draft.pkTemplate = part('li-pkOpponent-template').value;
   draft.features.pkFanWelcome = !!part('li-pkFanWelcome').checked;
   draft.pkFanWelcomeTemplate = part('li-pkFanWelcome-template').value;
-  draft.pkFanWelcomeLimit = Number(part('li-pkFanWelcomeLimit').value);
+  draft.pkFanWelcomeLimit = part('li-pkFanWelcomeLimit').value;
   collectRules();
   draft.welcome.minimumLevel = part('li-minimumLevel').value;
   draft.features.pauseActivities = !!part('li-pauseActivities').checked;
   collectPeople();
-  draft.thanks.giftMinYuan = Number(part('li-giftMinYuan').value);
+  draft.thanks.giftMinYuan = part('li-giftMinYuan').value;
   draft.thanks.giftIncludeFree = !!part('li-giftIncludeFree').checked;
   part('li-plans').querySelectorAll('.li-plan').forEach((row, i) => {
     Object.assign(draft.plans[i], {
       enabled: !!row.querySelector('.li-plan-on').checked,
-      minutes: Number(row.querySelector('.li-minutes').value),
+      minutes: row.querySelector('.li-minutes').value,
       random: row.querySelector('.li-order').value === 'random',
-      texts: row.querySelector('.li-lines').value.split(/\r?\n/).map(s => s.trim()).filter(Boolean),
+      texts: row.querySelector('.li-lines').value.split(/\r?\n/),
       skipQuiet: !!row.querySelector('.li-quiet').checked,
     });
   });
 }
 
-function drawSave(save) {
-  if (draft === save.settings) drawPreviews();
+function drawDraft(change) {
+  if (draft === change.settings) drawPreviews();
   else {
-    defaultTemplates = save.templates;
-    drawSettings(save.settings);
+    defaultTemplates = change.templates;
+    drawSettings(change.settings);
   }
+}
+
+function drawSave(save) {
+  drawDraft(save);
   part('li-editor').disabled = save.pending;
   if (save.pending) {
     showResult('li-settings-result', '正在保存…');
   } else {
     settingsSaves.delete(target.uid);
-    settingsEdited = !!save.error;
     showSaveResult(save.error);
   }
 }
@@ -861,27 +916,58 @@ function showSaveResult(error) {
   else showResult('li-settings-result', '已保存，设置已生效。', 'ok');
 }
 
-async function saveSettings() {
-  const requested = target;
-  const {uid} = requested;
-  if (!draft || settingsSaves.has(uid) || !isCurrentTarget(requested)) return;
-  collectDraft();
-  const save = {settings: draft, templates: defaultTemplates, pending: true, error: ''};
+// 草稿里保留表单原样，提交时再转成保存接口使用的值。
+function settingsPayload(settings) {
+  const thanks = {...settings.thanks, giftMinYuan: Number(settings.thanks.giftMinYuan)};
+  for (const {window} of Object.values(thanksKinds)) {
+    if (window) thanks[window] = Number(thanks[window]);
+  }
+  return {...settings, thanks, perMinute: Number(settings.perMinute), pkFanWelcomeLimit: Number(settings.pkFanWelcomeLimit),
+    plans: settings.plans.map(plan => ({...plan, minutes: Number(plan.minutes),
+      texts: plan.texts.map(text => text.trim()).filter(Boolean)})),
+    keywordRules: settings.keywordRules.map(rule => ({...rule, cooldownSeconds: Number(rule.cooldownSeconds)}))};
+}
+
+export async function save() {
+  if (savingSettings) return;
+  savingSettings = true;
+  try {
+    for (const [uid, change] of [...settingsDrafts]) {
+      if (settingsDrafts.get(uid) === change) await saveSettings(uid, change);
+    }
+  } finally {
+    savingSettings = false;
+  }
+}
+
+async function saveSettings(uid, change) {
+  const requested = {platform: 'bilibili', uid};
+  collectCurrentChanges();
+  const save = {...change, pending: true};
   settingsSaves.set(uid, save);
-  part('li-editor').disabled = true;
-  showResult('li-settings-result', '正在保存…');
+  if (isCurrentTarget(requested) && room) drawSave(save);
   try {
     const res = await api('/interact/danmaku/settings', {method: 'POST', headers: {'Content-Type': 'application/json'},
-      body: JSON.stringify({uid, settings: save.settings})});
+      body: JSON.stringify({uid, settings: settingsPayload(save.settings)})});
     if (!res?.success) throw new Error(res?.message || '保存失败');
     save.settings = res.settings;
+    save.error = '';
+    settingsDrafts.delete(uid);
   } catch (e) {
-    save.error = e?.message || '保存失败';
+    change.error = save.error = e?.message || '保存失败';
   }
   save.pending = false;
+  markDirty();
+  if (isCurrentTarget(target)) drawOtherDrafts();
   if (!isCurrentTarget(requested) || !room) {
-    // 离页时只记保存成功，回来时重新读取服务端的当前值。
-    if (!save.error) settingsSaves.set(uid, {pending: false});
+    // 离页时记下结果，成功的回来时再读取服务端的当前值。
+    if (save.error) settingsSaves.delete(uid);
+    else settingsSaves.set(uid, {pending: false});
+    return;
+  }
+  if (save.error && !settingsDrafts.has(uid)) {
+    settingsSaves.delete(uid);
+    await readSettings();
     return;
   }
   drawSave(save);

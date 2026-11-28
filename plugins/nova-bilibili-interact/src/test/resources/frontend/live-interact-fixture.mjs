@@ -21,6 +21,7 @@ const encode = source => 'data:text/javascript;base64,' + Buffer.from(source).to
 const STUBS = {
   'core.js': encode(`
     export async function api(path, options) { return globalThis.__api(path, options); }
+    export function markDirty() { globalThis.__markDirty(); }
     export const esc = value => String(value ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;')
       .replace(/>/g, '&gt;').replace(/"/g, '&quot;');
   `),
@@ -37,7 +38,7 @@ globalThis.setTimeout = () => { timers++; return timers; };
 globalThis.setInterval = () => { timers++; return timers; };
 globalThis.clearTimeout = () => {};
 globalThis.location = {hash: ''};
-globalThis.__store = {pages: [
+globalThis.__store = {effects: {}, pages: [
   {id: 'streamers', displayName: '主播'},
   {id: 'live-interact', displayName: '直播间互动', parent: 'streamers'},
 ]};
@@ -62,6 +63,7 @@ const blankSettings = {pkFanWelcomeLimit: 3, pkFanWelcomeTemplate: '', keywordRu
   giftWindowSeconds: 8, giftIncludeFree: false, giftMinYuan: 0, followWindowSeconds: 30, shareWindowSeconds: 30, templates: {},
 }};
 const settingsByRoom = {};
+const settingsRejections = new Map();
 const calls = [];
 const heldReplies = new Map();
 let thanksHistory = false;
@@ -95,6 +97,7 @@ globalThis.__api = async (path, options) => {
   }
   if (path === '/interact/danmaku/settings') {
     const {uid, settings} = JSON.parse(options.body);
+    if (settingsRejections.has(uid)) return {success: false, message: settingsRejections.get(uid)};
     settingsByRoom[uid] = settings;
     state.rooms.find(r => r.uid === uid).autoEnabled = settings.enabled;
     return {success: true, settings: structuredClone(settings)};
@@ -123,6 +126,8 @@ globalThis.__api = async (path, options) => {
 const flush = async () => { for (let i = 0; i < 6; i++) await new Promise(resolve => setImmediate(resolve)); };
 
 const page = await import(encode(source));
+let barCount = 0;
+globalThis.__markDirty = () => { barCount = page.changeCount(); };
 const section = document.createElement('section');
 section.id = 'page-live-interact';
 document.body.appendChild(section);
@@ -155,6 +160,32 @@ function finish() {
   console.log('跑了 ' + checks + ' 格，全绿');
 }
 
+const settingsPosts = start => calls.slice(start).filter(call => call.method === 'POST' && call.path === '/interact/danmaku/settings');
+async function openSettings(uid) {
+  await open(uid);
+  const deadline = Date.now() + 5000;
+  while (byId('li-editor')?.disabled && Date.now() < deadline) {
+    await new Promise(resolve => setImmediate(resolve));
+  }
+  if (!byId('li-editor') || byId('li-editor').disabled) throw new Error('没等到主播 ' + uid + ' 的设置表单');
+}
+
+function editRate(value) {
+  const input = byId('li-per-minute');
+  input.value = String(value);
+  input.dispatchEvent({type: 'input'});
+}
+
+async function resetSettings() {
+  await openSettings('501');
+  await page.reload();
+  delete settingsByRoom['501'];
+  delete settingsByRoom['502'];
+  settingsRejections.clear();
+  await open();
+  calls.length = 0;
+}
+
 // —— 用地址选主播 ——
 await open();
 check('旧地址列出主播及自动发弹幕开关和历史主播', hasLink('#/live-interact/bilibili/501', '示例主播')
@@ -166,7 +197,7 @@ check('清单只读取状态，仍可去连接页改账号', calls.length === 1 
 
 let start = calls.length;
 await open(removedUid);
-check('已移除主播只看到记录，只读取状态与这个 UID 的记录', byId('li-history') && !byId('li-send') && !byId('li-save')
+check('已移除主播只看到记录，只读取状态与这个 UID 的记录', byId('li-history') && !byId('li-send') && !byId('li-editor')
   && section.querySelector('h2').textContent.includes('旧主播 · 已移除')
   && calls.slice(start).map(call => call.path).join(' ') ===
     '/interact/danmaku/state /interact/danmaku/history?uid=' + removedUid + '&page=1');
@@ -182,6 +213,7 @@ for (const [sub, tail] of [['bilibili', '999'], ['bilibili', 'abc'], ['other', '
 start = calls.length;
 const hidden = section.textContent;
 location.hash = '#/settings';
+await page.reload();
 await page.refresh();
 check('别页整体刷新时没有请求和页面更改', calls.length === start && section.textContent === hidden);
 
@@ -211,8 +243,8 @@ byId('li-text')?.dispatchEvent({type: 'input'});
 byId('li-send')?.click();
 if (release) release();
 await flush();
-byId('li-save')?.click();
-await flush();
+editRate(7);
+await page.save();
 check('试发与保存都向地址指定的主播提交', callsFor(start, '502')
   && calls.slice(start).some(call => call.path === '/interact/danmaku/test' && call.method === 'POST')
   && calls.slice(start).some(call => call.path === '/interact/danmaku/settings' && call.method === 'POST'),
@@ -230,12 +262,12 @@ check('进页使用宿主给的主播参数', section.querySelector('h2').textCo
 const [streamersPage] = globalThis.__store.pages.splice(0, 1);
 start = calls.length;
 await open();
-check('缺主播页时旧地址仍显示清单，不替管理员选主播', !byId('li-send') && !byId('li-save')
+check('缺主播页时旧地址仍显示清单，不替管理员选主播', !byId('li-send') && !byId('li-editor')
   && hasLink('#/live-interact/bilibili/502', '另一位') && reads(start, '/state'), JSON.stringify(calls.slice(start)));
 start = calls.length;
 await open('502');
 check('缺主播页也能管理当前主播，页头无主播详情链接',
-  byId('li-send') && byId('li-save') && byId('li-history') && !byId('li-back').textContent
+  byId('li-send') && byId('li-editor') && byId('li-history') && !byId('li-back').textContent
   && section.querySelector('h2').textContent.includes('另一位')
   && reads(start, '/state', '/settings?uid=502', '/history?uid=502&page=1'), JSON.stringify(calls.slice(start)));
 globalThis.__store.pages.unshift(streamersPage);
@@ -262,14 +294,12 @@ byId('li-text').value = '你好呀';
 byId('li-text').dispatchEvent({type: 'input'});
 check('显示已输入字数与上限', byId('li-count').textContent.includes('已输入 3 字') && byId('li-count').textContent.includes('最多 20 字'),
   byId('li-count').textContent);
-byId('li-per-minute').value = '17';
-byId('li-per-minute').dispatchEvent({type: 'input'});
 byId('li-outcome').value = 'DROPPED';
 byId('li-outcome').dispatchEvent({type: 'change'});
 await open('502');
 await flush();
 check('换了主播就换这个房间的上限', byId('li-count').textContent.includes('最多 30 字'), byId('li-count').textContent);
-check('换主播后丢弃前一位的设置草稿和记录筛选', Number(byId('li-per-minute').value) === 6
+check('换主播后显示这位主播的设置和默认记录筛选', Number(byId('li-per-minute').value) === 6
   && !byId('li-outcome').value && byId('li-history').textContent.includes('第一条'));
 check('超出上限时字数标红', (() => {
   byId('li-text').value = '一'.repeat(31);
@@ -296,7 +326,7 @@ await flush();
 check('结果用一句人话显示', byId('li-result').textContent.includes('已发出'), byId('li-result').textContent);
 check('结果回来之后又能点', byId('li-send').disabled === false);
 check('试发后仍在当前主播页，未保存设置保留', section.querySelector('h2').textContent.includes('另一位')
-  && Number(byId('li-per-minute').value) === 11 && byId('li-settings-result').textContent.includes('尚未保存')
+  && Number(byId('li-per-minute').value) === 11 && barCount === 1
   && callsFor(start, '502'));
 
 sendReply = {success: true, sent: false, uncertain: false, failure: 'TOO_FAST', failureText: '发得太快或重复',
@@ -329,6 +359,7 @@ check('连接中断时引导管理员核实发送结果', byId('li-result').text
   && byId('li-result').textContent.includes('发送记录'), byId('li-result').textContent);
 
 // 关着总开关还能编辑下方内容，或把甲的定时计划存到了乙的直播间。
+await page.reload();
 await open('501');
 await flush();
 check('总开关关闭时显示原因且设置置灰', byId('li-features').disabled && !byId('li-off-note').hidden);
@@ -341,20 +372,18 @@ check('新计划默认十分钟、轮流、安静时跳过', Number(planRow().qu
   && planRow().querySelector('.li-order').value === 'cycle' && planRow().querySelector('.li-quiet').checked);
 planRow().querySelector('.li-lines').value = '你好，{主播}\n欢迎';
 planRow().querySelector('.li-minutes').value = '3';
-byId('li-save').click();
-await flush();
+await page.save();
 check('保存后可见已生效与启用主播的名字', byId('li-settings-result').textContent.includes('已生效')
   && byId('li-summary').textContent.includes('示例主播'));
 const saved = settingsByRoom['501'];
 check('选中的主播有且只有一条计划', saved?.plans.length === 1 && saved.plans[0].minutes === 3
   && saved.plans[0].texts.length === 2 && saved.features.timed);
 planRow().querySelector('.li-plan-on').checked = false;
-byId('li-save').click();
-await flush();
+planRow().querySelector('.li-plan-on').dispatchEvent({type: 'change'});
+await page.save();
 check('停用计划后写回同一条', settingsByRoom['501'].plans.length === 1 && !settingsByRoom['501'].plans[0].enabled);
 planRow().querySelector('.li-remove').click();
-byId('li-save').click();
-await flush();
+await page.save();
 check('删除计划后保存了空列表', settingsByRoom['501'].plans.length === 0);
 await open('502');
 await flush();
@@ -390,8 +419,7 @@ if (byId('li-gift')) {
   byId('li-gift-template').dispatchEvent({type: 'input'});
   check('修改话术立即按字符数显示拆条', byId('li-gift-count').textContent.includes('33 字')
     && byId('li-gift-count').textContent.includes('2 条') && byId('li-gift-preview').textContent.endsWith('小明'));
-  byId('li-save').click();
-  await flush();
+  await page.save();
   check('子选项、话术和开关只存到所选主播', settingsByRoom['502']?.features.gift
     && settingsByRoom['502'].thanks.giftIncludeFree && settingsByRoom['502'].thanks.giftWindowSeconds === 5
     && settingsByRoom['502'].thanks.templates.gift.endsWith('{用户}') && !settingsByRoom['501'].features.gift);
@@ -424,16 +452,14 @@ if (byId('li-person-add')) {
   byId('li-guardWelcome-template').dispatchEvent({type: 'input'});
   check('欢迎预览使用所选房间的名字和字数上限', byId('li-guardWelcome-preview').textContent.includes('另一位欢迎')
     && byId('li-guardWelcome-count').textContent.includes('30 字'));
-  byId('li-save').click();
-  await flush();
+  await page.save();
   const room = settingsByRoom['502'];
   check('完整名单和子选项随所选房间保存', room.welcome.people[0]?.uid === '9007199254740993'
     && room.welcome.people[0]?.alias === '小红' && room.welcome.people[0]?.template === '欢迎{用户}'
     && room.welcome.minimumLevel === 'COMMANDER' && room.features.listedWelcome && room.features.pauseActivities
     && !settingsByRoom['501'].features.listedWelcome);
   person().querySelector('.li-person-remove').click();
-  byId('li-save').click();
-  await flush();
+  await page.save();
   check('删掉的人不再留在名单里', !settingsByRoom['502'].welcome.people.length);
 }
 
@@ -464,15 +490,13 @@ if (byId('li-rule-add')) {
   byId('li-pkOpponent-template').dispatchEvent({type: 'input'});
   check('PK 预览使用示例数字和当前主播', byId('li-pkOpponent-preview').textContent.includes('另一位遇到')
     && byId('li-pkOpponent-preview').textContent.includes('12.3万'));
-  byId('li-save').click();
-  await flush();
+  await page.save();
   const savedRules = settingsByRoom['502'].keywordRules;
   check('规则顺序、启停、多句回复与 PK 话术都保存', savedRules.length === 2 && !savedRules[0].enabled
     && savedRules[0].keywords[0] === '群' && savedRules[1].replies.join('/') === '{用户}好/另一句'
     && settingsByRoom['502'].pkTemplate.includes('{粉丝}') && settingsByRoom['502'].features.pkOpponent);
   rows()[0].querySelector('.li-rule-remove').click();
-  byId('li-save').click();
-  await flush();
+  await page.save();
   check('删除只影响当前主播的所选规则', settingsByRoom['502'].keywordRules.length === 1 && !settingsByRoom['501'].keywordRules.length);
 }
 
@@ -488,8 +512,7 @@ if (visitorSwitch) {
   byId('li-pkFanWelcome-template').value = template;
   byId('li-pkFanWelcome-template').dispatchEvent({type: 'input'});
   check('串门话术预览展开四个占位符', byId('li-pkFanWelcome-preview').textContent === '另一位欢迎小蓝家的小明（蓝星）');
-  byId('li-save').click();
-  await flush();
+  await page.save();
   await open('501');
   await flush();
   check('另一位主播保留默认串门设置', !byId('li-pkFanWelcome').checked
@@ -506,7 +529,7 @@ await flush();
 byId('li-per-minute').value = '17';
 byId('li-per-minute').dispatchEvent({type: 'input'});
 const saving = holdReply('/interact/danmaku/settings', 'POST');
-byId('li-save').click();
+const savingDone = page.save();
 const submitted = await saving.received;
 await open('502');
 start = calls.length;
@@ -518,7 +541,7 @@ check('保存在途时回到这位主播，表单不会读到旧设置', byId('l
   && !calls.slice(start).some(call => call.path === '/interact/danmaku/settings?uid=501'),
   '表单上限=' + shownWhileSaving + '，请求=' + JSON.stringify(calls.slice(start).map(call => call.path)));
 saving.respond();
-await flush();
+await savingDone;
 check('回到主播后保存成功，界面与已提交的设置一致', submitted.body.uid === '501'
   && settingsByRoom['501'].perMinute === 17 && Number(byId('li-per-minute').value) === 17
   && !byId('li-editor').disabled && byId('li-settings-result').textContent.includes('已生效'),
@@ -526,8 +549,7 @@ check('回到主播后保存成功，界面与已提交的设置一致', submitt
 start = calls.length;
 byId('li-enabled').checked = !byId('li-enabled').checked;
 byId('li-enabled').dispatchEvent({type: 'change'});
-byId('li-save').click();
-await flush();
+await page.save();
 const nextSave = calls.slice(start).find(call => call.method === 'POST');
 check('只改总开关再保存，提交的上限没有改回旧值', nextSave?.body.uid === '501'
   && nextSave.body.settings.perMinute === 17 && settingsByRoom['501'].perMinute === 17,
@@ -537,14 +559,14 @@ check('只改总开关再保存，提交的上限没有改回旧值', nextSave?.
 byId('li-per-minute').value = '19';
 byId('li-per-minute').dispatchEvent({type: 'input'});
 const failingSave = holdReply('/interact/danmaku/settings', 'POST');
-byId('li-save').click();
+const failingSaveDone = page.save();
 await failingSave.received;
 await open('502');
 await flush();
 start = calls.length;
 const otherSettings = byId('li-settings-result').textContent;
 failingSave.respond({success: false, message: '主播设置未能写入磁盘'});
-await flush();
+await failingSaveDone;
 check('甲的保存失败不改乙的表单也不重取', calls.length === start && byId('li-settings-result').textContent === otherSettings);
 await open('501');
 await flush();
@@ -556,7 +578,7 @@ check('回到保存失败的主播时仍可看到失败或未保存', /未能写
 byId('li-per-minute').value = '18';
 byId('li-per-minute').dispatchEvent({type: 'input'});
 const hiddenSave = holdReply('/interact/danmaku/settings', 'POST');
-byId('li-save').click();
+const hiddenSaveDone = page.save();
 await hiddenSave.received;
 await open('502');
 await flush();
@@ -564,7 +586,7 @@ start = calls.length;
 const otherRate = byId('li-per-minute').value;
 const otherStatus = byId('li-settings-result').textContent;
 hiddenSave.respond();
-await flush();
+await hiddenSaveDone;
 check('甲的保存成功不改乙的表单也不重取', settingsByRoom['501'].perMinute === 18 && calls.length === start
   && byId('li-per-minute').value === otherRate && byId('li-settings-result').textContent === otherStatus);
 settingsByRoom['501'] = {...settingsByRoom['501'], perMinute: 20};
@@ -657,5 +679,76 @@ hiddenSettings.respond();
 hiddenLimit.respond({success: true, limit: 25, fromPlatform: true});
 await flush();
 check('离页后的设置和字数上限回包不重画', byId('li-editor').disabled && byId('li-count').textContent === oldCount);
+
+settingsByRoom['501'] = {...blankSettings, enabled: true};
+settingsByRoom['502'] = {...blankSettings, enabled: true, perMinute: 8};
+await openSettings('501');
+editRate(13);
+byId('li-gift-template').value = '谢谢{用户}';
+byId('li-gift-template').dispatchEvent({type: 'input'});
+globalThis.__store.effects = {};
+await page.reload();
+const firstCount = barCount;
+await openSettings('502');
+const otherRateWithDraft = byId('li-per-minute').value;
+const otherDraftLink = byId('li-other-drafts')?.querySelector('a');
+const otherDraftCount = page.changeCount();
+location.hash = '#/log';
+page.leave();
+await page.reload();
+await page.refresh();
+await openSettings('501');
+check('换主播或换页后，未保存的设置没有悄悄丢失', firstCount === 1 && otherDraftCount === 1
+  && Number(otherRateWithDraft) === 8 && otherDraftLink?.getAttribute('href') === '#/live-interact/bilibili/501'
+  && otherDraftLink.textContent.includes('示例主播') && !byId('li-save') && !byId('li-settings-result').textContent.includes('尚未保存')
+  && Number(byId('li-per-minute').value) === 13 && byId('li-gift-template').value === '谢谢{用户}',
+  '换回甲后的上限=' + byId('li-per-minute').value + '，乙页的改动数=' + otherDraftCount);
+await resetSettings();
+
+await openSettings('501');
+editRate(12);
+await openSettings('502');
+editRate(14);
+const beforeBoth = calls.length;
+await page.save();
+const both = settingsPosts(beforeBoth).map(({body}) => [body.uid, body.settings.perMinute]).sort();
+check('两位主播的草稿都提交，设置没有存到另一位名下', JSON.stringify(both) === JSON.stringify([['501', 12], ['502', 14]])
+  && barCount === 0 && settingsByRoom['501']?.perMinute === 12 && settingsByRoom['502']?.perMinute === 14,
+  '提交=' + JSON.stringify(both) + '，剩余改动数=' + barCount);
+await resetSettings();
+
+const rejection = '礼物答谢话术最多 60 字';
+settingsRejections.set('501', rejection);
+await openSettings('501');
+editRate(15);
+byId('li-gift-template').value = '长'.repeat(61);
+byId('li-gift-template').dispatchEvent({type: 'input'});
+await openSettings('502');
+editRate(16);
+await page.save();
+const rejectionOnOtherPage = byId('li-other-drafts')?.textContent;
+await openSettings('501');
+check('部分保存失败后，留下被拒的草稿和原文，只扣掉成功的改动', barCount === 1 && page.changeCount() === 1
+  && Number(byId('li-per-minute').value) === 15 && byId('li-gift-template').value.length === 61
+  && byId('li-settings-result').textContent.includes(rejection)
+  && rejectionOnOtherPage?.includes(rejection) && !settingsByRoom['501'] && settingsByRoom['502']?.perMinute === 16,
+  '剩余改动数=' + barCount + '，甲的表单上限=' + byId('li-per-minute').value
+    + '，乙的已存上限=' + settingsByRoom['502']?.perMinute + '，甲的提示=' + byId('li-settings-result').textContent);
+await resetSettings();
+
+await openSettings('501');
+editRate(9);
+await openSettings('502');
+editRate(10);
+const beforeDiscard = calls.length;
+await page.reload();
+const afterDiscard = byId('li-per-minute').value;
+await openSettings('501');
+check('放弃清掉两位主播的草稿、还原服务端设置且不发送保存请求', barCount === 0 && page.changeCount() === 0
+  && Number(afterDiscard) === blankSettings.perMinute && Number(byId('li-per-minute').value) === blankSettings.perMinute
+  && settingsPosts(beforeDiscard).length === 0,
+  '放弃后乙的上限=' + afterDiscard + '，甲的上限=' + byId('li-per-minute').value
+    + '，保存请求=' + settingsPosts(beforeDiscard).length);
+await resetSettings();
 
 finish();
