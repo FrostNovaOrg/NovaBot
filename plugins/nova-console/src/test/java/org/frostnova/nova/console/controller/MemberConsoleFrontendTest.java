@@ -45,7 +45,7 @@ class MemberConsoleFrontendTest {
     // 只有一位主播的成员在简化导航中找不到已安装的外发箱。
     @Test void singleStreamerMemberCanReachOutbox() throws Exception { run("outbox-nav"); }
 
-    @ParameterizedTest @ValueSource(strings = {"member-parent-nav", "outbox-parent-nav"})
+    @ParameterizedTest @ValueSource(strings = {"member-parent-nav", "outbox-parent-nav", "home-parent-nav", "unavailable-push-parent-nav"})
     void memberNavigationKeepsReachablePagesWhenPluginDeclaresParent(String mode) throws Exception { run(mode); }
 
     // 重新打开控制台后应重新数授权名单，不能沿用上一回的一人或多人界面。

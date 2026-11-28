@@ -273,16 +273,24 @@ function navIcon(meta) {
   return NAV_ICON_SHELL + (shape || NAV_ICON_DEFAULT) + '</svg>';
 }
 
-/** 父页对当前账号可用时，子页使用它的导航入口。 */
-function hasNavParent(parent) {
-  if (Object.hasOwn(PAGE_TAB, parent)) {
-    return store.role !== 'MEMBER' || MEMBER_BUILTIN_PAGES.has(parent);
+/** 主导航与侧栏菜单里对当前账号开放的入口。 */
+function navEntry(id) {
+  const link = id === 'api-tokens' ? $('#side-api-tokens') : $('#nav')?.querySelector('[data-page="' + id + '"]');
+  return link && !link.hidden && link.style.display !== 'none' ? link : null;
+}
+
+/** 角色与单主播视图定好入口后，再决定哪些插件页使用父入口。 */
+function groupTopPageLinks() {
+  const candidates = store.pages.filter(meta => meta.slot === SLOT_TOP && meta.parent && navEntry(meta.parent));
+  // 先收齐候选页再移除入口，避免两级归属或互指受清单顺序影响。
+  const ids = new Set(candidates.map(meta => meta.id));
+  for (const meta of candidates) {
+    if (!ids.has(meta.parent)) navEntry(meta.id)?.remove();
   }
-  return store.pages.some(page => page.slot === SLOT_TOP && page.id === parent);
 }
 
 /**
- * 整页容器追加到主区，有独立入口时再加入导航。
+ * 整页容器追加到主区，入口按清单顺序排在首页与连接之间。
  *
  * 入口是「图标在前、文字在后」，与内置四条同形：先写图标再补文字，
  * 反过来写的话，后一句会把前一句整块换掉，而屏幕上只是又少了一个图标。
@@ -293,20 +301,14 @@ function mountTopPage(meta) {
   topPageIds.add(meta.id);
 
   const nav = $('#nav');
-  if (nav && (!meta.parent || !hasNavParent(meta.parent))) {
+  if (nav) {
     const link = el('a');
     link.href = '#/' + meta.id;
     link.dataset.page = meta.id;
     link.innerHTML = navIcon(meta);
     link.append(meta.displayName);
 
-    let before = nav.querySelector('[data-page="settings"]');
-    if (meta.id === 'streamers' || meta.id === 'push') {
-      // 旧录包里推送先到，两项仍按主播、推送的顺序紧接首页。
-      const previous = meta.id === 'push' ? nav.querySelector('[data-page="streamers"]') : null;
-      before = (previous || nav.querySelector('[data-page="home"]'))?.nextElementSibling || null;
-    }
-    nav.insertBefore(link, before);
+    nav.insertBefore(link, nav.querySelector('[data-page="links"]'));
     // 动态入口也支持再点当前项时刷新。
     link.addEventListener('click', () => { if (location.hash === link.getAttribute('href')) applyRoute(); });
   }
@@ -823,7 +825,7 @@ function applyRoute(withData = true) {
   route = name;
 
   const parent = topPage?.meta.parent;
-  const navPage = parent && hasNavParent(parent) ? parent : name;
+  const navPage = parent && !navEntry(name) && navEntry(parent) ? parent : name;
   document.querySelectorAll('#nav a').forEach(a => {
     if (a.dataset.page === navPage) a.setAttribute('aria-current', 'page');
     else a.removeAttribute('aria-current');
@@ -1070,6 +1072,7 @@ function startConsole() {
       await mountPages(attempt);
       if (!attempt.active) return;
       applySingleStreamerView();
+      groupTopPageLinks();
       clearTimeout(attempt.timer);
       $('#startup').style.display = 'none';
       store.authReady = true;
