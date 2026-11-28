@@ -13,6 +13,7 @@ const unchanged = mode.startsWith('unchanged-');
 const parentNav = mode.endsWith('-parent-nav');
 const homeParent = mode === 'home-parent-nav';
 const pushUnavailable = mode === 'unavailable-push-parent-nav';
+const streamerChildren = mode === 'streamers' || mode === 'single-narrow';
 const recovery = ['slow-plugins', 'retry-plugins', 'retry-member-plugins', 'plugin-version', 'plugin-version-next', 'missing-main', 'fallback-started'].includes(mode);
 const startup = mode.startsWith('loading-') || mode.startsWith('sidebar-');
 const role = mode === 'retry-member-plugins' ? 'MEMBER' : (recovery || mode === 'sidebar-admin' || (mode.startsWith('loading-') && !mode.startsWith('loading-member-')) || mode === 'admin' || mode === 'unchanged-admin-one') ? 'ADMIN' : mode === 'legacy' ? undefined : mode === 'unknown' ? 'OTHER' : 'MEMBER';
@@ -147,7 +148,9 @@ const pages = [...(mode === 'legacy' ? [pushPage, streamersPage] : [streamersPag
   {id: 'advanced', displayName: '高级插件', script: 'advanced.js', slot: 'settings'}];
 if (mode === 'outbox-nav' || parentNav) pages.push({id: 'outbox', displayName: '外发箱', script: 'outbox.js', slot: 'top'});
 if (parentNav) pages.push({id: 'history', displayName: '记录', script: 'history.js', slot: 'top', parent: homeParent ? 'home' : 'push'});
+if (streamerChildren) pages.push({id: 'history', displayName: '主播记录', script: 'history.js', slot: 'top', parent: 'streamers'});
 const accessiblePages = ['home', ...pages.filter(page => page.slot === 'top' && (!pushUnavailable || page.id !== 'push')).map(page => page.id)];
+if (streamerChildren) pages.push({id: 'private-records', displayName: '管理记录', script: 'history.js', slot: 'top', parent: 'streamers'});
 let pending = 0;
 const fetch = async (url, options = {}) => {
   pending++; requests.push([options.method || 'GET', String(url)]);
@@ -163,7 +166,7 @@ const fetch = async (url, options = {}) => {
     : path === '/pages' ? {pages, accessiblePages}
     : path.startsWith('/timeline') ? {events: path.includes('problems=true') ? timeline : [...timeline,
       {at: Date.now(), type: 'LIVE_START', level: 'info', text: '开始直播'}]}
-    : single && path === '/streamers/bilibili/71001' ? ownDetail
+    : (single || streamerChildren) && path === '/streamers/bilibili/71001' ? ownDetail
     : single && path.startsWith('/streamers/bilibili/71001/live?') ? {success: true, living: ownDetail.living,
       since: ownDetail.since, revenue: liveRevenue, messages: 34, metrics: {online_count: 56}, series: {}}
     : path === '/login' ? {success: false, message: '成员不能使用这一项'}
@@ -587,6 +590,13 @@ if (single) {
     assert.match($('#sd-body').textContent, /暂无归档/);
   });
 }
+if (streamerChildren) await check('成员主播详情只提供清单中可用的子页', async () => {
+  await go('#/streamers/bilibili/71001');
+  const actions = $('#sd-head').querySelector('.sh-side').querySelectorAll('a');
+  assert.deepEqual(actions.map(a => [a.textContent, a.href]), [
+    ['推送设置', '#/push/71001'], ['主播记录', '#/history/bilibili/71001'],
+  ]);
+});
 if (mode === 'outbox-nav') await check('只管一位主播的成员在导航找不到外发箱', async () => {
   const link = $('#nav').querySelector('[data-page="outbox"]');
   assert.ok(visible(link), '外发箱入口应可见');
