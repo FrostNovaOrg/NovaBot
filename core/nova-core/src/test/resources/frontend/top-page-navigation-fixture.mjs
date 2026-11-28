@@ -159,12 +159,19 @@ await check('两个插件页互指时，各自保有入口和高亮', async () =
   }
 });
 
-const installed = await mount(['streamers', 'push', 'outbox', 'live-interact'].map(id => top(id)));
-await check('管理员导航八项按新顺序且均可打开', () => {
-  assert.deepEqual(installed.nav(), ['home', 'streamers', 'push', 'outbox', 'live-interact', 'links', 'log', 'settings']);
+const installed = await mount([top('streamers'), top('push'), top('outbox', {parent: 'push'}),
+  top('live-interact', {parent: 'streamers'})]);
+await check('装齐插件时管理员导航六项，子页可直达并点亮父页', () => {
+  assert.deepEqual(installed.nav(), ['home', 'streamers', 'push', 'links', 'log', 'settings']);
   for (const id of installed.nav()) {
     assert.equal(installed.open('#/' + id).id, 'page-' + id);
     assert.equal(installed.current(), id);
+  }
+  assert.equal(installed.open('#/outbox').id, 'page-outbox');
+  assert.equal(installed.current(), 'push');
+  for (const hash of ['#/live-interact', '#/live-interact/bilibili/501']) {
+    assert.equal(installed.open(hash).id, 'page-live-interact');
+    assert.equal(installed.current(), 'streamers');
   }
 });
 

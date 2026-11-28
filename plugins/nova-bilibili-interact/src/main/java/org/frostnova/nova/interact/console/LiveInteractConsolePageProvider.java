@@ -9,10 +9,9 @@ import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import java.util.List;
 
 /**
- * 「直播间互动」页：选发弹幕用哪个账号、试发一条
+ * 「直播间互动」页：管理一位主播的试发、自动弹幕设置和发送记录
  * <p>
- * 与首页、推送、主播并列的一整页，地址 {@code #/live-interact}，只给管理员看：成员的导航里没有这一项，
- * 这一页调的接口也一律只给管理员。插件挪走，入口跟着消失。
+ * 只给管理员看的主播详情子页，清单地址为 {@code #/live-interact}。
  */
 @NovaComponent
 @ConditionalOnProperty(name = "novabot.core.config-ui.enabled", havingValue = "true", matchIfMissing = true)
@@ -45,6 +44,11 @@ public class LiveInteractConsolePageProvider implements ConsolePageProvider, Con
     @Override
     public ConsolePageSlot slot() {
         return ConsolePageSlot.TOP;
+    }
+
+    @Override
+    public String parent() {
+        return "streamers";
     }
 
     /**

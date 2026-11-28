@@ -46,6 +46,12 @@ import static org.mockito.Mockito.verifyNoInteractions;
 @DisplayName("直播间互动插件的装配")
 class InteractPluginWiringTest {
     @Test
+    @DisplayName("直播间互动从主播详情进入")
+    void liveInteractBelongsToStreamers() {
+        assertEquals("streamers", new LiveInteractConsolePageProvider().parent());
+    }
+
+    @Test
     @DisplayName("不往容器里多放监听账号那几类组件，自己的几样各一份，建好容器不发请求")
     void wiresWithoutTouchingListenerComponents() {
         HttpUtil http = mock(HttpUtil.class);

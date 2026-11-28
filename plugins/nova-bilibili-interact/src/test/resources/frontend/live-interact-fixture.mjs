@@ -24,6 +24,7 @@ const STUBS = {
     export const esc = value => String(value ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;')
       .replace(/>/g, '&gt;').replace(/"/g, '&quot;');
   `),
+  'store.js': encode('export const store = globalThis.__store;'),
 };
 const source = readFileSync(new URL('plugins/nova-bilibili-interact/src/main/resources/config-ui-pages/live-interact.js', root), 'utf8')
   .replace(/from '\.\/([^']+)'/g, (_, file) => {
@@ -35,14 +36,21 @@ let timers = 0;
 globalThis.setTimeout = () => { timers++; return timers; };
 globalThis.setInterval = () => { timers++; return timers; };
 globalThis.clearTimeout = () => {};
+globalThis.location = {hash: ''};
+globalThis.__store = {pages: [
+  {id: 'streamers', displayName: '主播'},
+  {id: 'live-interact', displayName: '直播间互动', parent: 'streamers'},
+]};
 
 const KEY = 'novabot.bilibili.interact.danmaku.account';
+const removedUid = '9007199254740993';
 let state = {
   success: true, choice: 'speaker', settingKey: KEY,
   choices: [{value: 'speaker', label: '单独的发言账号'}, {value: 'listener', label: '和监听直播间用的同一个账号'}],
   account: {usable: false, failure: 'NO_ACCOUNT', name: '发言账号', uid: null,
     reason: '选的是单独的发言账号，但还没有登录发言账号，这条没发。请到「连接」页的「哔哩哔哩发言账号」卡上扫码登录'},
   rooms: [{uid: '501', name: '示例主播', roomId: '1001'}, {uid: '502', name: '另一位', roomId: '1002'}],
+  historyRooms: [{uid: '501', name: '示例主播'}, {uid: removedUid, name: '旧主播'}],
   minInterval: 3, pauseMinutes: 5, defaultLimit: 20,
 };
 const defaultThanksTemplates = {gift: '感谢 {用户} 赠送的 {礼物}', membership: '感谢 {用户} 开通{等级}',
@@ -108,20 +116,108 @@ function check(name, ok, detail) {
 }
 const byId = id => section.querySelector('#' + id);
 const sends = () => calls.filter(call => call.path === '/interact/danmaku/test');
+const open = (tail = '', sub = 'bilibili') => {
+  location.hash = '#/live-interact' + (tail ? '/' + sub + '/' + tail : '');
+  return page.refresh({sub: tail ? sub : '', tail});
+};
+const callsFor = (start, uid) => calls.slice(start).filter(call => call.path !== '/interact/danmaku/state')
+  .every(call => (call.body?.uid ?? new URLSearchParams(call.path.split('?')[1]).get('uid')) === uid);
+const hasLink = (href, words) => section.querySelectorAll('a').some(link =>
+  link.getAttribute('href') === href && link.textContent.includes(words));
+function finish() {
+  if (failures.length) {
+    console.error('跑了 ' + checks + ' 格，红 ' + failures.length + ' 格');
+    failures.forEach(line => console.error('  ' + line));
+    process.exit(1);
+  }
+  console.log('跑了 ' + checks + ' 格，全绿');
+}
+
+// —— 用地址选主播 ——
+await open();
+check('旧地址列出主播及自动发弹幕开关和历史主播', hasLink('#/live-interact/bilibili/501', '示例主播')
+  && hasLink('#/live-interact/bilibili/502', '另一位')
+  && hasLink('#/live-interact/bilibili/' + removedUid, '旧主播 · 已移除')
+  && section.textContent.includes('自动发弹幕：关'));
+check('清单只读取状态，仍可去连接页改账号', calls.length === 1 && calls[0].path === '/interact/danmaku/state'
+  && hasLink('#/links', '去连接页改'));
+
+let start = calls.length;
+await open(removedUid);
+check('已移除主播只看到记录，只读取状态与这个 UID 的记录', byId('li-history') && !byId('li-send') && !byId('li-save')
+  && section.querySelector('h2').textContent.includes('旧主播 · 已移除')
+  && calls.slice(start).map(call => call.path).join(' ') ===
+    '/interact/danmaku/state /interact/danmaku/history?uid=' + removedUid + '&page=1');
+
+for (const [sub, tail] of [['bilibili', '999'], ['bilibili', 'abc'], ['other', '502'], ['bilibili', '%']]) {
+  start = calls.length;
+  await open(tail, sub);
+  check('没有可用主播的地址给出说明与返回链接', section.textContent.includes('这位主播现在不能设置直播间互动')
+    && section.querySelectorAll('a').some(link => link.textContent.includes('返回'))
+    && calls.slice(start).every(call => call.path === '/interact/danmaku/state'), location.hash);
+}
+
+start = calls.length;
+const hidden = section.textContent;
+location.hash = '#/settings';
+await page.refresh();
+check('别页整体刷新时没有请求和页面更改', calls.length === start && section.textContent === hidden);
+
+state.rooms[0].autoEnabled = true;
+const rooms = state.rooms;
+await open();
+check('清单区分自动发弹幕开和关', hasLink('#/live-interact/bilibili/501', '自动发弹幕：开')
+  && hasLink('#/live-interact/bilibili/502', '自动发弹幕：关'));
+state.rooms = [];
+await page.refresh();
+check('没有可设主播时显示原提示，仍可查历史', section.textContent.includes('添加一位哔哩哔哩主播，才能试发')
+  && hasLink('#/streamers', '主播') && hasLink('#/live-interact/bilibili/' + removedUid, '旧主播'));
+state.rooms = rooms;
+state.rooms[0].autoEnabled = false;
+
+start = calls.length;
+location.hash = '#/live-interact/bilibili/%35%30%32';
+await page.refresh();
+check('无参数刷新从地址取出 UID，试发上限、设置和记录都用该 UID',
+  callsFor(start, '502') && ['/limit?uid=502', '/settings?uid=502', '/history?uid=502&page=1']
+    .every(path => calls.slice(start).some(call => call.path === '/interact/danmaku' + path)), JSON.stringify(calls.slice(start)));
+check('主播页画主播名与详情返回链接，三个主播下拉都移除',
+  section.querySelector('h2').textContent.includes('另一位') && hasLink('#/streamers/bilibili/502', '‹ 返回主播')
+  && ['li-room', 'li-settings-room', 'li-history-room'].every(id => !byId(id)));
+
+start = calls.length;
+byId('li-text')?.dispatchEvent({type: 'input'});
+byId('li-send')?.click();
+if (release) release();
+await flush();
+byId('li-save')?.click();
+await flush();
+check('试发与保存都向地址指定的主播提交', callsFor(start, '502')
+  && calls.slice(start).some(call => call.path === '/interact/danmaku/test' && call.method === 'POST')
+  && calls.slice(start).some(call => call.path === '/interact/danmaku/settings' && call.method === 'POST'),
+  JSON.stringify(calls.slice(start)));
+
+globalThis.__store.pages.shift();
+await open('501');
+check('缺主播页也能管理当前主播，页头无主播详情链接',
+  byId('li-send') && byId('li-save') && byId('li-history') && !hasLink('#/streamers/bilibili/501', '返回主播'));
+globalThis.__store.pages.unshift({id: 'streamers', displayName: '主播'});
+
+if (failures.length) finish();
+delete settingsByRoom['502'];
+calls.length = 0;
 
 // —— 进页 ——
-await page.refresh();
+await open('501');
 await flush();
 check('页面上有「所有人都看得见」的提醒', byId('li-reminder').textContent.includes('试发的内容直播间里所有人都看得见'));
 const summary = byId('li-summary');
 check('摘要显示当前账号与可用状态', summary.textContent.includes('发言账号') && summary.textContent.includes('不可用'));
 check('摘要链接到连接页', summary.querySelector('a')?.getAttribute('href') === '#/links');
 check('互动页没有发送账号单选', !section.querySelectorAll('input').some(input => input.type === 'radio'));
-check('主播下拉里有已添加的主播', byId('li-room').innerHTML.includes('示例主播') && byId('li-room').innerHTML.includes('房间 1001'));
 check('进页不发弹幕', sends().length === 0, JSON.stringify(calls));
 check('进页只读状态、上限、所选主播设置与记录',
-  calls.every(call => call.method === 'GET' && ['/interact/danmaku/state', '/interact/danmaku/limit?uid=501',
-    '/interact/danmaku/settings?uid=501', '/interact/danmaku/history?uid=501&page=1'].includes(call.path)), JSON.stringify(calls));
+  callsFor(0, '501') && calls.every(call => call.method === 'GET'), JSON.stringify(calls));
 check('不轮询', timers === 0, '排了 ' + timers + ' 次定时器');
 
 // —— 字数 ——
@@ -129,10 +225,15 @@ byId('li-text').value = '你好呀';
 byId('li-text').dispatchEvent({type: 'input'});
 check('显示已输入字数与上限', byId('li-count').textContent.includes('已输入 3 字') && byId('li-count').textContent.includes('最多 20 字'),
   byId('li-count').textContent);
-byId('li-room').value = '502';
-byId('li-room').dispatchEvent({type: 'change'});
+byId('li-per-minute').value = '17';
+byId('li-per-minute').dispatchEvent({type: 'input'});
+byId('li-outcome').value = 'DROPPED';
+byId('li-outcome').dispatchEvent({type: 'change'});
+await open('502');
 await flush();
 check('换了主播就换这个房间的上限', byId('li-count').textContent.includes('最多 30 字'), byId('li-count').textContent);
+check('换主播后丢弃前一位的设置草稿和记录筛选', Number(byId('li-per-minute').value) === 6
+  && !byId('li-outcome').value && byId('li-history').textContent.includes('第一条'));
 check('超出上限时字数标红', (() => {
   byId('li-text').value = '一'.repeat(31);
   byId('li-text').dispatchEvent({type: 'input'});
@@ -142,6 +243,9 @@ byId('li-text').value = '你好';
 byId('li-text').dispatchEvent({type: 'input'});
 
 // —— 试发：点两下只发一条，结果回来之前按钮是灰的 ——
+byId('li-per-minute').value = '11';
+byId('li-per-minute').dispatchEvent({type: 'input'});
+start = calls.length;
 byId('li-send').click();
 byId('li-send').click();
 byId('li-text').dispatchEvent({type: 'keydown', key: 'Enter', preventDefault() {}});
@@ -154,6 +258,9 @@ release();
 await flush();
 check('结果用一句人话显示', byId('li-result').textContent.includes('已发出'), byId('li-result').textContent);
 check('结果回来之后又能点', byId('li-send').disabled === false);
+check('试发后仍在当前主播页，未保存设置保留', section.querySelector('h2').textContent.includes('另一位')
+  && Number(byId('li-per-minute').value) === 11 && byId('li-settings-result').textContent.includes('尚未保存')
+  && callsFor(start, '502'));
 
 sendReply = {success: true, sent: false, uncertain: false, failure: 'TOO_FAST', failureText: '发得太快或重复',
   message: '同一个账号两条弹幕之间至少隔 3 秒，这条来得太快，没发（不排队）。稍等再发'};
@@ -185,6 +292,8 @@ check('连接中断时引导管理员核实发送结果', byId('li-result').text
   && byId('li-result').textContent.includes('发送记录'), byId('li-result').textContent);
 
 // 关着总开关还能编辑下方内容，或把甲的定时计划存到了乙的直播间。
+await open('501');
+await flush();
 check('总开关关闭时显示原因且设置置灰', byId('li-features').disabled && !byId('li-off-note').hidden);
 byId('li-enabled').checked = true;
 byId('li-enabled').dispatchEvent({type: 'change'});
@@ -210,8 +319,7 @@ planRow().querySelector('.li-remove').click();
 byId('li-save').click();
 await flush();
 check('删除计划后保存了空列表', settingsByRoom['501'].plans.length === 0);
-byId('li-settings-room').value = '502';
-byId('li-settings-room').dispatchEvent({type: 'change'});
+await open('502');
 await flush();
 check('切换到另一位主播后显示自己的开关', !byId('li-enabled').checked && byId('li-features').disabled);
 
@@ -224,15 +332,12 @@ byId('li-outcome').dispatchEvent({type: 'change'});
 await flush();
 check('筛选后回第一页并显示原因', byId('li-page').textContent.includes('1 / 1') && byId('li-history').textContent.includes('排队已满'));
 
-// 切换主播后预览用了试发房间的上限，或改了话术和免费礼物开关却没有保存。
+// 预览用了前一位主播的字数上限，或改了话术和免费礼物开关却没有保存。
 const thanksKeys = Object.keys(defaultThanksTemplates);
 check('五种答谢都有独立开关且默认关闭', thanksKeys.every(key => byId('li-' + key) && !byId('li-' + key).checked));
 if (byId('li-gift')) {
   byId('li-enabled').checked = true;
   byId('li-enabled').dispatchEvent({type: 'change'});
-  byId('li-room').value = '501';
-  byId('li-room').dispatchEvent({type: 'change'});
-  await flush();
   check('预览显示当前设置房间的上限和默认话术', byId('li-gift-preview').textContent.includes('小花花x3')
     && byId('li-gift-count').textContent.includes('30 字'));
   byId('li-gift').checked = true;
@@ -348,21 +453,14 @@ if (visitorSwitch) {
   check('串门话术预览展开四个占位符', byId('li-pkFanWelcome-preview').textContent === '另一位欢迎小蓝家的小明（蓝星）');
   byId('li-save').click();
   await flush();
-  byId('li-settings-room').value = '501';
-  byId('li-settings-room').dispatchEvent({type: 'change'});
+  await open('501');
   await flush();
   check('另一位主播保留默认串门设置', !byId('li-pkFanWelcome').checked
     && Number(byId('li-pkFanWelcomeLimit').value) === 3 && !byId('li-pkFanWelcome-template').value);
-  byId('li-settings-room').value = '502';
-  byId('li-settings-room').dispatchEvent({type: 'change'});
+  await open('502');
   await flush();
   check('换回主播读到保存的开关、上限和话术', byId('li-pkFanWelcome').checked
     && Number(byId('li-pkFanWelcomeLimit').value) === 12 && byId('li-pkFanWelcome-template').value === template);
 }
 
-if (failures.length) {
-  console.error('跑了 ' + checks + ' 格，红 ' + failures.length + ' 格');
-  failures.forEach(line => console.error('  ' + line));
-  process.exit(1);
-}
-console.log('跑了 ' + checks + ' 格，全绿');
+finish();
