@@ -434,7 +434,7 @@ public class CommandDispatcher {
     }
 
     private void sendCommandReply(NovaRemoteMessageEvent event, CommandContext context, CommandReply reply) {
-        Runnable publish = context.getChoiceListPublication();
+        Runnable publish = context.choiceListPublication();
         if (publish == null) {
             reply(event, context.getType(), reply.content(), context.getChannel());
             return;

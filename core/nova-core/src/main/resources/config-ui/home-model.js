@@ -432,7 +432,7 @@ function todos(status, login, chain, fresh, pages, pluginDone, terms, botFailure
     });
   }
 
-  // 有新版。排在最后：它是软的——不升级机器照常跑，不该把「重新登录 NapCat」这类
+  // 有新版。排在最后：它是软的——不升级机器照常跑，不该把重新登录机器人这类
   // 不动就一直不好的事压下去。href 指向站外说明，渲染那一侧按 http 开头给它新开一页。
   // 地址不是 http(s) 时 href 留空、不出链接：它来自新版来源的回包，可能是一段 javascript:。
   // 首装机器到不了这里：服务器对配置文件还没建立的机器不下发 update 块，
@@ -581,7 +581,7 @@ export function homeModel(status, login, timeline, pages, pluginDone, terms) {
   // 待办看探针原级：暂停／静音会把这一段改成熄灯，真掉线时待办仍要出
   const missingBot = disabled && !bot.length && !senders.length;
   const botFailure = bot.find(item => item.lamp === 'err') || (missingBot ? {reason: 'unconfigured'} : null);
-  if (disabled) chain.bot.channelNote = disabled.name + ' 已停用';
+  if (disabled) chain.bot.channelNote = disabled.name + '已停用';
   if (missingBot) chain.bot.stateText = '尚未连接机器人';
 
   if (fresh) {

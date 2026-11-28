@@ -78,10 +78,12 @@ if (process.argv[2] === 'send') {
     'confirm.js': encodeModule('export const ask = globalThis.askAboutChannel;')
   });
   const toggle = nodes['#bot-channel-enabled'];
-  renderBotChannel('bot', {enabled: true, name: 'NapCat', key: 'enabled'}, async () => {});
+  renderBotChannel('bot', {enabled: true, name: 'NapCat 机器人', key: 'enabled'}, async () => {});
+  assert.equal(nodes['#bot-channel-label'].textContent, '启用 NapCat 机器人');
   toggle.checked = false;
   await toggle.onchange();
-  assert.deepEqual(saved, [], '取消确认仍停用了 NapCat 通道');
+  assert.deepEqual(saved, [], '取消确认仍停用了 NapCat 机器人');
+  assert.equal(questions.at(-1).title, '停用 NapCat 机器人？');
   assert.match(questions.at(-1).body, /群|好友/);
   assert.equal(toggle.checked, true);
   confirm = true;

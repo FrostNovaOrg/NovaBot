@@ -41,10 +41,12 @@ public record NovaApiToken(String id, String accountId, String name, List<String
         return !revoked() && !expired(now);
     }
 
+    /** 供核心使用，插件不要调用。 */
     public NovaApiToken usedAt(Instant when) {
         return new NovaApiToken(id, accountId, name, scopes, digest, issuedAt, expiresAt, when, revokedAt);
     }
 
+    /** 供核心使用，插件不要调用。 */
     public NovaApiToken revokedAt(Instant when) {
         return new NovaApiToken(id, accountId, name, scopes, digest, issuedAt, expiresAt, lastUsedAt, when);
     }

@@ -76,10 +76,17 @@ public class CommandContext {
     @Getter(AccessLevel.NONE)
     private boolean deferChoiceList;
 
+    @Getter(AccessLevel.NONE)
     private Runnable choiceListPublication;
 
+    /** 供核心使用，插件不要调用。 */
     public void deferChoiceListPublication() {
         deferChoiceList = true;
+    }
+
+    /** 读取回复发出时要执行的回调。供核心使用，插件不要调用。 */
+    public Runnable choiceListPublication() {
+        return choiceListPublication;
     }
 
     /** 在本次回复发出时启用待选清单。直接调用命令时立即启用。 */

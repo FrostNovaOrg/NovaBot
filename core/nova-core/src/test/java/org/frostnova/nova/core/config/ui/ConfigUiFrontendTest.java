@@ -23,8 +23,10 @@ import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import java.util.stream.Stream;
 
+import static org.junit.jupiter.api.Assertions.assertAll;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.junit.jupiter.api.Assertions.fail;
 
@@ -2652,6 +2654,9 @@ class ConfigUiFrontendTest {
             }
         });
         assertFalse(models.isEmpty(), "一份 *-model.js 也没找到，这条规矩没有落脚的地方");
+        String push = pageSources().get("push.js");
+        assertNotNull(push, "缺少推送页脚本");
+        models.put("push.js", push);
 
         List<String> hits = new ArrayList<>();
         models.forEach((name, text) -> {
@@ -2659,7 +2664,7 @@ class ConfigUiFrontendTest {
                 hits.add(name);
             }
         });
-        assertEquals(List.of(), hits, "视图模型源码不得出现 qq-onebot，显示名由接口下发；命中: " + hits);
+        assertEquals(List.of(), hits, "视图模型与推送页源码不得出现 qq-onebot，显示名由接口下发；命中: " + hits);
     }
 
     /**
@@ -3252,7 +3257,7 @@ class ConfigUiFrontendTest {
                 "setup.js", "setup-model.js", "home-model.js",
                 "settings-alert.js", "bot.js",
                 "settings-auth.js", "login.html");
-        List<String> words = List.of("QQ", "NapCat", "OneBot");
+        List<String> words = List.of("QQ", "NapCat", "OneBot", "qq-onebot");
         Path dir = frontendDir();
         List<String> hits = new ArrayList<>();
 
@@ -3296,6 +3301,18 @@ class ConfigUiFrontendTest {
 
         assertTrue(hits.isEmpty(),
                 "界面件非注释行仍有平台词，各件首个命中: " + String.join("；", hits));
+
+        String push = pageSources().get("push.js");
+        assertNotNull(push, "缺少推送页脚本");
+        String stranded = push.substring(push.indexOf("function renderStranded("), push.indexOf("function renderReportPalette("));
+        String report = push.substring(push.indexOf("function reportDestination("), push.indexOf("function liveReportActions("));
+        assertAll(
+                () -> assertTrue(stranded.contains("pushPlatformLabel(row.platform,")
+                                && !Pattern.compile("\\brow\\.platform\\s*\\+").matcher(stranded).find(),
+                        "滞留会话应显示平台标签"),
+                () -> assertTrue(report.contains("pushPlatformLabel(target.platform,")
+                                && !Pattern.compile("\\btarget\\.platform\\s*\\+").matcher(report).find(),
+                        "报告去向应显示平台标签"));
     }
 
     /**

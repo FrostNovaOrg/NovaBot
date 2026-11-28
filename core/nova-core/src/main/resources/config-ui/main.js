@@ -400,7 +400,7 @@ export function pageStatus(data) {
 function applyConnectionVocab() {
   const title = $('#card-bot .lc-hd b');
   if (title) {
-    title.textContent = phrase('bot.impl', v => '机器人（' + v + '）', '机器人');
+    title.textContent = phrase('bot.impl', v => v, '机器人');
   }
   const hint = $('#bot-intro');
   if (hint) {
@@ -412,12 +412,12 @@ function applyConnectionVocab() {
   if (entryHint) {
     entryHint.innerHTML = phrase('bot.platform', v => '扫码登录 ' + esc(v), '扫码登录聊天平台')
       + '、查看运行日志等操作需在'
-      + phrase('bot.impl', v => ' ' + esc(v) + ' 界面', '机器人界面')
+      + phrase('bot.program', v => ' ' + esc(v) + ' 界面', '机器人界面')
       + '中完成。已登录本控制台时<b>无需再次登录</b>，打开时将自动完成登录。';
   }
   const open = $('#bot-open');
   if (open) {
-    open.textContent = phrase('bot.impl', v => '打开 ' + v + ' 界面 ↗', '打开机器人界面 ↗');
+    open.textContent = phrase('bot.program', v => '打开 ' + v + ' 界面 ↗', '打开机器人界面 ↗');
   }
 }
 
@@ -530,6 +530,7 @@ export async function load(how) {
     store.senderList = st.senders || [];
     store.senderAdapters = st.senderAdapters || {};
     store.senderDisplayNames = st.senderDisplayNames || {};
+    store.botChannel = st.botChannel || null;
     // 某一位取回来的东西有问题时那句话由它自己说，这里只记一位「别替它清状态栏」：
     // 末尾那句 say('') 会把状态栏清空，不记的话那条提示刚显示就被自己抹掉
     const quiet = await sources;

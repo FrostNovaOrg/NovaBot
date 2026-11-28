@@ -149,7 +149,7 @@ sudo journalctl -u novabot@<目标版本> -n 200 --no-pager
 
 | 现象 | 原因 | 怎么修 |
 |---|---|---|
-| HTTP `Token 不正确` | 连接页「机器人（NapCat 等）」卡上填的「HTTP Token」与 OneBot 实现里配的不一致 | 两边核对，注意首尾空格 |
+| HTTP `Token 不正确` | 连接页「NapCat 机器人」卡上填的「HTTP Token」与 OneBot 实现里配的不一致 | 两边核对，注意首尾空格 |
 | HTTP `连不上` | OneBot 实现没启动，或地址端口填错 | 确认 NapCat 在跑；确认填的不是 Websocket 端口 |
 | HTTP `服务异常` | OneBot 实现自身状态异常 | 重启 NapCat |
 | 账号 `已掉线`（HTTP 正常） | QQ 登录态失效，接口照常返回 200，消息却谁也收不到 | 去 NapCat 的界面重新扫码登录 |

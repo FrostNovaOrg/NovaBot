@@ -380,10 +380,10 @@ const botPage = {id: 'qqbot', displayName: 'QQ 官方机器人', slot: 'links', 
 const napOk = OK_PROBES().find(p => p.scope === 'BOT');
 const napDown = probe(napOk.name, 'BOT', 'DOWN', '默认：账号已掉线', '', false, 'account');
 const officialOk = {...probe(botPage.displayName, 'BOT', 'OK', '已连接 · 小助手'), card: botPage.id};
-const pausedChannel = {name: 'NapCat', enabled: false, platforms: ['qq-onebot']};
+const pausedChannel = {name: 'NapCat 机器人', enabled: false, platforms: ['qq-onebot']};
 for (const officialHealth of [[], [officialOk], [{...officialOk, level: 'DOWN'}]]) {
   const home = homeModel({...freshStatus, senders: ['qq-onebot'], health: officialHealth, botChannel: pausedChannel}, login(), timeline());
-  same(home.chain.bot.channelNote, 'NapCat 已停用', '首页明示主动停用');
+  same(home.chain.bot.channelNote, 'NapCat 机器人已停用', '首页明示主动停用');
   same(home.chain.bot.level, !officialHealth.length ? 'off' : officialHealth[0].level === 'OK' ? 'ok' : 'err',
     '停用后机器人状态跟随官方连接');
   same(home.fresh, !officialHealth.length, '保留的 NapCat 平台名不会遮掉未配置机器人的提示');
@@ -423,11 +423,12 @@ if (tileFails.length) {
 }
 console.log('待办／步骤表\t跑了 ' + tileChecks + ' 格，全绿');
 
-// ── terms 三档：有词＝适配器七键／无词＝{}／只缺 bot.impl ────────────────
+// ── terms 三档：有词／无词／只缺 bot.impl ────────────────
 // 三问各自 try/catch，末尾汇总，不得短路。待办标题那两问改走这里。
 const ADAPTER_TERMS = {
   'bot.platform': 'QQ',
-  'bot.impl': 'NapCat',
+  'bot.impl': 'NapCat 机器人',
+  'bot.program': 'NapCat',
   'bot.family': 'OneBot 实现',
   'bot.impl.hint': 'NapCat、Lagrange 等 OneBot 实现',
   'bot.target.group': '群号',
@@ -480,12 +481,12 @@ askPhrase('①有词', () => {
   mustEq(m.chain.bot.station, 'QQ', '站名');
   mustEq(m.chain.bot.sub, '群与好友', '站副');
   mustEq((homeOf(botDownPatch(), ADAPTER_TERMS).todos.find(x => x.key === 'bot') || {}).title,
-    '重新登录 NapCat', '重登');
+    '重新登录 NapCat 机器人', '重登');
   mustEq((homeOf(Object.assign({quiet: {active: true, start: '23:00', end: '08:00'}}, botDownPatch()),
     ADAPTER_TERMS).todos.find(x => x.key === 'bot') || {}).title,
-    '重新登录 NapCat', '静音且掉线重登');
+    '重新登录 NapCat 机器人', '静音且掉线重登');
   mustEq((homeOf(botUnreachablePatch(), ADAPTER_TERMS).todos.find(x => x.key === 'bot') || {}).title,
-    '连接 NapCat', '连上');
+    '连接 NapCat 机器人', '连上');
   mustEq((homeOf(botUnconfiguredPatch(), ADAPTER_TERMS).todos.find(x => x.key === 'bot') || {}).title,
     '连接机器人', '未配置');
 });

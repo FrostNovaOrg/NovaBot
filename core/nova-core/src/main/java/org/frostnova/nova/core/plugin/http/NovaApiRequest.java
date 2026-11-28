@@ -27,6 +27,7 @@ public final class NovaApiRequest {
 
     private JSONObject body;
 
+    /** 供核心使用，插件不要调用。 */
     public NovaApiRequest(HttpServletRequest servlet, NovaApiCaller caller, Map<String, String> variables) {
         this.servlet = servlet;
         this.caller = caller;

@@ -23,6 +23,7 @@ public final class ConsoleVocabularies {
     public static final Set<String> KEYS = Set.of(
             "bot.platform",
             "bot.impl",
+            "bot.program",
             "bot.family",
             "bot.impl.hint",
             "bot.target.group",

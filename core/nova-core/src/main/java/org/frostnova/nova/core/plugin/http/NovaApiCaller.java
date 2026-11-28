@@ -25,6 +25,7 @@ public final class NovaApiCaller {
 
     private final Predicate<String> adminOnly;
 
+    /** 供核心使用，插件不要调用。 */
     public NovaApiCaller(ConfigUiAccount account, NovaApiToken token, List<String> platforms, Predicate<String> adminOnly) {
         this.account = account;
         this.token = token;

@@ -12,6 +12,6 @@ class LinksActionsTest {
 
     @Test
     void napCatToggleConfirmsSavesAndRestoresOnFailure() throws Exception {
-        FrontendFixture.run(FIXTURE, "NapCat 通道开关即时保存与失败恢复", "channel");
+        FrontendFixture.run(FIXTURE, "NapCat 机器人开关即时保存与失败恢复", "channel");
     }
 }

@@ -46,6 +46,7 @@ public record NovaApiRoute(String method, String path, String scope, Handler han
         return new NovaApiRoute("POST", path, scope, handler);
     }
 
+    /** 供核心使用，插件不要调用。 */
     public static List<String> segments(String path) {
         return path.isEmpty() ? List.of() : List.of(path.split("/"));
     }

@@ -126,7 +126,9 @@ class PlatformChannelSwitchTest {
         properties.getAlert().setNum(12345L);
         var alerts = new QqAlertChannel(properties, messages, platforms, state);
         var tester = new OneBotConnectionTester(api, properties, connections);
-        assertFalse(tester.channelSwitch().orElseThrow().alertWarning().isEmpty());
+        var channel = tester.channelSwitch().orElseThrow();
+        assertEquals("NapCat 机器人", channel.name());
+        assertFalse(channel.alertWarning().isEmpty());
         properties.getAlert().setPlatform(OFFICIAL);
         assertTrue(tester.channelSwitch().orElseThrow().alertWarning().isEmpty());
         properties.getAlert().setPlatform(NAPCAT);
@@ -137,7 +139,7 @@ class PlatformChannelSwitchTest {
         messages.send(group(NAPCAT, "开播通知"));
         assertEquals(0, messages.getPendingCount());
         assertEquals(TimelineEventType.PUSH_PAUSED, timeline.get(0).type());
-        assertEquals("NapCat 通道已停用，没有发出", timeline.get(0).text());
+        assertEquals("NapCat 机器人已停用，没有发出", timeline.get(0).text());
         messages.send(Message.create(NAPCAT, PushTargetType.FRIEND, 12345L, "命令回复").get(0));
         assertEquals(0, messages.getPendingCount());
         assertEquals(TimelineEventType.PUSH_PAUSED, timeline.get(1).type());
@@ -145,7 +147,7 @@ class PlatformChannelSwitchTest {
         ReflectionTestUtils.setField(console, "messageSender", messages);
         var response = console.testMessage(JSONObject.of("platform", NAPCAT, "type", PushTargetType.GROUP.getCode(), "num", 12345));
         assertFalse(response.getBooleanValue("success"));
-        assertEquals("NapCat 通道已停用", response.getString("message"));
+        assertEquals("NapCat 机器人已停用", response.getString("message"));
         var dto = new MessageDTO();
         dto.setPlatform(NAPCAT);
         dto.setType(PushTargetType.GROUP);
@@ -154,7 +156,7 @@ class PlatformChannelSwitchTest {
         dto.setSequence(1L);
         dto.setCreateTime(System.currentTimeMillis());
         var external = controller.send(dto);
-        assertEquals("NapCat 通道已停用", external.getString("message"));
+        assertEquals("NapCat 机器人已停用", external.getString("message"));
         assertEquals(-1, external.getIntValue("code"));
         verify(api, never()).sendGroupMsg(any(), any());
         verify(api, never()).sendPrivateMsg(any(), any());
