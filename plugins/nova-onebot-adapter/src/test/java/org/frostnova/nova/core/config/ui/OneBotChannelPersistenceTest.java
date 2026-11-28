@@ -82,8 +82,9 @@ class OneBotChannelPersistenceTest {
         assertFalse(load(file).channelDisabled());
         try (var logs = Files.list(dir.resolve("console-audit"))) {
             var rows = Files.readAllLines(logs.findFirst().orElseThrow());
-            assertEquals(List.of("停用 NapCat 通道", "启用 NapCat 通道"),
-                    rows.stream().map(row -> JSONObject.parseObject(row).getString("description")).toList());
+            assertEquals(List.of("停用 NapCat 机器人", "启用 NapCat 机器人"),
+                    rows.stream().map(row -> JSONObject.parseObject(row).getString("description")).toList(),
+                    "操作记录应直接用机器人名称，避免多写「通道」");
         }
     }
 

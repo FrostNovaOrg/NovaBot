@@ -239,10 +239,9 @@ public class QqAlertChannel implements AlertChannel {
      */
     private SendResult validateCanSend(String platform) {
         if (senderService.getSender(platform).isEmpty()) {
+            String target = properties.ownsPlatform(platform) ? " " + robotLabel(platform) : "推送平台「" + platform + "」";
             String advice = "。请先到「连接」页添加这个机器人，再到「设置 → 告警」里把「发给谁」重新选一次。";
-            String reason = "没有找到推送平台「" + platform + "」" + advice;
-            String displayReason = properties.ownsPlatform(platform) ? "没有找到 " + robotLabel(platform) + advice : reason;
-            return SendResult.failedWithDisplayReason(reason, displayReason);
+            return SendResult.failed("没有找到" + target + advice);
         }
         return whyThisRobotCannotSend(platform);
     }
@@ -252,9 +251,10 @@ public class QqAlertChannel implements AlertChannel {
     }
 
     private SendResult robotFailure(String platform, String subject, String detail) {
-        String reason = "推送平台「" + platform + "」" + (subject.isEmpty() ? "的机器人" : subject) + detail;
-        String displayReason = properties.ownsPlatform(platform) ? robotLabel(platform) + subject + detail : reason;
-        return SendResult.failedWithDisplayReason(reason, displayReason);
+        if (properties.ownsPlatform(platform)) {
+            return SendResult.failed(robotLabel(platform) + subject + detail);
+        }
+        return SendResult.failed("推送平台「" + platform + "」" + (subject.isEmpty() ? "的机器人" : subject) + detail);
     }
 
     private List<Message> messagesOf(String platform, String subject, String content) {

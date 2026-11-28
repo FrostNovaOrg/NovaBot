@@ -23,6 +23,12 @@ class ContentLoadingTest {
     }
 
     @Test
+    @DisplayName("连接页卡头直接显示 NapCat 机器人，避免套上「机器人（…）」")
+    void botCardTitleUsesRobotNameWithoutWrapper() throws Exception {
+        FrontendFixture.run(FrontendFixture.fixture("content-loading-fixture.mjs"), "连接页卡头显示机器人名称", "bot-card-title");
+    }
+
+    @Test
     @DisplayName("占位延迟显现、跟随配色，减少动态效果时停止流光")
     void loadingAppearance() throws Exception {
         FrontendFixture.run(java.nio.file.Path.of("src/test/resources/frontend/content-loading-fixture.mjs").toAbsolutePath().toString(), "加载占位样式", "appearance");

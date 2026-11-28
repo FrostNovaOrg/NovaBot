@@ -377,7 +377,7 @@ public class AlertService implements SettingsAppliedListener {
             case FAILED -> {
                 log.error("测试 {} 告警通道失败: {}", channel.name(), r.reason(), r.cause());
                 yield new TestResult(TestResult.Status.FAILED, id, channel.name(),
-                        channel.name() + " 这一路发不出去：" + r.displayReason());
+                        channel.name() + " 这一路发不出去：" + r.reason());
             }
             case UNCERTAIN -> new TestResult(TestResult.Status.UNCERTAIN, id, channel.name(),
                     "请求已发出，但未收到 " + channel.name() + " 的响应，无法确定是否送达。请在 "

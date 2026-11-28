@@ -76,11 +76,6 @@ public class OneBotConnectionTester implements BotConnectionTester {
     }
 
     @Override
-    public String channelSwitchAuditName(ChannelSwitch channel) {
-        return OneBotAdapterPluginProperties.NapCat.PROGRAM_NAME;
-    }
-
-    @Override
     public Result test(String address, int httpPort, String httpToken) {
         if (properties.channelDisabled()) {
             return Result.failed(OneBotAdapterPluginProperties.NapCat.DISABLED_REASON, "请到连接页启用通道后再测试");

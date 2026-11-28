@@ -74,15 +74,6 @@ public class OneBotHealthProbe implements HealthProbe {
 
     @Override
     public HealthStatus check() {
-        return check(false);
-    }
-
-    @Override
-    public HealthStatus checkForConsole() {
-        return check(true);
-    }
-
-    private HealthStatus check(boolean console) {
         if (properties.channelDisabled()) return HealthStatus.ok(OneBotAdapterPluginProperties.NapCat.DISABLED_REASON);
         Map<String, OneBotConnectionState.Entry> all = state.all();
         if (all.isEmpty()) {
@@ -98,12 +89,9 @@ public class OneBotHealthProbe implements HealthProbe {
         HealthStatus.Level worst = HealthStatus.Level.OK;
         String reason = "";
         boolean multiple = all.size() > 1 || properties.getSenders().size() > 1;
-        String space = console ? "" : " ";
-        String possessive = space + "的";
 
         for (Map.Entry<String, OneBotConnectionState.Entry> item : all.entrySet()) {
-            String sender = item.getKey();
-            String name = console ? OneBotAdapterPluginProperties.robotLabel(sender, multiple) : sender;
+            String name = OneBotAdapterPluginProperties.robotLabel(item.getKey(), multiple);
             OneBotConnectionState.Status http = item.getValue().getHttp();
             OneBotConnectionState.Status account = item.getValue().getAccount();
             OneBotConnectionState.Status websocket = item.getValue().getWebsocket();
@@ -119,19 +107,19 @@ public class OneBotHealthProbe implements HealthProbe {
             if (http.kind() != OneBotConnectionState.Kind.OK) {
                 worst = HealthStatus.Level.DOWN;
                 reason = "unreachable";
-                advices.add(name + space + advise(http));
+                advices.add(name + advise(http));
             } else if (account.kind() == OneBotConnectionState.Kind.SERVICE_ABNORMAL) {
                 // 接口调得通不代表消息发得出去：账号掉线时一切看起来都正常，消息却无人收到
                 worst = HealthStatus.Level.DOWN;
                 if (!"unreachable".equals(reason)) {
                     reason = "account";
                 }
-                advices.add(name + possessive + " QQ 账号已掉线，接口仍可调用但消息不会送达，请到 OneBot 实现的界面重新扫码登录");
+                advices.add(name + "的 QQ 账号已掉线，接口仍可调用但消息不会送达，请到 OneBot 实现的界面重新扫码登录");
             } else if (websocket.kind() != OneBotConnectionState.Kind.OK
                     && websocket.kind() != OneBotConnectionState.Kind.DISABLED
                     && worst == HealthStatus.Level.OK) {
                 worst = HealthStatus.Level.DEGRADED;
-                advices.add(name + possessive + " Websocket " + websocket.detail() + "，消息仍可推送，但收不到群内事件");
+                advices.add(name + "的 Websocket " + websocket.detail() + "，消息仍可推送，但收不到群内事件");
             }
 
             // 慢与上面几项是并列的判据，不能放进同一条 else-if 链：
@@ -140,7 +128,7 @@ public class OneBotHealthProbe implements HealthProbe {
                 if (worst == HealthStatus.Level.OK) {
                     worst = HealthStatus.Level.DEGRADED;
                 }
-                advices.add(name + possessive + "接口调用已明显变慢（最近 " + OneBotConnectionState.LATENCY_SAMPLES
+                advices.add(name + "的接口调用已明显变慢（最近 " + OneBotConnectionState.LATENCY_SAMPLES
                         + " 次中位 " + format(slowMedian.get())
                         + "，最慢 " + item.getValue().getLatency().max().map(this::format).orElse("未知")
                         + "），接口仍然通，但带图的推送可能因超时被丢弃。"
