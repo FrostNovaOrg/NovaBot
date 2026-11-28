@@ -7,6 +7,8 @@ let root = null;
 let state = null;
 let loadError = '';
 let request = 0;
+let pageRequest = 0;
+let stateVersion = 0;
 let target = null;
 let pageActive = false;
 let view = '';
@@ -296,27 +298,43 @@ function drawOtherDrafts() {
   note.innerHTML = links.length ? '另有未保存的互动设置：' + links.join('、') : '';
 }
 
-async function load({refreshSettings = true} = {}) {
+async function load({refreshSettings = true, summaryOnly = false} = {}) {
   const requested = target;
   const mine = ++request;
+  if (!summaryOnly) pageRequest = mine;
+  const currentPageRequest = pageRequest;
   try {
     const res = await api('/interact/danmaku/state');
-    if (mine !== request || !isCurrentTarget(requested)) return;
+    if (currentPageRequest !== pageRequest || !isCurrentTarget(requested)) return;
     if (!res || !res.success) {
+      if (summaryOnly) return;
       loadError = (res && res.message) || '没取到直播间互动的状态';
     } else {
-      loadError = '';
-      if (state && (state.choice !== res.choice || state.account?.uid !== res.account?.uid)) {
-        Object.keys(limits).forEach(uid => delete limits[uid]);
-        limitRequests.clear();
+      if (!summaryOnly) loadError = '';
+      // 只刷新摘要的请求可以和页面载入并行；迟到的状态不能盖过已显示的更新。
+      if (mine > stateVersion) {
+        if (state && (state.choice !== res.choice || state.account?.uid !== res.account?.uid)) {
+          Object.keys(limits).forEach(uid => delete limits[uid]);
+          limitRequests.clear();
+        }
+        state = res;
+        stateVersion = mine;
+        drawSummary();
       }
-      state = res;
     }
   } catch (e) {
-    if (mine !== request || !isCurrentTarget(requested)) return;
+    if (summaryOnly || currentPageRequest !== pageRequest || !isCurrentTarget(requested)) return;
     loadError = '没取到直播间互动的状态：' + e.message;
   }
-  draw(refreshSettings);
+  if (!summaryOnly || view === 'list') draw(refreshSettings);
+}
+
+function drawSummary() {
+  const account = state.account || {};
+  const active = (state.rooms || []).filter(r => r.autoEnabled).map(r => r.name);
+  part('li-summary-text').textContent = (account.name || '发送账号') + (account.uid ? ' ' + account.uid : '')
+    + ' · ' + (account.pausedSeconds ? '暂停中' : account.usable ? '可用' : '不可用')
+    + '　|　自动发弹幕：' + (active.join('、') || '全部关闭');
 }
 
 function draw(refreshSettings) {
@@ -328,11 +346,6 @@ function draw(refreshSettings) {
     return;
   }
   const rooms = state.rooms || [];
-  const account = state.account || {};
-  const active = rooms.filter(r => r.autoEnabled).map(r => r.name);
-  part('li-summary-text').textContent = (account.name || '发送账号') + (account.uid ? ' ' + account.uid : '')
-    + ' · ' + (account.pausedSeconds ? '暂停中' : account.usable ? '可用' : '不可用')
-    + '　|　自动发弹幕：' + (active.join('、') || '全部关闭');
   const historyRooms = state.historyRooms || [];
   if (isList()) {
     const removed = historyRooms.filter(past => !rooms.some(current => current.uid === past.uid));
@@ -518,6 +531,7 @@ function bindHistory() {
 
 function rememberSettingsEdit() {
   if (!draft || part('li-editor').disabled) return;
+  if (part('li-settings-result').classList.contains('ok')) showResult('li-settings-result', '');
   if (!settingsDrafts.has(target.uid)) {
     settingsDrafts.set(target.uid, {name: room.name, settings: draft, templates: defaultTemplates, error: ''});
   }
@@ -958,11 +972,15 @@ async function saveSettings(uid, change) {
   }
   save.pending = false;
   markDirty();
-  if (isCurrentTarget(target)) drawOtherDrafts();
+  const visible = isCurrentTarget(target);
+  if (visible) drawOtherDrafts();
   if (!isCurrentTarget(requested) || !room) {
     // 离页时记下结果，成功的回来时再读取服务端的当前值。
     if (save.error) settingsSaves.delete(uid);
-    else settingsSaves.set(uid, {pending: false});
+    else {
+      settingsSaves.set(uid, {pending: false});
+      if (visible) await load({summaryOnly: true});
+    }
     return;
   }
   if (save.error && !settingsDrafts.has(uid)) {

@@ -90,7 +90,7 @@ globalThis.__api = async (path, options) => {
     const reply = await held.reply;
     if (reply !== undefined) return reply;
   }
-  if (path === '/interact/danmaku/state') return state;
+  if (path === '/interact/danmaku/state') return structuredClone(state);
   if (path.startsWith('/interact/danmaku/settings?uid=')) {
     const uid = path.split('=').pop();
     return {success: true, defaultThanksTemplates, defaultWelcomeTemplates, defaultPkTemplate, defaultPkFanWelcomeTemplate, settings: structuredClone(settingsByRoom[uid] || blankSettings)};
@@ -549,11 +549,15 @@ check('回到主播后保存成功，界面与已提交的设置一致', submitt
 start = calls.length;
 byId('li-enabled').checked = !byId('li-enabled').checked;
 byId('li-enabled').dispatchEvent({type: 'change'});
+const statusAfterEdit = byId('li-settings-result').textContent;
+const countAfterEdit = barCount;
 await page.save();
 const nextSave = calls.slice(start).find(call => call.method === 'POST');
-check('只改总开关再保存，提交的上限没有改回旧值', nextSave?.body.uid === '501'
+check('只改总开关后清除上次保存成功的提示，再保存时上限不改回旧值', !statusAfterEdit.includes('已生效')
+  && countAfterEdit === 1 && nextSave?.body.uid === '501'
   && nextSave.body.settings.perMinute === 17 && settingsByRoom['501'].perMinute === 17,
-  '再次提交上限=' + nextSave?.body.settings.perMinute + '，已存上限=' + settingsByRoom['501'].perMinute);
+  '编辑后提示=' + statusAfterEdit + '，改动数=' + countAfterEdit
+    + '，再次提交上限=' + nextSave?.body.settings.perMinute + '，已存上限=' + settingsByRoom['501'].perMinute);
 
 // 保存回包失败时，乙页既不更新也不追发。回到甲应能知道这次没有保存成功。
 byId('li-per-minute').value = '19';
@@ -587,7 +591,8 @@ const otherRate = byId('li-per-minute').value;
 const otherStatus = byId('li-settings-result').textContent;
 hiddenSave.respond();
 await hiddenSaveDone;
-check('甲的保存成功不改乙的表单也不重取', settingsByRoom['501'].perMinute === 18 && calls.length === start
+check('甲的保存成功不改乙的表单也不重取乙的数据', settingsByRoom['501'].perMinute === 18
+  && calls.slice(start).every(call => call.path === '/interact/danmaku/state')
   && byId('li-per-minute').value === otherRate && byId('li-settings-result').textContent === otherStatus);
 settingsByRoom['501'] = {...settingsByRoom['501'], perMinute: 20};
 await open('501');
@@ -709,6 +714,8 @@ await openSettings('501');
 editRate(12);
 await openSettings('502');
 editRate(14);
+check('两位主播都有草稿时，底部显示两处改动', barCount === 2 && page.changeCount() === 2,
+  '底部改动数=' + barCount + '，草稿主播数=' + page.changeCount());
 const beforeBoth = calls.length;
 await page.save();
 const both = settingsPosts(beforeBoth).map(({body}) => [body.uid, body.settings.perMinute]).sort();
@@ -750,5 +757,41 @@ check('放弃清掉两位主播的草稿、还原服务端设置且不发送保�
   '放弃后乙的上限=' + afterDiscard + '，甲的上限=' + byId('li-per-minute').value
     + '，保存请求=' + settingsPosts(beforeDiscard).length);
 await resetSettings();
+
+const summaryAfterSaving = [];
+for (const [uid, viewName] of [['502', '乙页'], ['', '清单页'], [removedUid, '记录页']]) {
+  settingsByRoom['501'] = {...blankSettings, enabled: true};
+  settingsByRoom['502'] = {...blankSettings, enabled: true};
+  state.rooms.forEach(room => { room.autoEnabled = true; });
+  await openSettings('501');
+  byId('li-enabled').checked = false;
+  byId('li-enabled').dispatchEvent({type: 'change'});
+  if (uid === '502') await openSettings(uid);
+  else await open(uid);
+  const before = byId('li-summary-text').textContent;
+  const from = calls.length;
+  await page.save();
+  const after = byId('li-summary-text').textContent;
+  const ok = before.includes('示例主播') && !after.includes('示例主播') && after.includes('另一位')
+    && settingsByRoom['501'].enabled === false && barCount === 0
+    && calls.slice(from).some(call => call.method === 'GET' && call.path === '/interact/danmaku/state');
+  summaryAfterSaving.push({viewName, after, ok});
+}
+check('在其他主播页、清单页或记录页保存后，摘要立即移除已关闭的主播',
+  summaryAfterSaving.every(({ok}) => ok), summaryAfterSaving.map(({viewName, after}) => viewName + '=' + after).join('，'));
+await resetSettings();
+
+await openSettings('501');
+editRate(11);
+const beforeRepeat = calls.length;
+const firstSave = holdReply('/interact/danmaku/settings', 'POST');
+const firstSaveDone = page.save();
+await firstSave.received;
+const secondSaveDone = page.save();
+firstSave.respond();
+await Promise.all([firstSaveDone, secondSaveDone]);
+const submittedUids = settingsPosts(beforeRepeat).map(call => call.body.uid);
+check('保存回包前再点保存，同一位主播只提交一次', submittedUids.length === 1 && submittedUids[0] === '501',
+  '保存请求的主播=' + JSON.stringify(submittedUids));
 
 finish();
