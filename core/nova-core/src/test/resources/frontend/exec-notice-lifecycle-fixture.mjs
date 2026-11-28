@@ -85,7 +85,7 @@ const dependencies = {
   },
   applyRoleView: noop, applySingleStreamerView: noop, setAuthState: noop, setMemberAuthState: noop,
   renderPersonalMenu: noop, bindBotForm: noop, botFormHtml: noop, loadBotConsole: noop,
-  mountPages: async () => {}, applyRoute: noop, load: noop,
+  mountPages: async () => {}, groupTopPageLinks: noop, applyRoute: noop, load: noop,
   setTimeout: (callback, delay) => schedule(callback, delay, false),
   clearTimeout: id => timers.delete(id),
   setInterval: (callback, delay) => schedule(callback, delay, true),

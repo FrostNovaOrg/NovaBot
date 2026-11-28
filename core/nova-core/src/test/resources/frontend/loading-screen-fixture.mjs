@@ -135,7 +135,7 @@ const start = runInNewContext(startSource + '\n' + retryBinding + '\nstartConsol
   clearTimeout(timer) { if (timer) timer.cleared = true; },
   loadExecNotice: noop, applyRoleView: noop, applySingleStreamerView: noop, setAuthState: noop, setMemberAuthState: noop,
   renderPersonalMenu: noop, botFormHtml: noop, bindBotForm: noop, loadBotConsole: noop,
-  mountPages: async () => {}, applyRoute: noop, load: noop,
+  mountPages: async () => {}, groupTopPageLinks: noop, applyRoute: noop, load: noop,
 });
 const first = start();
 eq(timers[0].ms, 15000, '控制台身份请求超时仍为 15 秒');
