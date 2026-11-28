@@ -50,6 +50,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 class StreamerAvatarControllerTest {
     private static final String URL = "https://i0.hdslb.com/bfs/face/avatar.png";
     private static final String PATH = "/config/api/streamers/bilibili/1/avatar";
+    private static final ConfigUiPermissions PERMISSIONS = ConfigUiPermissions.merge(List.of(new BilibiliConsolePermissions()));
     private static final byte[] PNG = Base64.getDecoder().decode(
             "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jV1sAAAAASUVORK5CYII=");
     private static final ConfigUiAccount MEMBER = new ConfigUiAccount("member", ConfigUiAccount.Role.MEMBER,
@@ -92,7 +93,7 @@ class StreamerAvatarControllerTest {
         controllers = found.toArray();
         mvc = MockMvcBuilders.standaloneSetup(controllers)
                 .addFilters(new SecurityHeadersFilter(List.of("/config")))
-                .addInterceptors(new ConfigUiApiInterceptor(auth, null, platforms)).build();
+                .addInterceptors(new ConfigUiApiInterceptor(auth, null, platforms, PERMISSIONS)).build();
     }
 
     @AfterEach void verifyUpstream() { upstream.verify(); }
@@ -158,7 +159,7 @@ class StreamerAvatarControllerTest {
         var filter = new ConfigUiSecurityFilter("test-token", new IpMatcher(List.of("127.0.0.1")), auth,
                 new NovaCoreProperties.ConfigUi.Auth(), new NovaCoreProperties.ConfigUi.Agreement());
         var filtered = MockMvcBuilders.standaloneSetup(controllers).addFilters(filter)
-                .addInterceptors(new ConfigUiApiInterceptor(auth, null, platforms)).build();
+                .addInterceptors(new ConfigUiApiInterceptor(auth, null, platforms, PERMISSIONS)).build();
         filtered.perform(get(PATH)).andExpect(status().isUnauthorized());
     }
 

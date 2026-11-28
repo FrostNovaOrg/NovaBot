@@ -1,19 +1,27 @@
 package org.frostnova.nova.core.config.ui;
 
 import jakarta.servlet.http.HttpServletRequest;
+import org.springframework.util.ClassUtils;
 import org.springframework.web.servlet.HandlerMapping;
 
+import java.util.Collection;
 import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.Map;
 
-/** Permissions for the method and path pattern selected by Spring MVC. */
+/**
+ * Permissions for the method and path pattern selected by Spring MVC.
+ * <p>
+ * 核心的接口登记在下面这张表里；插件的接口由插件经 {@link ConfigUiPermissionProvider} 自己申报，
+ * 启动时用 {@link #merge} 合成一张（见 {@link ConfigUiPermissionConfiguration}）。没登记的一律只给管理员。
+ * 各档的含义见 {@link ConfigUiPermissionProvider}。
+ */
 public final class ConfigUiPermissions {
     public enum Access { EVERYONE, STREAMER, FILTERED, ADMIN }
     public enum Subject { NONE, PATH, QUERY, LOOKUP, SUBSCRIPTION, PREVIEW }
     public record Rule(Access access, Subject subject) { }
     private static final Rule DEFAULT = new Rule(Access.ADMIN, Subject.NONE);
-    private static final Map<String, Rule> ENTRIES;
+    private static final Map<String, Rule> CORE;
     static {
         var entries = new LinkedHashMap<String, Rule>();
         add(entries, Access.EVERYONE, Subject.NONE, "GET /config");
@@ -45,8 +53,6 @@ public final class ConfigUiPermissions {
         add(entries, Access.EVERYONE, Subject.NONE, "GET /config/api/setup/state");
         add(entries, Access.EVERYONE, Subject.NONE, "GET /config/api/handlers");
         add(entries, Access.EVERYONE, Subject.NONE, "GET /config/api/templates");
-        add(entries, Access.EVERYONE, Subject.NONE, "GET /config/api/report/layout-options");
-        add(entries, Access.EVERYONE, Subject.NONE, "GET /config/api/report/palettes");
         add(entries, Access.STREAMER, Subject.PATH, "GET /config/api/datasource/users/{platform}/{uid}");
         add(entries, Access.STREAMER, Subject.PATH, "GET /config/api/datasource/users/{platform}/{uid}/version");
         add(entries, Access.STREAMER, Subject.PATH, "POST /config/api/datasource/users/{platform}/{uid}");
@@ -58,7 +64,6 @@ public final class ConfigUiPermissions {
         add(entries, Access.STREAMER, Subject.PATH, "PUT /config/api/streamers/{platform}/{uid}/assistant/memos/{id}");
         add(entries, Access.STREAMER, Subject.PATH, "DELETE /config/api/streamers/{platform}/{uid}/assistant/memos");
         add(entries, Access.STREAMER, Subject.PATH, "DELETE /config/api/streamers/{platform}/{uid}/assistant/memos/{id}");
-        add(entries, Access.STREAMER, Subject.PATH, "GET /config/api/streamers/{platform}/{uid}/avatar");
         add(entries, Access.STREAMER, Subject.PATH, "GET /config/api/streamers/{platform}/{uid}/insights");
         add(entries, Access.STREAMER, Subject.PATH, "GET /config/api/streamers/{platform}/{uid}/audience");
         add(entries, Access.STREAMER, Subject.PATH, "GET /config/api/streamers/{platform}/{uid}/calendar");
@@ -77,9 +82,6 @@ public final class ConfigUiPermissions {
         add(entries, Access.STREAMER, Subject.PATH, "POST /config/api/weekly-report/{platform}/{uid}/trial");
         add(entries, Access.STREAMER, Subject.PATH, "GET /config/api/live-report/{platform}/{uid}/latest");
         add(entries, Access.STREAMER, Subject.PATH, "POST /config/api/live-report/{platform}/{uid}/send-latest");
-        add(entries, Access.STREAMER, Subject.PREVIEW, "POST /config/api/report/preview");
-        add(entries, Access.ADMIN, Subject.NONE, "GET /config/napcat-bootstrap");
-        add(entries, Access.ADMIN, Subject.NONE, "GET /config/napcat-bootstrap/napcat-resume.js");
         add(entries, Access.ADMIN, Subject.NONE, "POST /config/api/auth/agreement/accept");
         add(entries, Access.ADMIN, Subject.NONE, "POST /config/api/auth/agreement/revoke");
         add(entries, Access.ADMIN, Subject.NONE, "GET /config/api/auth/totp/setup");
@@ -129,7 +131,6 @@ public final class ConfigUiPermissions {
         add(entries, Access.FILTERED, Subject.NONE, "GET /config/api/timeline");
         add(entries, Access.ADMIN, Subject.NONE, "POST /config/api/push/toggle");
         add(entries, Access.ADMIN, Subject.NONE, "POST /config/api/templates");
-        add(entries, Access.ADMIN, Subject.NONE, "POST /config/api/report/palettes/default");
         add(entries, Access.ADMIN, Subject.NONE, "POST /config/api/state/command");
         add(entries, Access.ADMIN, Subject.NONE, "POST /config/api/state/commands");
         add(entries, Access.ADMIN, Subject.NONE, "POST /config/api/state/revenue");
@@ -142,34 +143,8 @@ public final class ConfigUiPermissions {
         add(entries, Access.FILTERED, Subject.NONE, "GET /config/api/state");
         add(entries, Access.FILTERED, Subject.NONE, "GET /config/api/push-history");
         add(entries, Access.FILTERED, Subject.NONE, "GET /config/api/at-all/quota");
-        add(entries, Access.ADMIN, Subject.NONE, "GET /config/api/bot/console");
-        add(entries, Access.ADMIN, Subject.NONE, "POST /config/api/napcat/credential");
         add(entries, Access.ADMIN, Subject.NONE, "GET /config/api/bot/targets");
         add(entries, Access.ADMIN, Subject.NONE, "POST /config/api/bot/targets/refresh");
-        add(entries, Access.FILTERED, Subject.NONE, "GET /config/api/outbox/records");
-        add(entries, Access.FILTERED, Subject.NONE, "GET /config/api/outbox/summary");
-        add(entries, Access.FILTERED, Subject.NONE, "GET /config/api/outbox/records/{num}/images/{segment}");
-        add(entries, Access.ADMIN, Subject.NONE, "POST /config/api/outbox/records/{num}/requeue");
-        add(entries, Access.ADMIN, Subject.NONE, "POST /config/api/outbox/records/{num}/void");
-        add(entries, Access.EVERYONE, Subject.NONE, "GET /config/api/outbox/conversations");
-        add(entries, Access.ADMIN, Subject.NONE, "POST /config/api/outbox/conversations");
-        add(entries, Access.ADMIN, Subject.NONE, "PUT /config/api/outbox/conversations/{num}");
-        add(entries, Access.ADMIN, Subject.NONE, "POST /config/api/outbox/conversations/{num}/disable");
-        add(entries, Access.ADMIN, Subject.NONE, "GET /config/api/qqbot/state");
-        add(entries, Access.ADMIN, Subject.NONE, "POST /config/api/qqbot/credentials");
-        add(entries, Access.ADMIN, Subject.NONE, "POST /config/api/qqbot/interval");
-        add(entries, Access.ADMIN, Subject.NONE, "GET /config/api/qqbot/welcome");
-        add(entries, Access.ADMIN, Subject.NONE, "POST /config/api/qqbot/welcome");
-        add(entries, Access.ADMIN, Subject.NONE, "POST /config/api/qqbot/groups/{num}/remark");
-        add(entries, Access.ADMIN, Subject.NONE, "POST /config/api/qqbot/admin-claims/code");
-        add(entries, Access.ADMIN, Subject.NONE, "POST /config/api/qqbot/admin-claims/{memberNum}/revoke");
-        // 直播间互动：选发弹幕的账号、查房间字数上限、试发一条，只给管理员
-        add(entries, Access.ADMIN, Subject.NONE, "GET /config/api/interact/danmaku/state");
-        add(entries, Access.ADMIN, Subject.NONE, "GET /config/api/interact/danmaku/limit");
-        add(entries, Access.ADMIN, Subject.NONE, "POST /config/api/interact/danmaku/test");
-        add(entries, Access.ADMIN, Subject.NONE, "GET /config/api/interact/danmaku/settings");
-        add(entries, Access.ADMIN, Subject.NONE, "POST /config/api/interact/danmaku/settings");
-        add(entries, Access.ADMIN, Subject.NONE, "GET /config/api/interact/danmaku/history");
         add(entries, Access.FILTERED, Subject.NONE, "GET /config/api/bot/targets/lookup");
         add(entries, Access.ADMIN, Subject.NONE, "GET /config/api/exec/notice");
         add(entries, Access.ADMIN, Subject.NONE, "GET /config/api/assistant/status");
@@ -177,20 +152,79 @@ public final class ConfigUiPermissions {
         add(entries, Access.ADMIN, Subject.NONE, "DELETE /config/api/assistant/key");
         add(entries, Access.ADMIN, Subject.NONE, "POST /config/api/assistant/test");
         add(entries, Access.ADMIN, Subject.NONE, "POST /config/api/assistant/acknowledge");
-        ENTRIES = Collections.unmodifiableMap(entries);
+        CORE = Collections.unmodifiableMap(entries);
     }
+    private static final ConfigUiPermissions CORE_ONLY = new ConfigUiPermissions(CORE, Map.of());
 
-    private ConfigUiPermissions() { }
+    private final Map<String, Rule> entries;
+    private final Map<String, String> declaredBy;
+
+    private ConfigUiPermissions(Map<String, Rule> entries, Map<String, String> declaredBy) {
+        this.entries = Collections.unmodifiableMap(entries);
+        this.declaredBy = Collections.unmodifiableMap(declaredBy);
+    }
 
     private static void add(Map<String, Rule> entries, Access access, Subject subject, String endpoint) {
         if (entries.put(endpoint, new Rule(access, subject)) != null) throw new IllegalStateException(endpoint);
     }
 
-    public static Map<String, Rule> entries() { return ENTRIES; }
+    /** 核心自己登记的接口，不含任何插件的申报 */
+    public static Map<String, Rule> coreEntries() { return CORE; }
 
-    public static Rule rule(HttpServletRequest request) {
+    /** 只有核心那一张的表：没有任何插件申报时就是它 */
+    public static ConfigUiPermissions core() { return CORE_ONLY; }
+
+    /**
+     * 把核心的表与各插件的申报合成一张
+     * <p>
+     * 插件不能申报核心表里已有的接口，两处也不能申报同一个接口，申报的路径不能在未登录可用的公开名单上；
+     * 遇到就抛 {@link IllegalStateException}，报错写明申报类与那一条，启动随之失败。
+     * @param providers 各插件的申报
+     * @return 合成后的表
+     */
+    public static ConfigUiPermissions merge(Collection<? extends ConfigUiPermissionProvider> providers) {
+        var entries = new LinkedHashMap<>(CORE);
+        var declaredBy = new LinkedHashMap<String, String>();
+        for (var provider : providers) {
+            String source = ClassUtils.getUserClass(provider).getName();
+            java.util.List<ConfigUiPermissionProvider.Permission> declared;
+            try {
+                declared = provider.permissions();
+            } catch (IllegalArgumentException malformed) {
+                throw new IllegalStateException("控制台接口权限申报有误：" + source + "：" + malformed.getMessage(), malformed);
+            }
+            if (declared == null) throw new IllegalStateException("控制台接口权限申报有误：" + source + " 的 permissions() 返回了 null");
+            for (var permission : declared) {
+                if (permission == null) throw new IllegalStateException("控制台接口权限申报有误：" + source + " 的申报里有一条是 null");
+                String key = permission.key();
+                if (CORE.containsKey(key)) {
+                    throw new IllegalStateException("控制台接口权限申报冲突：" + source + " 申报了「" + key
+                            + "」，这一条已由核心登记，插件不能改核心接口的权限");
+                }
+                if (ConfigUiSecurityFilter.PUBLIC_API.contains(permission.path())) {
+                    throw new IllegalStateException("控制台接口权限申报冲突：" + source + " 申报了「" + key
+                            + "」，这条路径未登录也能访问，只有核心能登记它");
+                }
+                String earlier = declaredBy.putIfAbsent(key, source);
+                if (earlier != null) {
+                    throw new IllegalStateException("控制台接口权限申报冲突：「" + key + "」"
+                            + (earlier.equals(source) ? "在 " + source + " 里申报了两次" : "被 " + earlier + " 与 " + source + " 重复申报"));
+                }
+                entries.put(key, new Rule(permission.access(), permission.subject()));
+            }
+        }
+        return new ConfigUiPermissions(entries, declaredBy);
+    }
+
+    /** 合成后的全部登记：键为「方法 + 空格 + 路径模式」 */
+    public Map<String, Rule> entries() { return entries; }
+
+    /** 插件申报的那几条：键 → 申报类的类名 */
+    public Map<String, String> declarations() { return declaredBy; }
+
+    public Rule rule(HttpServletRequest request) {
         String method = request.getMethod().equals("HEAD") ? "GET" : request.getMethod();
-        return ENTRIES.getOrDefault(method + " " + pattern(request), DEFAULT);
+        return entries.getOrDefault(method + " " + pattern(request), DEFAULT);
     }
 
     public static String pattern(HttpServletRequest request) {

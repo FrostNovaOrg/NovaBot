@@ -1,0 +1,151 @@
+package org.frostnova.nova.adapter.outbox;
+
+import com.alibaba.fastjson2.JSONObject;
+import org.frostnova.nova.core.config.ui.ConfigUiAccess;
+import org.frostnova.nova.core.config.ui.ConfigUiApiInterceptor;
+import org.frostnova.nova.core.config.ui.ConfigUiMemberBodyAdvice;
+import org.frostnova.nova.core.config.ui.ConfigUiPermissionCheck;
+import org.frostnova.nova.core.config.ui.ConfigUiPermissions;
+import org.frostnova.nova.core.config.ui.ConfigUiPermissions.Access;
+import org.frostnova.nova.core.config.ui.ConfigUiPermissions.Rule;
+import org.frostnova.nova.core.config.ui.ConfigUiPermissions.Subject;
+import org.frostnova.nova.core.config.ui.auth.ConfigUiAccount;
+import org.frostnova.nova.core.config.ui.auth.ConfigUiAuthService;
+import org.frostnova.nova.core.datasource.DataSourceServiceRegistry;
+import org.junit.jupiter.api.BeforeAll;
+import org.junit.jupiter.api.Test;
+import org.springframework.context.annotation.ClassPathScanningCandidateComponentProvider;
+import org.springframework.core.type.filter.AnnotationTypeFilter;
+import org.springframework.http.HttpMethod;
+import org.springframework.stereotype.Controller;
+import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
+import org.springframework.test.web.servlet.request.MockMvcRequestBuilders;
+import org.springframework.test.web.servlet.setup.MockMvcBuilders;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.ValueConstants;
+import org.springframework.web.method.HandlerMethod;
+import org.springframework.web.servlet.mvc.method.annotation.RequestMappingHandlerMapping;
+
+import java.time.Instant;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Map;
+import java.util.TreeMap;
+
+import static org.junit.jupiter.api.Assertions.*;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.when;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+
+/** 外发箱的控制台接口都在本插件的申报里；管理员、成员、未登录三种人各得到该得的 */
+class OutboxConsolePermissionsTest {
+    /** 与搬出核心之前那张表逐条相同 */
+    private static final Map<String, Rule> EXPECTED = rules("""
+            FILTERED GET outbox/records
+            FILTERED GET outbox/summary
+            FILTERED GET outbox/records/{num}/images/{segment}
+            ADMIN POST outbox/records/{num}/requeue
+            ADMIN POST outbox/records/{num}/void
+            EVERYONE GET outbox/conversations
+            ADMIN POST outbox/conversations
+            ADMIN PUT outbox/conversations/{num}
+            ADMIN POST outbox/conversations/{num}/disable
+            """);
+    private static final ConfigUiPermissions PERMISSIONS = ConfigUiPermissions.merge(List.of(new OutboxConsolePermissions()));
+    private static final ConfigUiAccount MEMBER = new ConfigUiAccount("member", ConfigUiAccount.Role.MEMBER,
+            ConfigUiAccount.Status.ENABLED, "Member", null, null, null, List.of("bilibili:1"), Instant.EPOCH, null, true);
+    private static final ConfigUiAccount ADMIN = ConfigUiAccount.local(Instant.EPOCH);
+    private static MockMvc mvc;
+    private static Map<String, List<HandlerMethod>> provided;
+    private static RequestMappingHandlerMapping mapping;
+
+    @BeforeAll static void setup() throws Exception {
+        // 本插件自己的控制器：与申报类出自同一处的那几个
+        String own = location(OutboxConsolePermissions.class);
+        var scanner = new ClassPathScanningCandidateComponentProvider(false);
+        scanner.addIncludeFilter(new AnnotationTypeFilter(Controller.class));
+        var controllers = new ArrayList<Object>();
+        for (var bean : scanner.findCandidateComponents("org.frostnova.nova")) {
+            Class<?> type = Class.forName(bean.getBeanClassName());
+            if (location(type).equals(own)) controllers.add(mock(type));
+        }
+        var platforms = mock(DataSourceServiceRegistry.class);
+        when(platforms.platforms()).thenReturn(List.of("bilibili"));
+        mvc = MockMvcBuilders.standaloneSetup(controllers.toArray())
+                .addInterceptors(new ConfigUiApiInterceptor(mock(ConfigUiAuthService.class), null, platforms, PERMISSIONS))
+                .setControllerAdvice(new ConfigUiMemberBodyAdvice(platforms, PERMISSIONS)).build();
+        mapping = mvc.getDispatcherServlet().getWebApplicationContext().getBean(RequestMappingHandlerMapping.class);
+        provided = ConfigUiPermissionCheck.handlers(mapping.getHandlerMethods());
+    }
+
+    // 本插件加了接口却没申报：它落到只给管理员，成员本该能用的被拒了；申报的档次与原先不同也在这里报出
+    @Test void endpointMissingFromThisPluginsDeclaration() {
+        assertEquals(EXPECTED.keySet(), provided.keySet(), "本插件提供的 /config 接口");
+        var declared = new TreeMap<String, Rule>();
+        PERMISSIONS.declarations().keySet().forEach(key -> declared.put(key, PERMISSIONS.entries().get(key)));
+        assertEquals(EXPECTED, declared, "本插件申报的访问档与主播取法");
+        var findings = ConfigUiPermissionCheck.check(PERMISSIONS, mapping.getHandlerMethods());
+        assertEquals(List.of(), findings.warnings());
+        assertEquals(List.of(), findings.failures());
+    }
+
+    // 成员碰到了不该碰的：重新排队、作废、改外发会话只给管理员
+    @Test void memberReachesAdminOnlyEndpoint() throws Exception {
+        for (String route : routes(Access.ADMIN)) {
+            mvc.perform(call(route, "1", MEMBER)).andExpect(status().isForbidden())
+                    .andExpect(jsonPath("$.message").value(ConfigUiApiInterceptor.MEMBER_DENIED));
+            mvc.perform(call(route, "1", ADMIN)).andExpect(status().isOk());
+            mvc.perform(call(route, "1", null)).andExpect(status().isUnauthorized());
+        }
+    }
+
+    // 成员本该能用的被拒了：外发记录、概况（由接口按账号过滤）与会话清单
+    @Test void memberDeniedEndpointTheyMayUse() throws Exception {
+        var shared = new ArrayList<>(routes(Access.FILTERED));
+        shared.addAll(routes(Access.EVERYONE));
+        assertFalse(shared.isEmpty());
+        for (String route : shared) {
+            mvc.perform(call(route, "1", MEMBER)).andExpect(status().isOk());
+            mvc.perform(call(route, "1", ADMIN)).andExpect(status().isOk());
+            mvc.perform(call(route, "1", null)).andExpect(status().isUnauthorized());
+        }
+    }
+
+    private static List<String> routes(Access access) {
+        return EXPECTED.entrySet().stream().filter(entry -> entry.getValue().access() == access).map(Map.Entry::getKey).toList();
+    }
+
+    private static MockHttpServletRequestBuilder call(String route, String uid, ConfigUiAccount account) {
+        String[] pair = route.split(" ", 2);
+        String path = pair[1].replace("{platform}", "bilibili").replace("{uid}", uid)
+                .replace("{num}", "1001").replace("{segment}", "0").replace("{memberNum}", "1001");
+        var request = MockMvcRequestBuilders.request(HttpMethod.valueOf(pair[0]), path).contentType("application/json");
+        if (account != null) request.requestAttr(ConfigUiAccess.ACCOUNT, account);
+        for (var parameter : provided.get(route).get(0).getMethodParameters()) {
+            var annotation = parameter.getParameterAnnotation(RequestParam.class);
+            if (annotation == null || !annotation.required() || !annotation.defaultValue().equals(ValueConstants.DEFAULT_NONE)) continue;
+            String name = annotation.name().isEmpty() ? annotation.value() : annotation.name();
+            request.param(name.isEmpty() ? parameter.getParameter().getName() : name, "1");
+        }
+        return request.content(JSONObject.of("platform", "bilibili", "uid", uid,
+                "streamerPlatform", "bilibili", "streamerUid", uid).toJSONString());
+    }
+
+    /** 每行「访问档[/主播取法] 方法 路径」，路径不以 / 开头时接在 /config/api/ 之后 */
+    private static Map<String, Rule> rules(String text) {
+        var result = new TreeMap<String, Rule>();
+        text.lines().map(String::trim).filter(line -> !line.isEmpty()).forEach(line -> {
+            String[] parts = line.split(" ", 3);
+            String[] level = parts[0].split("/");
+            var rule = new Rule(Access.valueOf(level[0]), level.length > 1 ? Subject.valueOf(level[1]) : Subject.NONE);
+            result.put(parts[1] + " " + (parts[2].startsWith("/") ? parts[2] : "/config/api/" + parts[2]), rule);
+        });
+        return result;
+    }
+
+    private static String location(Class<?> type) {
+        return type.getProtectionDomain().getCodeSource().getLocation().toString();
+    }
+}

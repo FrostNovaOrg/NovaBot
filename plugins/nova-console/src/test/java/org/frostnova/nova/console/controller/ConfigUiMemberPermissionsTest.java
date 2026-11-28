@@ -7,6 +7,7 @@ import org.frostnova.nova.core.config.ui.auth.*;
 import org.junit.jupiter.api.*;
 import org.springframework.context.annotation.ClassPathScanningCandidateComponentProvider;
 import org.springframework.core.type.filter.AnnotationTypeFilter;
+import org.springframework.core.type.filter.AssignableTypeFilter;
 import org.springframework.stereotype.Controller;
 import org.springframework.test.web.servlet.*;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
@@ -203,10 +204,18 @@ class ConfigUiMemberPermissionsTest {
     private static MockMvc mvc;
     private static org.frostnova.nova.core.datasource.DataSourceServiceRegistry platforms;
     private static Map<String, org.springframework.web.method.HandlerMethod> mappings;
+    private static ConfigUiPermissions permissions;
 
     @BeforeAll static void setup() throws Exception {
         platforms = mock(org.frostnova.nova.core.datasource.DataSourceServiceRegistry.class);
         when(platforms.platforms()).thenReturn(List.of("bilibili"));
+        // 与启动时同一张：核心的表加上类路径上各插件的申报
+        var declared = new ClassPathScanningCandidateComponentProvider(false);
+        declared.addIncludeFilter(new AssignableTypeFilter(ConfigUiPermissionProvider.class));
+        var providers = new ArrayList<ConfigUiPermissionProvider>();
+        for (var bean : declared.findCandidateComponents("org.frostnova.nova"))
+            providers.add((ConfigUiPermissionProvider) Class.forName(bean.getBeanClassName()).getDeclaredConstructor().newInstance());
+        permissions = ConfigUiPermissions.merge(providers);
         var scanner = new ClassPathScanningCandidateComponentProvider(false);
         scanner.addIncludeFilter(new AnnotationTypeFilter(Controller.class));
         var controllers = new ArrayList<Object>();
@@ -214,8 +223,8 @@ class ConfigUiMemberPermissionsTest {
             if (!bean.getBeanClassName().contains("$")) controllers.add(mock(Class.forName(bean.getBeanClassName())));
         }
         var builder = MockMvcBuilders.standaloneSetup(controllers.toArray())
-                .addInterceptors(new ConfigUiApiInterceptor(mock(ConfigUiAuthService.class), null, platforms));
-        builder.setControllerAdvice(new ConfigUiMemberBodyAdvice(platforms));
+                .addInterceptors(new ConfigUiApiInterceptor(mock(ConfigUiAuthService.class), null, platforms, permissions));
+        builder.setControllerAdvice(new ConfigUiMemberBodyAdvice(platforms, permissions));
         mvc = builder.build();
         var mapping = mvc.getDispatcherServlet().getWebApplicationContext().getBean(RequestMappingHandlerMapping.class);
         mappings = new TreeMap<>();
@@ -229,7 +238,7 @@ class ConfigUiMemberPermissionsTest {
     @Test void everySpringHandlerHasAnExplicitClassification() throws Exception {
         var expected = new TreeSet<String>(); expected.addAll(EVERYONE); expected.addAll(SCOPED); expected.addAll(ADMIN); expected.addAll(FILTERED);
         assertEquals(expected, mappings.keySet());
-        var entries = ConfigUiPermissions.entries();
+        var entries = permissions.entries();
         assertEquals(expected, new TreeSet<>(entries.keySet()));
         EVERYONE.forEach(route -> assertEquals(ConfigUiPermissions.Access.EVERYONE, entries.get(route).access(), route));
         SCOPED.forEach(route -> assertEquals(ConfigUiPermissions.Access.STREAMER, entries.get(route).access(), route));

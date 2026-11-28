@@ -38,16 +38,25 @@ public class ConfigUiApiInterceptor implements HandlerInterceptor, WebMvcConfigu
     private final ConfigUiAuthService auth;
     private final NovaCoreProperties properties;
     private final DataSourceServiceRegistry platforms;
+    private final ConfigUiPermissions permissions;
 
     public ConfigUiApiInterceptor(ConfigUiAuthService auth) {
         this(auth, null, new DataSourceServiceRegistry(java.util.List.of()));
     }
 
-    @Autowired
+    /** 只按核心那一张表判，不含任何插件的申报 */
     public ConfigUiApiInterceptor(ConfigUiAuthService auth, NovaCoreProperties properties, DataSourceServiceRegistry platforms) {
+        this(auth, properties, platforms, ConfigUiPermissions.core());
+    }
+
+    /** @param permissions 核心与各插件申报合成后的表 */
+    @Autowired
+    public ConfigUiApiInterceptor(ConfigUiAuthService auth, NovaCoreProperties properties, DataSourceServiceRegistry platforms,
+                                  ConfigUiPermissions permissions) {
         this.auth = auth;
         this.properties = properties;
         this.platforms = platforms;
+        this.permissions = permissions;
     }
 
     @Override
@@ -69,7 +78,7 @@ public class ConfigUiApiInterceptor implements HandlerInterceptor, WebMvcConfigu
             request.setAttribute(SESSION_CHECK_USED, true);
         }
         request.setAttribute(ConfigUiAccess.PLATFORMS, platforms);
-        var rule = ConfigUiPermissions.rule(request);
+        var rule = permissions.rule(request);
         if (auth.isEnabled() && ConfigUiSecurityFilter.PUBLIC_API.contains(path)
                 && rule.access() == ConfigUiPermissions.Access.EVERYONE) return true;
         if (!(request.getAttribute(ConfigUiAccess.ACCOUNT) instanceof ConfigUiAccount account)) {
