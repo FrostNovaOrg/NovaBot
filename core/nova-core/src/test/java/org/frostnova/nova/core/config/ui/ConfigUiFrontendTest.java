@@ -1784,12 +1784,12 @@ class ConfigUiFrontendTest {
     /**
      * 推送页的外壳，写在 {@code index.html} 里，闭集
      * <p>
-     * 左树的两个入口与树本身、窄屏那个下拉、右区、挑选面板那一摊，以及「哪几条推送配置没填完」。
+     * 左树的默认模板入口与树本身、窄屏那个下拉、右区、挑选面板，以及「哪几条推送配置没填完」。
      * 树上的节点与右区四段全部由脚本建出来，不写在页面里——同一件事在页面与脚本里各有一份的话，
      * 两份分叉时屏幕上不会有任何异常。
      */
     private static final List<String> PUSH_SHELL = List.of(
-            "push-tree", "push-right", "push-nav", "push-default-tpl", "push-add-streamer",
+            "push-tree", "push-right", "push-nav", "push-default-tpl",
             "push-drawer", "push-drawer-title", "push-drawer-lead", "push-drawer-body",
             "push-drawer-close", "sess-incomplete");
 
@@ -1799,7 +1799,7 @@ class ConfigUiFrontendTest {
      * {@code push-default-tpl} 不在其中：它是一个普通链接，地址写在标签上，没有脚本可接。
      */
     private static final List<String> PUSH_WIRED = List.of(
-            "push-tree", "push-right", "push-nav", "push-add-streamer",
+            "push-tree", "push-right", "push-nav",
             "push-drawer", "push-drawer-title", "push-drawer-lead", "push-drawer-body",
             "push-drawer-close", "sess-incomplete");
 
@@ -2280,7 +2280,7 @@ class ConfigUiFrontendTest {
      * <p>
      * 这一步要 uid、要查主播、要往 {@code /datasource} 写一位主播——三件都是产品形态，
      * 不是壳。留在核心的表现不是报错：它照常跑，只是<b>核心得先认识推送页那几个导出</b>
-     * （{@code renderStreamers}／{@code serializePush}／{@code STREAMER_INPUT_HINT}），
+     * （{@code renderStreamers}／{@code serializePush}）和主播输入提示（{@code STREAMER_INPUT_HINT}），
      * 于是卸掉控制台插件之后这一页在 import 那一行就断了，屏幕上只剩一句「载入失败」。
      * <p>
      * 连着量六样：两句 import、那一步本身、三个借来的符号、以及它独用的两条端点。
@@ -2292,7 +2292,7 @@ class ConfigUiFrontendTest {
         String setup = Files.readString(frontendDir().resolve("setup.js"), StandardCharsets.UTF_8);
         List<String> bad = new ArrayList<>();
 
-        for (String imported : List.of("./push.js", "./streamers-model.js")) {
+        for (String imported : List.of("./push.js", "./streamers-model.js", "./streamer-add.js")) {
             if (setup.contains("from '" + imported + "'")) {
                 bad.add("setup.js 仍 import " + imported + "，那是控制台插件的页，核心卸得掉它才算搬走");
             }

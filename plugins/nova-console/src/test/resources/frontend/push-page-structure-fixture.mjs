@@ -476,6 +476,7 @@ const shellLinks = scope => (scope?.querySelectorAll('a') || [])
   .map(link => [link.getAttribute('href'), link.textContent]);
 
 await ask('推送的子页显示在左树、窄屏选择器和单主播设置上方', () => {
+  store.role = 'ADMIN';
   store.pages = [
     {id: 'outbox', displayName: '外发箱', parent: 'push'},
     {id: 'delivery-status', displayName: '投递状态', parent: 'push'},
@@ -486,6 +487,9 @@ await ask('推送的子页显示在左树、窄屏选择器和单主播设置上
   push.render(pushShell);
   const desktop = shellLinks(pushShell.querySelector('.ptop'));
   const narrow = shellLinks(pushShell.querySelector('.pnarrow-actions'));
+  for (const actions of [pushShell.querySelector('.ptop'), pushShell.querySelector('.pnarrow-actions')]) {
+    same(actions.querySelectorAll('button').map(button => button.textContent), [], '推送页顶栏没有添加主播按钮');
+  }
   store.singleStreamer = {platform: 'bilibili', uid: 1};
   push.render(pushShell);
   const right = pushShell.querySelector('#push-right');

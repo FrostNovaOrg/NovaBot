@@ -137,19 +137,33 @@ const cases = {
       else assert.match(text(root()), /通道一览/);
     }
   },
-  // 成员看见加删入口，操作到保存才被权限拒绝。
+  adminWithoutStreamersCanOpenStreamerPageFromTreeAndIndex: async () => {
+    await reset('ADMIN'); disk = []; await push.reload(); await push.showPush('');
+    const tree = shell.querySelector('#push-tree');
+    assert.match(text(tree), /还没有主播，请先到「主播」页添加/);
+    assert.match(text(root()), /请先到「主播」页添加主播，再回到这里/);
+    for (const host of [tree, root()]) {
+      assert.equal(host.querySelector('[href="#/streamers"]')?.tagName, 'a');
+    }
+  },
+  memberWithoutStreamersKeepsBothMessagesWithoutAddLinks: async () => {
+    await reset(); disk = []; await push.reload(); await push.showPush('');
+    const tree = shell.querySelector('#push-tree');
+    assert.match(text(tree), /暂无分配给你的主播/);
+    assert.match(text(root()), /请打开你名下的主播，为其添加群或好友通道/);
+    for (const host of [tree, root()]) assert.equal(host.querySelector('[href="#/streamers"]'), null);
+  },
+  // 成员可以保存名下主播的配置。删除主播仍由管理员操作。
   controls: async () => {
     await reset();
-    assert.equal(!!shell.querySelector('#push-add-streamer'), false);
-    assert.equal(!!shell.querySelector('#push-add-streamer-narrow'), false);
     assert.equal(!!button(root(), '删除主播'), false);
     const toggle = root().querySelector('input'); toggle.checked = false;
     await toggle.dispatchEvent({type: 'change', target: toggle}); await push.save();
     assert.equal(disk[0].enabled, false);
     assert.ok(requests.some(req => req.method === 'POST' && req.url === '/config/api/datasource/users/bilibili/1'));
     for (const role of ['ADMIN', undefined, 'unknown']) {
-      await reset(role); store.role = role; push.render(shell); await open(); assert.ok(shell.querySelector('#push-add-streamer'));
-      assert.ok(shell.querySelector('#push-add-streamer-narrow')); assert.ok(button(root(), '删除主播'));
+      await reset(role); store.role = role; push.render(shell); await open();
+      assert.ok(button(root(), '删除主播'));
     }
   },
   // 成员花时间编辑默认模板，按保存才发现不能保存。

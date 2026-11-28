@@ -31,12 +31,9 @@ import {
   clearSessionDrafts, onRevenueDraftChange, revenueDraft, sessionDraftCount, sessionWrites,
 } from './session-draft.js';
 import {store} from './store.js';
-import {STREAMER_INPUT_HINT as ADD_STREAMER_INPUT_HINT} from './streamer-add.js';
 import {detailHash} from './streamers-model.js';
 import {buildLayoutEditor, buildTemplateEditor} from './template.js';
 import {restoreDefaults, templateAdoption} from './template-model.js';
-
-export const STREAMER_INPUT_HINT = ADD_STREAMER_INPUT_HINT;
 
 const isMember = () => store.role === 'MEMBER';
 
@@ -329,11 +326,6 @@ const PAGE_STYLE = `
 .dwform input,.dwform select{height:36px}
 .dwform input,.dwform select{min-width:0;width:100%;box-sizing:border-box;background:var(--ground);color:var(--text);border:1px solid var(--line);
   border-radius:var(--r-ctl);padding:8px 10px;font-size:var(--fs-md);font-family:inherit}
-.dwout{font-size:var(--fs-sm);color:var(--dim)}
-.dwfound{display:grid;gap:4px;background:var(--soft);border:1px solid var(--softline);
-  border-radius:var(--r-ctl);padding:10px 12px}
-.dwfound span{font-size:var(--fs-sm);color:var(--dim)}
-.dwfound button{margin-top:6px;justify-self:start}
 .dwsub{padding:10px 0;border-top:1px solid var(--line)}
 .dwsub:first-of-type{border-top:none}
 .dwsub-h{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:6px;font-size:var(--fs-md)}
@@ -543,7 +535,6 @@ export function render(section) {
         <div class="pnarrow-actions">
           <a class="lnkbtn" href="#/push/default">默认模板</a>
           ${childLinks('lnkbtn')}
-          ${isMember() ? '' : '<button type="button" class="lnkbtn" id="push-add-streamer-narrow">＋ 添加主播</button>'}
         </div>
       </div>
       <select id="push-nav"></select>
@@ -554,7 +545,6 @@ export function render(section) {
         <div class="ptop">
           <a class="lnkbtn tnode" id="push-default-tpl" href="#/push/default">默认模板</a>
           ${childLinks('lnkbtn tnode')}
-          ${isMember() ? '' : '<button type="button" class="lnkbtn tnode" id="push-add-streamer">＋ 添加主播</button>'}
         </div>
         <div class="ptree-t">主播</div>
         <div id="push-tree"></div>
@@ -620,8 +610,6 @@ function bindShell() {
     // 尾段原样接回去：通道身份里带着平台名，别按冒号截断
     location.hash = parts[0] === 's' ? '#/push/' + parts[1] : '#/push/' + parts[1] + '/' + parts.slice(2).join(':');
   });
-  $('#push-add-streamer')?.addEventListener('click', addStreamer);
-  $('#push-add-streamer-narrow')?.addEventListener('click', addStreamer);
   $('#push-drawer-close').addEventListener('click', closeDrawer);
   $('#push-drawer').addEventListener('click', event => {
     if (event.target === $('#push-drawer')) closeDrawer();
@@ -1020,7 +1008,7 @@ function paintTree() {
 
   if (!tree.length) {
     host.innerHTML = isMember() ? '<p class="hint">暂无分配给你的主播。</p>'
-      : '<p class="hint">暂无主播，请点击上方「＋ 添加主播」开始配置。</p>';
+      : '<p class="hint">还没有主播，请先到「<a class="lnkbtn" href="#/streamers">主播</a>」页添加。</p>';
     nav.value = picked.uid === 'default' ? 'default' : '';
     return;
   }
@@ -1194,9 +1182,9 @@ function renderIndex(host) {
   const box = card(host, '通道一览');
 
   if (!rows.length) {
-    box.appendChild(el('p', 'hint')).textContent =
-      isMember() ? '暂无推送通道。请打开你名下的主播，为其添加群或好友通道。'
-        : '暂无推送通道。请先在左侧添加主播，再为其选择群或好友。';
+    const hint = box.appendChild(el('p', 'hint'));
+    if (isMember()) hint.textContent = '暂无推送通道。请打开你名下的主播，为其添加群或好友通道。';
+    else hint.innerHTML = '暂无推送通道。请先到「<a class="lnkbtn" href="#/streamers">主播</a>」页添加主播，再回到这里为其选择群或好友。';
   } else {
     // 通知按标签换行；手机宽度下每条通道改成卡片。
     const wrap = el('div', 'tblwrap');
@@ -2961,113 +2949,6 @@ function addChannel(user) {
       renderStreamers();
     },
   });
-}
-
-// ============ 添加主播 ============
-
-/**
- * 添加一位主播
- *
- * 平台由已注册的数据源服务决定：一个都没有就把这件事停掉并写明原因，只有一个就默认它，
- * 有多个才让人挑。写死一个平台名的话，没装那个插件时按钮照样点得动，
- * 点完才在服务端被回一句「没有可用的数据源服务」。
- */
-export function addStreamer() {
-  const platformNames = store.platforms || [];
-
-  openDrawer('添加主播', '添加后需为其配置至少一个通道，才会有人收到消息。', body => {
-    if (!platformNames.length) {
-      body.appendChild(el('p', 'hint')).textContent =
-        '未加载任何直播平台插件，无法添加主播。';
-      return;
-    }
-
-    const form = el('div', 'dwform');
-    if (platformNames.length > 1) {
-      const pick = el('select');
-      pick.id = 'add-platform';
-      pick.setAttribute('aria-label', '主播所属平台');
-      pick.innerHTML = platformNames.map(name =>
-        '<option value="' + esc(name) + '">' + esc(name) + '</option>').join('');
-      form.appendChild(pick);
-    }
-
-    const input = el('input');
-    input.id = 'add-uid';
-    input.placeholder = '输入 ' + STREAMER_INPUT_HINT;
-    input.setAttribute('aria-label', '主播 UID、直播间号或链接');
-    form.appendChild(input);
-
-    const go = el('button', 'primary');
-    go.id = 'add-streamer';
-    go.type = 'button';
-    go.textContent = '查询';
-    form.appendChild(go);
-    body.appendChild(form);
-
-    const out = el('div', 'dwout');
-    body.appendChild(out);
-
-    const submit = () => lookupStreamer(platformNames, input, go, out);
-    go.addEventListener('click', submit);
-    input.addEventListener('keydown', event => { if (event.key === 'Enter') submit(); });
-  });
-}
-
-async function lookupStreamer(platformNames, input, go, out) {
-  const platform = platformNames.length > 1
-    ? ($('#add-platform') || {}).value || platformNames[0]
-    : platformNames[0];
-  const value = input.value.trim();
-  if (!value) {
-    out.textContent = '请先输入 ' + STREAMER_INPUT_HINT + '。';
-    return;
-  }
-
-  go.disabled = true;
-  out.textContent = '查询中…';
-  try {
-    // 先把昵称显示出来让人确认，避免 uid 打错一位却配了个陌生人
-    const res = await api('/streamer/lookup', {
-      method: 'POST', headers: {'Content-Type': 'application/json'},
-      body: JSON.stringify({platform, uid: value}),
-    });
-
-    if (!res.success) {
-      out.textContent = res.message;
-      return;
-    }
-    if ((pushData || []).some(item => Number(item.uid) === Number(res.uid))) {
-      out.textContent = '主播 ' + res.uname + ' 已在列表中。';
-      return;
-    }
-
-    out.innerHTML = '';
-    const found = el('div', 'dwfound');
-    found.innerHTML = '<b>' + esc(res.uname) + '</b><span>uid ' + esc(res.uid)
-      + (res.roomId ? ' · 直播间 ' + esc(res.roomId) : '') + '</span>';
-    const add = el('button', 'primary');
-    add.type = 'button';
-    add.textContent = '确认添加';
-    add.addEventListener('click', () => {
-      pushData.push({
-        uid: res.uid, platform, enabled: true, targets: [],
-        _uname: res.uname, _roomId: res.roomId, _face: res.face,
-      });
-      closeDrawer();
-      markDirty();
-      say('已添加 ' + res.uname + '，请为其配置通道后保存', 'ok');
-      expanded.add(String(res.uid));
-      location.hash = '#/push/' + res.uid;
-      renderStreamers();
-    });
-    found.appendChild(add);
-    out.appendChild(found);
-  } catch (e) {
-    out.textContent = '查询失败：' + e.message;
-  } finally {
-    go.disabled = false;
-  }
 }
 
 // ============ 存盘与补全 ============

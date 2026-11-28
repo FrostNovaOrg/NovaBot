@@ -10,16 +10,16 @@
  * 其实什么都没配的机器上发消息。
  *
  * 本文件里没有任何一个直播平台的名字：平台清单由 store.platforms 在运行期给，
- * 输入提示由推送页那一份 STREAMER_INPUT_HINT 带来。
+ * 输入提示与主播页的添加抽屉共用 streamer-add.js 里的常量。
  */
 
 import {ask} from './confirm.js';
 import {api, el, esc, loadingHtml, markDirty, say} from './core.js';
 import {targetOptions} from './links-model.js';
-import {acceptAddedPushUser, trackSetupVersions, renderStreamers, pushEntries, STREAMER_INPUT_HINT}
-  from './push.js';
+import {acceptAddedPushUser, trackSetupVersions, renderStreamers, pushEntries} from './push.js';
 import {store} from './store.js';
 import {defaultMessages} from './push-model.js';
+import {STREAMER_INPUT_HINT} from './streamer-add.js';
 import {detailHash} from './streamers-model.js';
 
 /**
@@ -156,8 +156,7 @@ export function render(host, ctx, adding = false) {
   desc.textContent = '请输入主播的 ' + STREAMER_INPUT_HINT + '。';
   host.appendChild(desc);
 
-  // 装了哪些直播平台是运行期才知道的事，三种情形都要说清楚——
-  // 与推送页「添加主播」那个面板同一条规矩（见 push.js 的 addStreamer）
+  // 与主播页的添加抽屉一样，按运行时的直播平台清单提供输入。
   if (store.platforms == null) {
     // 清单还在路上：说「正在载入」，别说「没装插件」——首屏进向导时这一步先画、
     // /platforms 后到，说错了的话使用者会去装一个其实已经装了的插件。
@@ -381,7 +380,7 @@ export async function skip(ctx) {
   if ((((ctx || {}).status || {}).users || []).length > 0) return true;
   return ask({title: '确定暂不添加主播？',
     body: '不添加主播时，NovaBot 启动后不会采集任何直播数据，也不会推送任何通知。'
-      + '之后可在「推送」页中添加。'});
+      + '之后可在「主播」页中添加。'});
 }
 
 /**

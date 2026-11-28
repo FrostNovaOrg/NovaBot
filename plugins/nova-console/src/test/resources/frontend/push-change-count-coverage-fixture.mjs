@@ -105,12 +105,6 @@ const CASES = [
     change: users => { users[0][field] = ['123']; },
   })),
   {
-    name: '主播·加一位（pushData.push）',
-    at: 'push.js 的「确认添加」',
-    want: 1,
-    change: users => { users.push({uid: 2, platform: 'p', enabled: true, targets: []}); },
-  },
-  {
     name: '主播·删一位（pushData.splice）',
     at: 'push.js 的「删除主播」',
     want: 1,
@@ -227,7 +221,7 @@ await ask('② 同一位主播下改两处仍算一处：N 是主播数不是字
  */
 // Reloading one streamer updates the saved snapshot; the conflict fixture checks that path.
 // Changing bots also updates the saved snapshot after the server confirms the write.
-const MARK_DIRTY_CALLS = 15;
+const MARK_DIRTY_CALLS = 14;
 
 await ask('③ 分母闸：push.js 的 markDirty() 调用点数没变', () => {
   const text = readFileSync(join(pages, 'push.js'), 'utf8');

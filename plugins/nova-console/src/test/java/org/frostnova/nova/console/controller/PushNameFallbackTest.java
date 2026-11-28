@@ -22,7 +22,7 @@ class PushNameFallbackTest {
     private static final Path FIXTURE = Path.of("src/test/resources/frontend/push-name-fallback-fixture.mjs");
 
     @Test
-    @DisplayName("现场查不回时显示手上的昵称，都没有才显示 uid；添加主播仍只认现场查的")
+    @DisplayName("现场查不回时显示手上的昵称，都没有才显示 uid")
     void pushPageFallsBackToKnownName() throws IOException, InterruptedException {
         String fromRoot = FrontendFixture.repoRoot().relativize(FIXTURE.toAbsolutePath().normalize()).toString();
         FrontendFixture.run(fromRoot, "推送页主播名退路");

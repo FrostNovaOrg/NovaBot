@@ -1,5 +1,6 @@
 /** 用户故障：重复失败淹没首页、已配步骤仍催重填、其他登录方式抢走密码提交、「我的」入口或焦点不对。 */
 import assert from 'node:assert/strict';
+import {register} from 'node:module';
 import {readFileSync} from 'node:fs';
 import {MiniNode, bracedFrom} from './layout-dom.mjs';
 import {healthText, homeModel, requiredAccounts} from '../../../main/resources/config-ui/home-model.js';
@@ -133,12 +134,14 @@ if (mode === 'home') {
   const extraBox = el('div'); withExtra(extraBox);
   check(() => assert.ok(!extraBox.textContent.includes('另一个账号'), '可选账号不该摆进登录那一步'));
   check(() => assert.equal(extraSkip, null, '可选账号没登录不该催人选免登录'));
+  register(new URL('../../../../../../tools/alias-core-modules.mjs', import.meta.url));
+  const {STREAMER_INPUT_HINT} = await import('../../../../../../plugins/nova-console/src/main/resources/config-ui-pages/streamer-add.js');
   const plugin = readFileSync(new URL('../../../../../../plugins/nova-console/src/main/resources/config-ui-pages/setup-streamer.js', import.meta.url), 'utf8');
   // 用户故障：引导里点「再加一个」后底栏消失，加的主播存不下来。
   const users = [{platform:'site', uid:7, uname:'已有主播'}];
   const {defaultMessages} = await import('../../../../../../plugins/nova-console/src/main/resources/config-ui-pages/push-model.js');
   const deps = {
-    el, store:{platforms:['site'], handlerList:[]}, STREAMER_INPUT_HINT:'uid', esc:String,
+    el, store:{platforms:['site'], handlerList:[]}, STREAMER_INPUT_HINT, esc:String,
     detailHash:(platform, uid) => '#/streamers/'+platform+'/'+uid,
     targetOptions:()=>[{key:'g1', sender:'bot', type:1, num:42, text:'群 A'}],
     api:async (path, opts) => {
