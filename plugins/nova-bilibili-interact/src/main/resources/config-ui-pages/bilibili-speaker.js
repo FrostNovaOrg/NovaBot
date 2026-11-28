@@ -1,12 +1,12 @@
 /**
- * 哔哩哔哩发言账号连接卡：扫码登录与退出登录
+ * 哔哩哔哩发言账号连接卡：扫码登录、退出登录与选择发送账号
  *
  * 本文件随直播间互动插件走，由控制台在运行时按注册清单装载，落在连接页上成为一张卡。
  * 三个导出就是与控制台之间的全部约定：render 建卡里的内容、refresh 重取本卡数据、
  * status 拿到运行状态后渲染本卡那一块。
  *
  * 卡壳（标题、灯、「已登录 / 未登录」那句话、凭据还能用多久）由控制台按账号状态与本卡的探针画；
- * 这里只做控制台做不了的几件事：「扫码登录」按钮、摆出二维码、说明上一次为什么没登上、退出登录。
+ * 插件负责扫码、退出、显示登录失败的原因，以及选择发弹幕用哪个账号。
  *
  * 发言账号平时不备二维码：不点「扫码登录」就不向哔哩哔哩发请求，本卡也不轮询。
  * 只有点过之后、等人扫码的那几分钟里，才每 3 秒问一次登录状态。
@@ -22,6 +22,12 @@ import {store} from './store.js';
  * 本卡管的那个账号的标识，与插件登记的页标识相同
  */
 const ACCOUNT = 'bilibili-speaker';
+const SETTING_KEY = 'novabot.bilibili.interact.danmaku.account';
+
+const CHOICE_NOTES = {
+  speaker: '在「连接」页的「哔哩哔哩发言账号」卡上另登录一个号。它被平台限制时，监听、开播通知和直播报告照常。',
+  listener: '不用另登录。这个号如果因为发弹幕被平台限制，所有主播的监听、开播通知和直播报告会一起受影响。',
+};
 
 /**
  * 连接页与首页的页签名（见 store.tab）。人不在这两页上时不轮询
@@ -40,6 +46,9 @@ let timer = null;
 let request = 0;
 let busy = false;
 let lastShape = '';
+let danmakuState = null;
+let danmakuRequest = 0;
+let savingChoice = false;
 
 /**
  * 建出卡里的内容
@@ -47,19 +56,38 @@ let lastShape = '';
  */
 export function render(section) {
   section.innerHTML = `
+    <style>
+      #speaker-choices {display:grid;gap:10px}
+      .speaker-choice {display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 10px;align-items:start;
+        padding:10px 12px;border:1px solid var(--line);border-radius:var(--r-ctl);cursor:pointer;overflow-wrap:anywhere}
+      .speaker-choice input {margin-top:3px}
+      .speaker-choice small {grid-column:2;color:var(--dim);font-size:var(--fs-sm);line-height:1.6}
+      .speaker-choice .speaker-risk {color:var(--warn)}
+      #speaker-status {display:flex;gap:8px;align-items:flex-start;font-size:var(--fs-sm);line-height:1.6}
+      #speaker-status .lamp {margin-top:7px}
+    </style>
     <p class="hint lc-intro">另一个哔哩哔哩账号，只用来在直播间发弹幕，与监听直播间用的账号分开：它被平台限制时，监听、开播通知和直播报告照常。</p>
     <section class="lc-sub" id="speaker-account">
       <h3 class="lc-h">发言账号</h3>
       <p class="hint">发弹幕走的是非官方途径，账号可能被平台限制，请只在自己有权管理的直播间使用。不登录发言账号时，本插件不向哔哩哔哩发出任何请求。</p>
       <div id="speaker-box"></div>
+    </section>
+    <section class="lc-sub">
+      <h3 class="lc-h" id="speaker-choice-title">发弹幕用哪个账号</h3>
+      <div id="speaker-choices" role="radiogroup" aria-labelledby="speaker-choice-title"></div>
+      <p id="speaker-status" role="status">正在读取发送账号…</p>
+      <div class="lc-result" id="speaker-save-result" role="status"></div>
     </section>`;
 }
 
 /**
  * 重取本卡数据。控制台在整体载入时与切到连接页时各调一次
+ * 发送账号状态单独读取，扫码和退出无需等它返回。
  */
 export function refresh() {
-  load();
+  const login = load();
+  loadDanmaku();
+  return login;
 }
 
 /**
@@ -84,6 +112,124 @@ async function load() {
   }
 }
 
+async function loadDanmaku() {
+  if (savingChoice) return;
+  const mine = ++danmakuRequest;
+  let res;
+  try {
+    res = await api('/interact/danmaku/state');
+  } catch {
+    // 只在发送账号区域提示失败。
+  }
+  if (mine !== danmakuRequest) return;
+  if (!res?.success || res.choice !== danmakuState?.choice) showChoiceResult('');
+  danmakuState = res?.success ? res : null;
+  drawChoices();
+  if (danmakuState) drawStatus();
+  else $('#speaker-status').textContent = '没取到发送账号的状态，请刷新后再试。';
+}
+
+function drawChoices() {
+  const box = $('#speaker-choices');
+  const choices = danmakuState?.choices || [];
+  box.innerHTML = choices.map(choice => '<label class="speaker-choice">'
+    + '<input type="radio" name="speaker-account-choice" value="' + esc(choice.value) + '">'
+    + '<span>' + esc(choice.label) + (choice.value === 'speaker' ? '（推荐）' : '') + '</span>'
+    + '<small' + (choice.value === 'listener' ? ' class="speaker-risk"' : '') + '>' + esc(CHOICE_NOTES[choice.value] || '') + '</small>'
+    + '</label>').join('');
+  box.querySelectorAll('input').forEach(input => {
+    const value = input.getAttribute('value');
+    input.checked = value === danmakuState.choice;
+    input.addEventListener('change', () => {
+      if (input.checked) choose(value);
+    });
+  });
+}
+
+function drawStatus() {
+  const account = danmakuState.account || {};
+  const who = account.name + (account.uid ? '（uid ' + account.uid + '）' : '');
+  let tone;
+  let text;
+  if (!account.usable) {
+    tone = 'err';
+    text = '现在不能用：' + (account.reason || '原因不明');
+  } else if (account.pausedSeconds) {
+    tone = 'warn';
+    text = '现在用的是' + who + '，但它刚被平台限制，暂停发送中，还要等约 ' + wait(account.pausedSeconds) + '，到点自动恢复。';
+  } else {
+    tone = 'ok';
+    text = '现在用的是' + who + '，能用。同一个账号两条之间至少隔 ' + danmakuState.minInterval + ' 秒；平台说太频繁或风控时暂停 '
+      + danmakuState.pauseMinutes + ' 分钟。';
+  }
+  $('#speaker-status').innerHTML = '<span class="lamp ' + tone + '" aria-hidden="true"></span><span>' + esc(text) + '</span>';
+}
+
+async function choose(value) {
+  if (savingChoice || !danmakuState || value === danmakuState.choice) return;
+  savingChoice = true;
+  ++danmakuRequest;
+  const inputs = $('#speaker-choices').querySelectorAll('input');
+  inputs.forEach(input => { input.disabled = true; });
+  showChoiceResult('正在保存…');
+  try {
+    const key = danmakuState.settingKey || SETTING_KEY;
+    let res = await saveSetting(key, value, false);
+    if (res && !res.success && Array.isArray(res.confirm) && res.confirm.length) {
+      const ok = await ask({title: '用监听直播间的账号发弹幕？', body: res.confirm.map(item => item.body).join('\n'),
+        danger: true, confirmText: '仍然改用监听账号'});
+      if (!ok) {
+        showChoiceResult('没有改，仍用' + labelOf(danmakuState.choice) + '。');
+        return;
+      }
+      res = await saveSetting(key, value, true);
+    }
+    if (res?.success) {
+      if (store.values && typeof store.values === 'object') store.values[key] = value;
+      danmakuState.choice = value;
+      showChoiceResult('已保存，下一条起用' + labelOf(value) + '，不用重启。', 'ok');
+    } else {
+      showChoiceResult(res?.message || '没能保存', 'err');
+    }
+  } catch (e) {
+    showChoiceResult('没能保存：' + e.message, 'err');
+  } finally {
+    savingChoice = false;
+    inputs.forEach(input => {
+      input.checked = input.getAttribute('value') === danmakuState.choice;
+      input.disabled = false;
+    });
+    await loadDanmaku();
+  }
+}
+
+function saveSetting(key, value, confirmed) {
+  return api('/values' + (confirmed ? '?confirmed=true' : ''), {
+    method: 'POST',
+    headers: {'Content-Type': 'application/json'},
+    body: JSON.stringify({[key]: value}),
+  });
+}
+
+function labelOf(value) {
+  const choice = (danmakuState.choices || []).find(item => item.value === value);
+  return choice ? '「' + choice.label + '」' : value;
+}
+
+function showChoiceResult(text, tone) {
+  const node = $('#speaker-save-result');
+  node.textContent = text;
+  node.className = 'lc-result' + (tone ? ' ' + tone : '');
+}
+
+function wait(seconds) {
+  const total = Math.max(1, Math.round(seconds));
+  const minutes = Math.floor(total / 60);
+  const rest = total % 60;
+  if (!minutes) return rest + ' 秒';
+  return rest ? minutes + ' 分 ' + rest + ' 秒' : minutes + ' 分钟';
+}
+
 function draw(account) {
   const box = $('#speaker-box');
   if (!box) return;
@@ -94,7 +240,8 @@ function draw(account) {
 
   // 有一句「为什么没登上」又没有码：那一轮扫码已经结束，不再等码、不再轮询
   if (account.notice && !account.qrCode) waitingSince = 0;
-  const notice = account.notice ? '<div class="note n-warn">' + esc(account.notice) + '</div>' : '';
+  const noticeText = account.notice?.replace('请到「直播间互动」页，把「发弹幕用哪个账号」', '请在本卡把「发弹幕用哪个账号」');
+  const notice = noticeText ? '<div class="note n-warn">' + esc(noticeText) + '</div>' : '';
   let tip;
   let qr = '';
   let buttons;
@@ -155,11 +302,13 @@ function schedule(account) {
   const pending = !account.loggedIn && (account.qrCode || waiting());
   if (pending && VISIBLE_TABS.includes(store.tab)) {
     timer = setTimeout(async () => {
+      const loggedIn = current?.loggedIn;
       const before = JSON.stringify([current?.loggedIn, !!current?.qrCode]);
       await load();
       const after = JSON.stringify([current?.loggedIn, !!current?.qrCode]);
       // 登上了、或二维码出现／过期了：卡壳上那句也得跟着变
       if (before !== after) refreshLinks();
+      if (loggedIn !== current?.loggedIn) loadDanmaku();
     }, 3000);
   }
 }
@@ -196,7 +345,7 @@ async function start(button) {
     busy = false;
     button.disabled = false;
   }
-  await load();
+  await refresh();
 }
 
 async function logout(button) {
@@ -217,12 +366,14 @@ async function logout(button) {
     if (res.success) {
       waitingSince = 0;
       saved = false;
-      await Promise.all([load(), refreshLinks()]);
+      await Promise.all([refresh(), refreshLinks()]);
     }
   } catch (e) {
     showLinkResult(result, '退出登录失败：' + e.message, 'err');
   } finally {
     busy = false;
     button.disabled = false;
+    // 登录信息刷新后，卡上显示的可能已经是扫码按钮。
+    if (current) draw(current);
   }
 }

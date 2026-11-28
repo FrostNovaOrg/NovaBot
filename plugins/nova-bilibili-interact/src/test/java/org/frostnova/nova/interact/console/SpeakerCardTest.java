@@ -24,7 +24,7 @@ class SpeakerCardTest {
     private static final String FIXTURE = "src/test/resources/frontend/speaker-card-fixture.mjs";
 
     @Test
-    @DisplayName("没登录不轮询、点了才扫码、被拒说明理由、退出只退自己")
+    @DisplayName("扫码与退出只操作发言账号，改用监听账号须确认，取消恢复原选项")
     void speakerCardBehaves() throws IOException, InterruptedException {
         Path fixture = Path.of(FIXTURE).toAbsolutePath();
         assertTrue(Files.exists(fixture), "夹具不见了，这一格此刻什么也没量: " + fixture);
