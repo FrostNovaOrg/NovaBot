@@ -4,27 +4,65 @@ import com.alibaba.fastjson2.JSON;
 import com.alibaba.fastjson2.JSONArray;
 import com.alibaba.fastjson2.JSONObject;
 import jakarta.servlet.http.Cookie;
-import org.frostnova.nova.adapter.onebot.http.OneBotHttpAdapter;
-import org.frostnova.nova.core.NovaCoreApplication;
-import org.frostnova.nova.core.sender.NovaMessageSender;
-import org.frostnova.nova.core.model.Message;
-import org.frostnova.nova.core.enums.PushTargetType;
+import net.bytebuddy.ByteBuddy;
+import net.bytebuddy.asm.MemberSubstitution;
+import net.bytebuddy.dynamic.loading.ClassReloadingStrategy;
 import org.frostnova.nova.adapter.onebot.exception.OneBotApiException;
+import org.frostnova.nova.adapter.onebot.http.OneBotHttpAdapter;
+import org.frostnova.nova.adapter.onebot.service.OneBotTargetDirectory;
+import org.frostnova.nova.adapter.qqbot.QqBotDirectory;
+import org.frostnova.nova.console.controller.StreamerController;
+import org.frostnova.nova.core.NovaCoreApplication;
+import org.frostnova.nova.core.alert.HealthAlertMonitor;
+import org.frostnova.nova.core.config.NovaCoreProperties;
+import org.frostnova.nova.core.datasource.AbstractDataSource;
+import org.frostnova.nova.core.enums.PushTargetType;
+import org.frostnova.nova.core.model.Message;
+import org.frostnova.nova.core.sender.NovaMessageSender;
+import org.frostnova.nova.core.sender.PushGate;
+import org.frostnova.nova.core.service.DefaultLiveDataService;
+import org.frostnova.nova.core.service.ReportPaletteSettings;
+import org.frostnova.nova.core.service.RevenueVisibilityService;
+import org.frostnova.nova.core.service.WeeklyReportContentService;
+import org.frostnova.nova.core.service.WeeklyReportDeliveryService;
+import org.frostnova.nova.core.service.WeeklyReportDeliveryStore;
+import org.frostnova.nova.core.timeline.TimelineStore;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.condition.EnabledIfSystemProperty;
+import org.mockito.internal.PremainAttachAccess;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.support.BeanDefinitionRegistryPostProcessor;
+import org.springframework.boot.context.event.ApplicationReadyEvent;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.test.context.TestConfiguration;
 import org.springframework.boot.web.server.WebServer;
 import org.springframework.boot.web.server.context.WebServerApplicationContext;
+import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Import;
+import org.springframework.context.event.EventListener;
+import org.springframework.core.annotation.Order;
 import org.springframework.test.context.bean.override.convention.TestBean;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 import org.springframework.web.context.WebApplicationContext;
 
+import java.io.IOException;
+import java.io.UncheckedIOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.time.Clock;
 import java.time.Instant;
+import java.time.LocalDate;
+import java.time.LocalTime;
+import java.time.ZoneId;
+import java.util.List;
 
+import static net.bytebuddy.matcher.ElementMatchers.any;
+import static net.bytebuddy.matcher.ElementMatchers.isConstructor;
+import static net.bytebuddy.matcher.ElementMatchers.isDeclaredBy;
+import static net.bytebuddy.matcher.ElementMatchers.named;
+import static net.bytebuddy.matcher.ElementMatchers.takesArguments;
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.*;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
@@ -34,12 +72,89 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 @SpringBootTest(classes = NovaCoreApplication.class, webEnvironment = SpringBootTest.WebEnvironment.MOCK,
         properties = {"novabot.bilibili.account.anonymous=true",
                 "novabot.core.config-ui.token=console-demo-recording-token-0123456789"})
+@Import(ConsoleDemoRecorderTest.RecordingTimeConfiguration.class)
 public class ConsoleDemoRecorderTest {
     @TestBean(methodName = "portContext") WebServerApplicationContext serverContext;
     @TestBean(methodName = "botTransport") OneBotHttpAdapter oneBotHttpAdapter;
+    // Keep live health polling from adding alerts over the seeded timeline during recording.
+    @MockitoBean(enforceOverride = true) HealthAlertMonitor healthAlertMonitor;
     @Autowired WebApplicationContext context;
     @Autowired NovaMessageSender sender;
     private static boolean failSend;
+
+    @TestConfiguration(proxyBeanMethods = false)
+    static class RecordingTimeConfiguration {
+        @Bean
+        static BeanDefinitionRegistryPostProcessor configureRecordingTime() throws NoSuchMethodException {
+            var millis = ConsoleDemoRecorderTest.class.getMethod("fixedRecordingMillis");
+            var systemMillis = isDeclaredBy(System.class).and(named("currentTimeMillis"));
+            var reloading = ClassReloadingStrategy.of(PremainAttachAccess.getInstrumentation());
+
+            // Freeze retention checks before the stores load or save the seeded data.
+            new ByteBuddy().redefine(TimelineStore.class)
+                    .visit(MemberSubstitution.relaxed().method(isDeclaredBy(LocalDate.class)
+                                    .and(named("now")).and(takesArguments(0)))
+                            .replaceWith(ConsoleDemoRecorderTest.class.getMethod("recordingDate"))
+                            .on(named("purgeExpired")))
+                    .make().load(TimelineStore.class.getClassLoader(), reloading);
+            new ByteBuddy().redefine(DefaultLiveDataService.class)
+                    .visit(MemberSubstitution.relaxed().method(systemMillis).replaceWith(millis)
+                            .on(named("snapshot").or(named("trimGapIntervals"))))
+                    .make().load(DefaultLiveDataService.class.getClassLoader(), reloading);
+
+            // StreamerStatistics and the target directories get their clocks at construction.
+            var clock = ConsoleDemoRecorderTest.class.getMethod("recordingClock");
+            for (Class<?> type : List.of(StreamerController.class, OneBotTargetDirectory.class, QqBotDirectory.class)) {
+                new ByteBuddy().redefine(type)
+                        .visit(MemberSubstitution.relaxed().method(isDeclaredBy(Clock.class).and(named("systemUTC")))
+                                .replaceWith(clock).on(isConstructor()))
+                        .visit(MemberSubstitution.relaxed().method(systemMillis).replaceWith(millis).on(any()))
+                        .make().load(type.getClassLoader(), reloading);
+            }
+
+            return registry -> registry.removeBeanDefinition("weeklyReportDeliveryService");
+        }
+
+        @Bean
+        WeeklyReportDeliveryService recordingWeeklyReports(AbstractDataSource source, WeeklyReportContentService content,
+                RevenueVisibilityService revenue, NovaMessageSender sender, PushGate gate, NovaCoreProperties properties,
+                ReportPaletteSettings palettes) {
+            Path deliveries = Path.of(properties.getLive().getLiveDataPath())
+                    .toAbsolutePath().resolveSibling("weekly-report-deliveries.json");
+            Clock clock = recordingClock();
+            return new WeeklyReportDeliveryService(source, content, revenue, sender, gate,
+                    new WeeklyReportDeliveryStore(deliveries), clock, palettes) {
+                @Override
+                @Order(100)
+                @EventListener(ApplicationReadyEvent.class)
+                public synchronized void start() {
+                    // Run the real catch-up once before recording begins, with no wall-clock scheduling.
+                    LocalTime hour = LocalTime.now(clock);
+                    try (var times = mockStatic(LocalTime.class, CALLS_REAL_METHODS)) {
+                        times.when(LocalTime::now).thenReturn(hour);
+                        check(true);
+                    }
+                }
+            };
+        }
+    }
+
+    private static final class RecordingTime {
+        private static final Clock CLOCK = readClock();
+
+        private static Clock readClock() {
+            try {
+                JSONObject meta = JSON.parseObject(Files.readString(Path.of("recording.json")));
+                return Clock.fixed(Instant.ofEpochMilli(meta.getLongValue("epochMs")), ZoneId.of(meta.getString("timezone")));
+            } catch (IOException e) {
+                throw new UncheckedIOException("Unable to read recording.json", e);
+            }
+        }
+    }
+
+    public static Clock recordingClock() { return RecordingTime.CLOCK; }
+    public static long fixedRecordingMillis() { return recordingClock().millis(); }
+    public static LocalDate recordingDate() { return LocalDate.now(recordingClock()); }
 
     static WebServerApplicationContext portContext() {
         WebServer web = mock(WebServer.class);
@@ -225,33 +340,14 @@ public class ConsoleDemoRecorderTest {
         Files.createDirectory(output);
         JSONObject meta = JSON.parseObject(Files.readString(Path.of("recording.json")));
 
-        Instant instant = Instant.ofEpochMilli(meta.getLongValue("epochMs"));
-        java.time.Clock clock = java.time.Clock.fixed(instant, java.time.ZoneId.of("Asia/Shanghai"));
-        // Fix only the recording clock; controllers and renderers still run normally.
-        for (Class<?> type : java.util.List.of(
-                org.frostnova.nova.console.controller.StreamerController.class,
-                org.frostnova.nova.core.service.WeeklyReportDeliveryService.class))
-            org.springframework.test.util.ReflectionTestUtils.setField(context.getBean(type), "clock", clock);
-        var directory = context.getBean(org.frostnova.nova.adapter.onebot.service.OneBotTargetDirectory.class);
-        org.springframework.test.util.ReflectionTestUtils.setField(directory, "clock", clock);
-        directory.invalidate("qq-onebot");
-        // Substitute the wall clock at its call site; the controller builds the response.
-        new net.bytebuddy.ByteBuddy().redefine(org.frostnova.nova.console.controller.StreamerController.class)
-                .visit(net.bytebuddy.asm.MemberSubstitution.relaxed()
-                        .method(net.bytebuddy.matcher.ElementMatchers.isDeclaredBy(System.class)
-                                .and(net.bytebuddy.matcher.ElementMatchers.named("currentTimeMillis")))
+        Clock clock = recordingClock();
+        Instant instant = clock.instant();
+        new ByteBuddy().redefine(org.frostnova.nova.core.timeline.TimelineEvent.Builder.class)
+                .visit(MemberSubstitution.relaxed()
+                        .method(isDeclaredBy(System.class).and(named("currentTimeMillis")))
                         .replaceWith(ConsoleDemoRecorderTest.class.getMethod("recordingMillis"))
-                        .on(net.bytebuddy.matcher.ElementMatchers.named("live")))
-                .make().load(getClass().getClassLoader(),
-                        net.bytebuddy.dynamic.loading.ClassReloadingStrategy.of(org.mockito.internal.PremainAttachAccess.getInstrumentation()));
-        new net.bytebuddy.ByteBuddy().redefine(org.frostnova.nova.core.timeline.TimelineEvent.Builder.class)
-                .visit(net.bytebuddy.asm.MemberSubstitution.relaxed()
-                        .method(net.bytebuddy.matcher.ElementMatchers.isDeclaredBy(System.class)
-                                .and(net.bytebuddy.matcher.ElementMatchers.named("currentTimeMillis")))
-                        .replaceWith(ConsoleDemoRecorderTest.class.getMethod("recordingMillis"))
-                        .on(net.bytebuddy.matcher.ElementMatchers.isConstructor()))
-                .make().load(getClass().getClassLoader(), net.bytebuddy.dynamic.loading.ClassReloadingStrategy.of(
-                        org.mockito.internal.PremainAttachAccess.getInstrumentation()));
+                        .on(isConstructor()))
+                .make().load(getClass().getClassLoader(), ClassReloadingStrategy.of(PremainAttachAccess.getInstrumentation()));
         Instant started = instant.minusSeconds(3 * 3600);
         var runtime = mock(java.lang.management.RuntimeMXBean.class);
         when(runtime.getUptime()).thenReturn(2500L);
@@ -273,15 +369,16 @@ public class ConsoleDemoRecorderTest {
         }
         org.springframework.test.util.ReflectionTestUtils.invokeMethod(
                 context.getBean(org.frostnova.nova.core.timeline.TimelineStore.class), "rebuildIndex");
-        java.time.LocalDate day = instant.atZone(clock.getZone()).toLocalDate();
+        LocalDate day = LocalDate.now(clock);
         // Quiet hours are judged by LocalTime.now(); pin it too, or the recording depends on the hour it runs.
-        java.time.LocalTime hour = instant.atZone(clock.getZone()).toLocalTime();
+        LocalTime hour = LocalTime.now(clock);
         try (var time = mockStatic(Instant.class, CALLS_REAL_METHODS);
-             var dates = mockStatic(java.time.LocalDate.class, CALLS_REAL_METHODS);
-             var times = mockStatic(java.time.LocalTime.class, CALLS_REAL_METHODS)) {
+             var dates = mockStatic(LocalDate.class, CALLS_REAL_METHODS);
+             var times = mockStatic(LocalTime.class, CALLS_REAL_METHODS)) {
             time.when(Instant::now).thenReturn(instant);
-            dates.when(java.time.LocalDate::now).thenReturn(day);
-            times.when(() -> java.time.LocalTime.now()).thenReturn(hour);
+            dates.when(LocalDate::now).thenReturn(day);
+            dates.when(() -> LocalDate.now(clock.getZone())).thenReturn(day);
+            times.when(LocalTime::now).thenReturn(hour);
             recordResponses(meta);
         }
     }
