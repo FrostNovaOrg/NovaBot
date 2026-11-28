@@ -1,24 +1,26 @@
 /** 管理员使用的直播间互动页。 */
 
 import {api, esc} from './core.js';
+import {store} from './store.js';
 
 let root = null;
 let state = null;
 let loadError = '';
 let request = 0;
-let sending = false;
-let selected = '';
+let target = null;
+let pageActive = false;
+let view = '';
+let room = null;
+const sendsInFlight = new Set();
 const limits = {};
 const limitRequests = new Map();
-let settingsUid = '';
-let historyUid = '';
 let draft = null;
 let defaultTemplates = {};
 let settingsRequest = 0;
 let historyRequest = 0;
 let page = 1;
 let settingsEdited = false;
-let savingSettings = false;
+const settingsSaves = new Map();
 const unknownSendResult = '没有收到 NovaBot 的发送结果，不确定有没有发出。请去发送记录或直播间确认。';
 const outcomes = {SENT: '已发出', NOT_SENT: '没发出', UNCERTAIN: '不确定', DROPPED: '已跳过'};
 const thanksKinds = {
@@ -55,6 +57,12 @@ export function render(section) {
       #page-live-interact {overflow-wrap:anywhere}
       .li-wrap {display:grid;gap:16px}
       .li-wrap h2 {margin:0}
+      .li-head {display:grid;gap:8px}
+      .li-back:empty {display:none}
+      .li-content {display:grid;gap:16px;min-width:0}
+      .li-streamer {display:flex;flex-wrap:wrap;justify-content:space-between;gap:4px 16px;
+        padding:10px 0;border-top:1px solid var(--line)}
+      .li-streamer small {color:var(--dim);text-decoration:none}
       .li-wrap,.li-card,.li-form {min-width:0}
       .li-summary {margin:0;padding:10px 14px;border-inline-start:3px solid var(--accent);background:var(--ground)}
       .li-summary a {margin-inline-start:.5em;color:var(--accent-text);white-space:nowrap}
@@ -105,17 +113,25 @@ export function render(section) {
       }
     </style>
     <div class="li-wrap">
-      <h2>直播间互动</h2>
+      <header class="li-head">
+        <div class="li-back" id="li-back"></div>
+        <h2 id="li-title">直播间互动</h2>
+      </header>
       <p class="li-summary" id="li-summary">
         <span id="li-summary-text" role="status">正在读取发送账号与主播设置…</span>
-        <a href="#/links">去连接页改 →</a>
+        <a class="lnkbtn" href="#/links">去连接页改 →</a>
       </p>
-      <div class="note n-warn" id="li-reminder">试发的内容直播间里所有人都看得见。发弹幕走的是非官方途径，账号可能被平台限制，请只在自己有权管理的直播间使用。</div>
       <p class="hint" id="li-load-error" hidden></p>
+      <div class="li-content" id="li-content"></div>
+    </div>`;
+}
+
+function editorMarkup() {
+  return `
+      <div class="note n-warn" id="li-reminder">试发的内容直播间里所有人都看得见。发弹幕走的是非官方途径，账号可能被平台限制，请只在自己有权管理的直播间使用。</div>
       <section class="nv-card li-card" id="li-test">
         <h3>试发一条</h3>
         <div class="li-form">
-          <label>主播<select id="li-room" aria-label="往哪位主播的直播间发"></select></label>
           <label>弹幕内容<input id="li-text" type="text" autocomplete="off" placeholder="写一句话，只能一行"></label>
           <div class="li-count" id="li-count" aria-live="polite"></div>
           <div class="li-actions"><button type="button" class="primary" id="li-send">发送</button></div>
@@ -125,7 +141,6 @@ export function render(section) {
       <section class="nv-card li-card">
         <h3>按主播设置</h3>
         <div class="li-form">
-          <label>主播<select id="li-settings-room"></select></label>
           <fieldset class="li-fields" id="li-editor" disabled>
             <label class="li-check"><input id="li-enabled" type="checkbox">自动发弹幕</label>
             <p class="hint" id="li-off-note">总开关已关闭，这位主播的所有自动弹幕都已停用。</p>
@@ -153,12 +168,15 @@ export function render(section) {
           </fieldset>
           <p class="li-result" id="li-settings-result" role="status"></p>
         </div>
-      </section>
+      </section>`;
+}
+
+function historyMarkup() {
+  return `
       <section class="nv-card li-card">
         <h3>发送记录</h3>
         <div class="li-form">
           <div class="li-row">
-            <label>主播<select id="li-history-room"></select></label>
             <label>结果<select id="li-outcome"><option value="">全部结果</option>
               ${Object.entries(outcomes).map(([value, label]) => '<option value="' + value + '">' + label + '</option>').join('')}
             </select></label>
@@ -168,13 +186,10 @@ export function render(section) {
           <div class="li-pages"><button type="button" class="ghost sm" id="li-prev">上一页</button><span id="li-page"></span>
             <button type="button" class="ghost sm" id="li-next">下一页</button></div>
         </div>
-      </section>
-    </div>`;
-  bindAutomatic();
-  part('li-room').addEventListener('change', () => {
-    selected = part('li-room').value;
-    drawCount();
-  });
+      </section>`;
+}
+
+function bindSend() {
   part('li-text').addEventListener('input', drawCount);
   part('li-text').addEventListener('keydown', event => {
     if (event.key === 'Enter') {
@@ -185,18 +200,70 @@ export function render(section) {
   part('li-send').addEventListener('click', send);
 }
 
-/**
- * 进页、整体载入时重取一次状态；草稿（选的主播、写的字、上一次的结果）留着
- */
-export function refresh() {
+const onPage = () => /^#\/?live-interact(?:[/?]|$)/.test(location.hash || '');
+
+function routeFromHash() {
+  const path = location.hash.replace(/^#\/?/, '').split('?')[0];
+  const [, sub = '', tail = ''] = path.split('/').filter(Boolean);
+  return {sub, tail};
+}
+
+function decodeSegment(value = '') {
+  try { return decodeURIComponent(value); }
+  catch { return value; }
+}
+
+const streamerRoute = ({sub, tail}) => ({platform: decodeSegment(sub), uid: decodeSegment(tail)});
+const sameTarget = (left, right) => left?.platform === right.platform && left.uid === right.uid;
+
+function isCurrentTarget(expected) {
+  // 地址先于宿主的 refresh 变化，同页切换主播时也要核对地址。
+  return pageActive && onPage() && sameTarget(target, expected) && sameTarget(streamerRoute(routeFromHash()), expected);
+}
+
+function streamerHash(id, platform, uid) {
+  return '#/' + id + '/' + encodeURIComponent(platform) + '/' + encodeURIComponent(uid);
+}
+
+const isList = () => !target.platform && !target.uid;
+const isBilibiliUid = () => target.platform === 'bilibili' && /^[0-9]+$/.test(target.uid);
+const hasStreamersPage = () => (store.pages ?? []).some(page => page.id === 'streamers');
+
+/** 进页和整体载入都按当前地址取数。同一位主播的未保存设置随表单保留。 */
+export function refresh(route) {
+  if (!onPage()) return;
+  pageActive = true;
+  const next = streamerRoute(typeof route?.sub === 'string' ? route : routeFromHash());
+  if (!sameTarget(target, next)) {
+    target = next;
+    room = null;
+    part('li-load-error').hidden = true;
+    drawHeading();
+    replaceView('loading', '<p class="hint">正在读取直播间互动…</p>');
+  }
   return load();
 }
 
-async function load() {
+export function leave() {
+  pageActive = false;
+}
+
+function replaceView(next, markup) {
+  view = next;
+  settingsRequest++;
+  historyRequest++;
+  draft = null;
+  settingsEdited = false;
+  page = 1;
+  part('li-content').innerHTML = markup;
+}
+
+async function load({refreshSettings = true} = {}) {
+  const requested = target;
   const mine = ++request;
   try {
     const res = await api('/interact/danmaku/state');
-    if (mine !== request) return;
+    if (mine !== request || !isCurrentTarget(requested)) return;
     if (!res || !res.success) {
       loadError = (res && res.message) || '没取到直播间互动的状态';
     } else {
@@ -208,70 +275,92 @@ async function load() {
       state = res;
     }
   } catch (e) {
-    if (mine !== request) return;
+    if (mine !== request || !isCurrentTarget(requested)) return;
     loadError = '没取到直播间互动的状态：' + e.message;
   }
-  draw();
+  draw(refreshSettings);
 }
 
-function draw() {
-  if (!root) return;
+function draw(refreshSettings) {
   const error = part('li-load-error');
   error.hidden = !loadError;
   error.textContent = loadError;
-  if (!state) return;
-  drawRooms();
-  drawCount();
+  if (loadError && view === 'loading') {
+    part('li-content').textContent = '';
+    return;
+  }
   const rooms = state.rooms || [];
   const account = state.account || {};
   const active = rooms.filter(r => r.autoEnabled).map(r => r.name);
   part('li-summary-text').textContent = (account.name || '发送账号') + (account.uid ? ' ' + account.uid : '')
     + ' · ' + (account.pausedSeconds ? '暂停中' : account.usable ? '可用' : '不可用')
     + '　|　自动发弹幕：' + (active.join('、') || '全部关闭');
-  const uid = fillRooms('li-settings-room', settingsUid);
-  if (uid !== settingsUid || (!settingsEdited && !savingSettings)) readSettings(uid);
-  else drawPreviews();
-  const removed = (state.historyRooms || []).filter(past => !rooms.some(room => room.uid === past.uid))
-    .map(past => ({...past, name: past.name + ' · 已移除'}));
-  const history = fillRooms('li-history-room', historyUid, [...rooms, ...removed]);
-  if (history !== historyUid) page = 1;
-  historyUid = history;
+  const historyRooms = state.historyRooms || [];
+  if (isList()) {
+    const removed = historyRooms.filter(past => !rooms.some(current => current.uid === past.uid));
+    replaceView('list', listMarkup(rooms, removed));
+    return;
+  }
+
+  room = isBilibiliUid() ? rooms.find(current => current.uid === target.uid) : null;
+  const past = !room && isBilibiliUid() ? historyRooms.find(current => current.uid === target.uid) : null;
+  drawHeading(room?.name || (past ? past.name + ' · 已移除' : ''));
+  if (!room && !past) {
+    const back = hasStreamersPage() ? '' : ' <a class="lnkbtn" href="#/live-interact">‹ 返回互动清单</a>';
+    replaceView('unavailable', '<p class="hint">这位主播现在不能设置直播间互动（没有添加、已停用，或还不知道直播间号）。' + back + '</p>');
+    return;
+  }
+
+  const next = room ? 'settings' : 'history';
+  if (view !== next) {
+    replaceView(next, (room ? editorMarkup() : '') + historyMarkup());
+    if (room) {
+      bindSend();
+      bindSettings();
+    }
+    bindHistory();
+  }
+  if (room) {
+    drawSending();
+    drawCount();
+    const save = settingsSaves.get(target.uid);
+    if (save?.pending || save?.error) drawSave(save);
+    else if (save || !draft || (refreshSettings && !settingsEdited)) readSettings(save);
+    else drawPreviews();
+  }
   readHistory();
 }
 
-function drawRooms() {
-  const select = part('li-room');
-  const rooms = state.rooms || [];
-  if (!rooms.length) {
-    select.innerHTML = '<option value="">还没有添加主播</option>';
-    select.value = '';
-    selected = '';
-    select.disabled = true;
-    return;
-  }
-  if (!rooms.some(room => room.uid === selected)) selected = rooms[0].uid;
-  select.innerHTML = rooms.map(room => '<option value="' + esc(room.uid) + '">'
-    + esc(room.name + '（房间 ' + room.roomId + '）') + '</option>').join('');
-  select.value = selected;
-  select.disabled = false;
+function drawHeading(name) {
+  part('li-title').textContent = '直播间互动' + (name ? ' · ' + name : '');
+  const back = !isList() && hasStreamersPage();
+  const href = isBilibiliUid() ? streamerHash('streamers', target.platform, target.uid) : '#/streamers';
+  part('li-back').innerHTML = back ? '<a class="lnkbtn" href="' + href + '">‹ 返回主播</a>' : '';
+}
+
+function listMarkup(rooms, removed) {
+  const row = (entry, past) => {
+    const href = streamerHash('live-interact', 'bilibili', entry.uid);
+    return '<a class="lnkbtn li-streamer" href="' + href + '"><span>'
+      + esc(entry.name + (past ? ' · 已移除' : '')) + '</span>'
+      + (past ? '' : '<small>自动发弹幕：' + (entry.autoEnabled ? '开' : '关') + '</small>') + '</a>';
+  };
+  const rows = [...rooms.map(entry => row(entry, false)), ...removed.map(entry => row(entry, true))];
+  return `<section class="nv-card li-card">
+    <h3>选一位主播</h3>
+    ${rooms.length ? '' : '<p class="hint">先到「<a class="lnkbtn" href="#/streamers">主播</a>」页添加一位哔哩哔哩主播，才能试发。</p>'}
+    ${rows.join('')}
+  </section>`;
 }
 
 function drawCount() {
-  if (!root || !state) return;
   const count = part('li-count');
   const length = lengthOf(part('li-text').value);
-  const send = part('li-send');
-  send.disabled = sending || !selected;
-  if (!selected) {
-    count.textContent = '先到「主播」页添加一位哔哩哔哩主播，才能试发。';
-    count.classList.remove('over');
-    return;
-  }
-  const known = limits[selected];
+  const known = limits[target.uid];
   if (!known) {
     count.textContent = '已输入 ' + length + ' 字 · 正在查这个房间的字数上限…';
     count.classList.remove('over');
-    askLimit(selected);
+    askLimit();
     return;
   }
   count.textContent = '已输入 ' + length + ' 字 · 这个房间一条最多 ' + known.limit + ' 字'
@@ -279,8 +368,10 @@ function drawCount() {
   count.classList.toggle('over', length > known.limit);
 }
 
-async function askLimit(uid) {
-  if (limitRequests.has(uid)) return;
+async function askLimit() {
+  const requested = target;
+  const {uid} = requested;
+  if (limitRequests.has(uid) || !isCurrentTarget(requested)) return;
   const token = {};
   limitRequests.set(uid, token);
   let known;
@@ -292,9 +383,10 @@ async function askLimit(uid) {
   }
   if (limitRequests.get(uid) !== token) return;
   limitRequests.delete(uid);
+  if (!isCurrentTarget(requested) || !room) return;
   limits[uid] = known || {limit: state.defaultLimit || 20, fromPlatform: false};
-  if (uid === selected) drawCount();
-  if (uid === settingsUid) drawPreviews();
+  drawCount();
+  drawPreviews();
 }
 
 function showResult(id, text, tone) {
@@ -304,52 +396,53 @@ function showResult(id, text, tone) {
   node.className = 'li-result' + (tone ? ' ' + tone : '');
 }
 
+function drawSending() {
+  const button = part('li-send');
+  const sending = sendsInFlight.has(target.uid);
+  if (sending) showResult('li-result', '正在发送…');
+  else if (button.disabled) showResult('li-result', '');
+  button.disabled = sending;
+}
+
 /**
  * 试发一条。按钮点一次只发一次：结果回来之前按钮一直是灰的，再点、再按回车都不会多发
  */
 async function send() {
-  if (sending || !state || !selected) return;
-  const uid = selected;
+  const requested = target;
+  const {uid} = requested;
+  if (!room || sendsInFlight.has(uid) || !isCurrentTarget(requested)) return;
   const text = part('li-text').value;
-  sending = true;
-  part('li-send').disabled = true;
-  showResult('li-result', '正在发送…');
+  sendsInFlight.add(uid);
+  drawSending();
+  let res;
   try {
-    const res = await api('/interact/danmaku/test', {
+    res = await api('/interact/danmaku/test', {
       method: 'POST',
       headers: {'Content-Type': 'application/json'},
       body: JSON.stringify({uid, text}),
     });
-    if (res?.success === false && res.message) {
-      showResult('li-result', res.message, 'err');
-    } else if (!res?.success) {
-      showResult('li-result', unknownSendResult, 'warn');
-    } else if (res.sent) {
-      showResult('li-result', res.message || '已发出', 'ok');
-    } else {
-      showResult('li-result', (res.uncertain ? '不确定是否发出：' : '没发出：') + (res.message || res.failureText || ''),
-        res.uncertain ? 'warn' : 'err');
-      if (res.failure === 'TOO_LONG') delete limits[uid];
-    }
-  } catch (e) {
-    showResult('li-result', unknownSendResult, 'warn');
+  } catch {
+    // 未收到确认时，无法判断弹幕是否已经发出。
   } finally {
-    sending = false;
+    sendsInFlight.delete(uid);
+  }
+  if (!isCurrentTarget(requested) || !room) return;
+  part('li-send').disabled = false;
+  if (res?.success === false && res.message) {
+    showResult('li-result', res.message, 'err');
+  } else if (!res?.success) {
+    showResult('li-result', unknownSendResult, 'warn');
+  } else if (res.sent) {
+    showResult('li-result', res.message || '已发出', 'ok');
+  } else {
+    showResult('li-result', (res.uncertain ? '不确定是否发出：' : '没发出：') + (res.message || res.failureText || ''),
+      res.uncertain ? 'warn' : 'err');
+    if (res.failure === 'TOO_LONG') delete limits[uid];
   }
   await load();
 }
 
-function fillRooms(id, current, rooms = state.rooms || []) {
-  const select = part(id);
-  select.innerHTML = rooms.map(room => '<option value="' + esc(room.uid) + '">' + esc(room.name)
-    + '（' + esc(room.uid) + '）</option>').join('') || '<option value="">还没有添加主播</option>';
-  select.value = rooms.some(room => room.uid === current) ? current : rooms[0]?.uid || '';
-  select.disabled = !rooms.length || (id === 'li-settings-room' && savingSettings);
-  return select.value;
-}
-
-function bindAutomatic() {
-  part('li-settings-room').addEventListener('change', () => readSettings(part('li-settings-room').value));
+function bindSettings() {
   part('li-editor').addEventListener('input', markDirty);
   part('li-editor').addEventListener('change', markDirty);
   part('li-enabled').addEventListener('change', enableFields);
@@ -369,11 +462,9 @@ function bindAutomatic() {
     markDirty();
   });
   part('li-save').addEventListener('click', saveSettings);
-  part('li-history-room').addEventListener('change', () => {
-    historyUid = part('li-history-room').value;
-    page = 1;
-    readHistory();
-  });
+}
+
+function bindHistory() {
   part('li-outcome').addEventListener('change', () => { page = 1; readHistory(); });
   part('li-reload').addEventListener('click', () => { page = 1; readHistory(); });
   part('li-prev').addEventListener('click', () => { if (page > 1) { page--; readHistory(); } });
@@ -391,9 +482,9 @@ function enableFields() {
   part('li-off-note').hidden = !!enabled;
 }
 
-async function readSettings(uid) {
+async function readSettings(completedSave) {
+  const requested = target;
   const mine = ++settingsRequest;
-  settingsUid = uid;
   settingsEdited = false;
   draft = null;
   part('li-editor').disabled = true;
@@ -402,28 +493,36 @@ async function readSettings(uid) {
   part('li-welcomes').innerHTML = '';
   part('li-rules').innerHTML = '';
   part('li-pk').innerHTML = '';
-  showResult('li-settings-result', uid ? '正在读取设置…' : '请先添加一位主播。');
-  if (!uid) return;
+  showResult('li-settings-result', '正在读取设置…');
   try {
-    const res = await api('/interact/danmaku/settings?uid=' + encodeURIComponent(uid));
-    if (mine !== settingsRequest) return;
+    const res = await api('/interact/danmaku/settings?uid=' + encodeURIComponent(requested.uid));
+    if (mine !== settingsRequest || !isCurrentTarget(requested)) return;
     if (!res?.success) throw new Error(res?.message || '读取失败');
-    draft = res.settings;
     defaultTemplates = {...res.defaultThanksTemplates, ...res.defaultWelcomeTemplates, pkOpponent: res.defaultPkTemplate,
       pkFanWelcome: res.defaultPkFanWelcomeTemplate};
-    part('li-pauseActivities').checked = !!draft.features.pauseActivities;
-    part('li-enabled').checked = draft.enabled;
-    part('li-per-minute').value = draft.perMinute;
-    part('li-timed').checked = !!draft.features.timed;
-    drawPlans();
-    drawFeatures();
-    drawRules();
-    enableFields();
+    drawSettings(res.settings);
     part('li-editor').disabled = false;
-    showResult('li-settings-result', '');
+    if (completedSave) {
+      settingsSaves.delete(requested.uid);
+      showSaveResult();
+    } else showResult('li-settings-result', '');
   } catch (e) {
-    if (mine === settingsRequest) showResult('li-settings-result', '没能读取主播设置：' + e.message, 'err');
+    if (mine === settingsRequest && isCurrentTarget(requested)) {
+      showResult('li-settings-result', '没能读取主播设置：' + e.message, 'err');
+    }
   }
+}
+
+function drawSettings(settings) {
+  draft = settings;
+  part('li-pauseActivities').checked = !!draft.features.pauseActivities;
+  part('li-enabled').checked = draft.enabled;
+  part('li-per-minute').value = draft.perMinute;
+  part('li-timed').checked = !!draft.features.timed;
+  drawPlans();
+  drawFeatures();
+  drawRules();
+  enableFields();
 }
 
 function drawPlans() {
@@ -654,7 +753,6 @@ function drawPreviews() {
   for (const key of Object.keys(pkKinds)) drawPreview(key);
   part('li-rules').querySelectorAll('.li-reply-row').forEach(drawReplyPreview);
   drawPeoplePreviews();
-  if (!limits[settingsUid]) askLimit(settingsUid);
 }
 
 function drawPeoplePreviews() {
@@ -678,7 +776,7 @@ function drawPreview(key) {
 function showPreview(key, override, viewer, output, counter) {
   const template = blankText(override) ? defaultTemplates[key] || '' : override;
   const ranks = {CAPTAIN: '舰长', COMMANDER: '提督', GOVERNOR: '总督'};
-  const streamer = state.rooms.find(room => room.uid === settingsUid)?.name || '';
+  const streamer = room.name;
   const shortStreamer = [...streamer].length > 10 ? [...streamer].slice(0, 10).join('') + '…' : streamer;
   const fields = {'用户': viewer, '主播': key === 'keywordReply' || pkKinds[key] ? shortStreamer : streamer,
     '对手': '小蓝', '牌子': '蓝星', '粉丝': '12.3万', '舰队': '68', '高能': '320',
@@ -696,7 +794,7 @@ function showPreview(key, override, viewer, output, counter) {
     return;
   }
   const count = lengthOf(preview);
-  const known = limits[settingsUid];
+  const known = limits[target.uid];
   let detail = '正在查房间字数上限…';
   if (known) {
     const parts = Math.ceil(count / known.limit);
@@ -742,42 +840,68 @@ function collectDraft() {
   });
 }
 
-async function saveSettings() {
-  if (!draft || savingSettings) return;
-  collectDraft();
-  savingSettings = true;
-  part('li-editor').disabled = true;
-  part('li-settings-room').disabled = true;
-  showResult('li-settings-result', '正在保存…');
-  try {
-    const res = await api('/interact/danmaku/settings', {method: 'POST', headers: {'Content-Type': 'application/json'},
-      body: JSON.stringify({uid: settingsUid, settings: draft})});
-    if (!res?.success) throw new Error(res?.message || '保存失败');
-    settingsEdited = false;
-    await load();
-    showResult('li-settings-result', '已保存，设置已生效。', 'ok');
-  } catch (e) {
-    showResult('li-settings-result', '没能确认保存结果：' + e.message, 'err');
-  } finally {
-    savingSettings = false;
-    part('li-editor').disabled = !draft;
-    part('li-settings-room').disabled = !state.rooms?.length;
+function drawSave(save) {
+  if (draft === save.settings) drawPreviews();
+  else {
+    defaultTemplates = save.templates;
+    drawSettings(save.settings);
+  }
+  part('li-editor').disabled = save.pending;
+  if (save.pending) {
+    showResult('li-settings-result', '正在保存…');
+  } else {
+    settingsSaves.delete(target.uid);
+    settingsEdited = !!save.error;
+    showSaveResult(save.error);
   }
 }
 
+function showSaveResult(error) {
+  if (error) showResult('li-settings-result', '没能确认保存结果：' + error, 'err');
+  else showResult('li-settings-result', '已保存，设置已生效。', 'ok');
+}
+
+async function saveSettings() {
+  const requested = target;
+  const {uid} = requested;
+  if (!draft || settingsSaves.has(uid) || !isCurrentTarget(requested)) return;
+  collectDraft();
+  const save = {settings: draft, templates: defaultTemplates, pending: true, error: ''};
+  settingsSaves.set(uid, save);
+  part('li-editor').disabled = true;
+  showResult('li-settings-result', '正在保存…');
+  try {
+    const res = await api('/interact/danmaku/settings', {method: 'POST', headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({uid, settings: save.settings})});
+    if (!res?.success) throw new Error(res?.message || '保存失败');
+    save.settings = res.settings;
+  } catch (e) {
+    save.error = e?.message || '保存失败';
+  }
+  save.pending = false;
+  if (!isCurrentTarget(requested) || !room) {
+    // 离页时只记保存成功，回来时重新读取服务端的当前值。
+    if (!save.error) settingsSaves.set(uid, {pending: false});
+    return;
+  }
+  drawSave(save);
+  if (!save.error) await load({refreshSettings: false});
+}
+
 async function readHistory() {
+  const requested = target;
+  if (!isCurrentTarget(requested)) return;
   const mine = ++historyRequest;
   part('li-prev').disabled = true;
   part('li-next').disabled = true;
   part('li-page').textContent = '';
   const box = part('li-history');
-  box.textContent = historyUid ? '正在读取记录…' : '请先添加一位主播。';
-  if (!historyUid) return;
+  box.textContent = '正在读取记录…';
   try {
     const outcome = part('li-outcome').value;
-    const res = await api('/interact/danmaku/history?uid=' + encodeURIComponent(historyUid) + '&page=' + page
+    const res = await api('/interact/danmaku/history?uid=' + encodeURIComponent(requested.uid) + '&page=' + page
       + (outcome ? '&outcome=' + encodeURIComponent(outcome) : ''));
-    if (mine !== historyRequest) return;
+    if (mine !== historyRequest || !isCurrentTarget(requested)) return;
     if (!res?.success) throw new Error(res?.message || '读取失败');
     const pages = Math.max(1, Math.ceil(res.total / res.pageSize));
     if (page > pages) { page = pages; return readHistory(); }
@@ -789,6 +913,6 @@ async function readHistory() {
     part('li-prev').disabled = page <= 1;
     part('li-next').disabled = page >= pages;
   } catch (e) {
-    if (mine === historyRequest) box.textContent = '没能读取发送记录：' + e.message;
+    if (mine === historyRequest && isCurrentTarget(requested)) box.textContent = '没能读取发送记录：' + e.message;
   }
 }
