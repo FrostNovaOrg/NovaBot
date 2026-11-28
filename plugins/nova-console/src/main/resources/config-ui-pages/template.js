@@ -61,6 +61,30 @@ const TEMPLATE_DRAGS = ['new', 'move', 'card', 'at'];
 /** 正在拖的是别的编辑器里的东西 */
 const foreignDrag = () => !!drag && !TEMPLATE_DRAGS.includes(drag.kind);
 
+function installRefusalStatusStyle() {
+  if (document.getElementById('tpl-refusal-style')) return;
+  const style = el('style');
+  style.id = 'tpl-refusal-style';
+  style.textContent = `
+.tpl-refusal{position:fixed;top:0;inset-inline:12px;z-index:8;pointer-events:none;
+  width:fit-content;max-width:min(480px,calc(100% - 24px));margin:12px auto 0;overflow-wrap:anywhere}
+.tpl-refusal:not(:empty){padding:8px 12px;color:var(--err);background:var(--surface);
+  border:1px solid var(--line);border-radius:var(--r-ctl);box-shadow:var(--shadow)}
+@media (max-width:959px){
+  .tpl-refusal{top:var(--side-h,0)}
+}`;
+  document.head.appendChild(style);
+
+  // 窄屏导航的高度会随字体与内容变化，提示始终留在它下方。
+  const side = document.getElementById('side');
+  if (!side) return;
+  const syncNavHeight = () => {
+    document.documentElement.style.setProperty('--side-h', side.offsetHeight + 'px');
+  };
+  syncNavHeight();
+  if (typeof ResizeObserver === 'function') new ResizeObserver(syncNavHeight).observe(side, {box: 'border-box'});
+}
+
 /**
  * 建一个模板编辑器
  * @param host 挂在哪
@@ -100,10 +124,9 @@ export function buildTemplateEditor(host, options) {
   const palette = el('div', 'tpl-pal');
   palette.id = 'tpl-palette';
   left.appendChild(palette);
-  const refusalStatus = el('div', 'xs');
+  installRefusalStatusStyle();
+  const refusalStatus = el('div', 'tpl-refusal xs');
   refusalStatus.setAttribute('role', 'status');
-  refusalStatus.style.color = 'var(--err)';
-  refusalStatus.style.overflowWrap = 'anywhere';
   left.appendChild(refusalStatus);
   const cards = el('div', 'tpl-cards');
   cards.id = 'tpl-cards';
