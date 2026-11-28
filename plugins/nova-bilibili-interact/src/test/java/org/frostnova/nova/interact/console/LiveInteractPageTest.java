@@ -7,7 +7,10 @@ import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.concurrent.TimeUnit;
+import java.util.regex.Pattern;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -22,6 +25,31 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 @DisplayName("直播间互动页")
 class LiveInteractPageTest {
     private static final String FIXTURE = "src/test/resources/frontend/live-interact-fixture.mjs";
+    private static final Path PAGES = Path.of("src/main/resources/config-ui-pages");
+    private static final Pattern BUTTON = Pattern.compile("<button\\b([^>]*)>([^<]*)");
+    private static final Pattern CLASS_ATTRIBUTE = Pattern.compile("\\sclass\\s*=\\s*([\"'])(.*?)\\1");
+
+    @Test
+    @DisplayName("直播间互动页和发言账号卡的按钮都使用控制台样式")
+    void allButtonsHaveConsoleStyles() throws IOException {
+        List<String> failures = new ArrayList<>();
+        for (String file : List.of("live-interact.js", "bilibili-speaker.js")) {
+            var buttons = BUTTON.matcher(Files.readString(PAGES.resolve(file)));
+            assertTrue(buttons.find(), () -> file + " 没找到按钮标记");
+            do {
+                String label = buttons.group(2).strip();
+                var attribute = CLASS_ATTRIBUTE.matcher(buttons.group(1));
+                List<String> classes = attribute.find() ? List.of(attribute.group(2).split("\\s+")) : List.of();
+                List<String> styles = label.startsWith("删除")
+                        ? List.of("danger")
+                        : List.of("primary", "ghost", "danger");
+                if (styles.stream().noneMatch(classes::contains)) {
+                    failures.add(file + "「" + label + "」缺少 " + String.join(" 或 ", styles));
+                }
+            } while (buttons.find());
+        }
+        assertTrue(failures.isEmpty(), () -> "\n" + String.join("\n", failures));
+    }
 
     @Test
     @DisplayName("进页不发、点一次只发一次、提醒与风险都在、改账号先确认、字数看得见")

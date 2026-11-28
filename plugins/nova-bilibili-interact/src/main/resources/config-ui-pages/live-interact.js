@@ -70,7 +70,7 @@ export function render(section) {
   section.innerHTML = `
     <style>
       #page-live-interact {overflow-wrap:anywhere}
-      .li-wrap {display:grid;gap:16px;max-width:46rem}
+      .li-wrap {display:grid;gap:16px}
       .li-wrap h2 {margin:0}
       .li-wrap,.li-card,.li-form {min-width:0}
       .li-summary {margin:0;padding:10px 14px;border-inline-start:3px solid var(--accent);background:var(--ground)}
@@ -163,7 +163,7 @@ export function render(section) {
               <label>每分钟最多自动发送（条）<input type="number" min="1" max="20" id="li-per-minute"></label>
               <label class="li-check"><input id="li-timed" type="checkbox">定时弹幕</label>
               <div class="li-fields" id="li-plans"></div>
-              <div><button type="button" id="li-add">添加计划</button></div>
+              <div><button type="button" class="ghost sm" id="li-add">添加计划</button></div>
               <div class="li-fields" id="li-thanks"></div>
               <p class="hint">监听账号没登录时，平台可能遮住观众身份，两项进房欢迎都可能不起作用。</p>
               <div class="li-fields" id="li-welcomes"></div>
@@ -171,7 +171,7 @@ export function render(section) {
                 <input id="li-keywordReply" type="checkbox">关键词回复</label></legend>
                 <p class="hint">按顺序匹配第一条启用的规则。同一位观众每 30 秒最多收到一次回复。</p>
                 <div class="li-people" id="li-rules"></div>
-                <button type="button" id="li-rule-add">添加规则</button> <small class="li-count">最多 30 条规则</small>
+                <button type="button" class="ghost sm" id="li-rule-add">添加规则</button> <small class="li-count">最多 30 条规则</small>
               </fieldset>
               <div class="li-fields" id="li-pk"></div>
               <fieldset class="li-thanks"><legend><label class="li-check">
@@ -192,11 +192,11 @@ export function render(section) {
             <label>结果<select id="li-outcome"><option value="">全部结果</option>
               ${Object.entries(outcomes).map(([value, label]) => '<option value="' + value + '">' + label + '</option>').join('')}
             </select></label>
-            <button type="button" id="li-reload">刷新记录</button>
+            <button type="button" class="ghost sm" id="li-reload">刷新记录</button>
           </div>
           <div id="li-history" aria-live="polite"></div>
-          <div class="li-pages"><button type="button" id="li-prev">上一页</button><span id="li-page"></span>
-            <button type="button" id="li-next">下一页</button></div>
+          <div class="li-pages"><button type="button" class="ghost sm" id="li-prev">上一页</button><span id="li-page"></span>
+            <button type="button" class="ghost sm" id="li-next">下一页</button></div>
         </div>
       </section>
     </div>`;
@@ -559,7 +559,7 @@ function drawPlans() {
     <label>发送顺序<select class="li-order"><option value="cycle">轮流</option><option value="random">随机</option></select></label></div>
     <label>弹幕文字（每行一条，可用 {主播}）<textarea class="li-lines" rows="2"></textarea></label>
     <label class="li-check"><input class="li-quiet" type="checkbox">上一条定时弹幕后没有观众发言就跳过</label>
-    <div><button class="li-remove" type="button">删除计划</button></div></fieldset>`).join('');
+    <div><button class="li-remove danger sm" type="button">删除计划</button></div></fieldset>`).join('');
   box.querySelectorAll('.li-plan').forEach((row, i) => {
     const plan = draft.plans[i];
     row.querySelector('.li-plan-on').checked = plan.enabled;
@@ -655,7 +655,7 @@ function ruleEditor(rule, i) {
     <label>回复 ${j + 1}<input class="li-reply" type="text" autocomplete="off"></label>
     <div class="li-example"><small class="li-count">预览</small><p class="li-reply-preview"></p>
       <small class="li-count li-reply-count"></small></div>
-    ${rule.replies.length > 1 ? '<div><button type="button" class="li-reply-remove">删除这句</button></div>' : ''}
+    ${rule.replies.length > 1 ? '<div><button type="button" class="li-reply-remove danger sm">删除这句</button></div>' : ''}
     </div>`).join('');
   return `<fieldset class="li-plan li-rule"><legend>规则 ${i + 1}</legend>
     <label class="li-check"><input class="li-rule-on" type="checkbox">启用这条规则</label>
@@ -666,10 +666,10 @@ function ruleEditor(rule, i) {
       <label>回复顺序<select class="li-reply-order"><option value="cycle">轮流</option>
       <option value="random">随机</option></select></label></div>
     <small class="li-count">每句回复 1–60 字，可用 {用户} {主播}</small>${replies}
-    <div><button type="button" class="li-reply-add">添加回复</button> <small class="li-count">最多 5 句</small></div>
-    <div class="li-actions"><button type="button" class="li-rule-up">上移</button>
-      <button type="button" class="li-rule-down">下移</button>
-      <button type="button" class="li-rule-remove">删除规则</button></div></fieldset>`;
+    <div><button type="button" class="li-reply-add ghost sm">添加回复</button> <small class="li-count">最多 5 句</small></div>
+    <div class="li-actions"><button type="button" class="li-rule-up ghost sm">上移</button>
+      <button type="button" class="li-rule-down ghost sm">下移</button>
+      <button type="button" class="li-rule-remove danger sm">删除规则</button></div></fieldset>`;
 }
 
 function collectRules() {
@@ -747,7 +747,7 @@ function drawPeople() {
     <div class="li-template"><label>单独话术（选填）<input class="li-person-template" placeholder="沿用上方话术"></label>
       <div class="li-example"><small class="li-count">预览</small>
         <p class="li-person-preview"></p><small class="li-count li-person-count"></small></div></div>
-    <button type="button" class="li-person-remove ghost">删除观众</button></fieldset>`).join('');
+    <button type="button" class="li-person-remove danger">删除观众</button></fieldset>`).join('');
   box.querySelectorAll('.li-person').forEach((row, i) => {
     const person = draft.welcome.people[i];
     row.querySelector('.li-uid').value = person.uid;
