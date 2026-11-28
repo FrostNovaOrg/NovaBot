@@ -48,6 +48,7 @@ const KEY = 'novabot.bilibili.interact.danmaku.account';
 const warning = '这个号如果因为发弹幕被平台限制，所有主播的监听、开播通知和直播报告会一起受影响。';
 let choice = 'speaker';
 let stateUnavailable = false;
+let statePending = false;
 const asked = [];
 let answer;
 globalThis.__ask = async spec => {
@@ -62,8 +63,12 @@ globalThis.__api = async (path, options) => {
   calls.push({path, method, body});
   if (path === '/login') return {success: true, accounts: [MAIN, speaker]};
   if (path === '/login/start') return {success: true, message: '正在获取二维码，请稍候'};
-  if (path === '/login/logout') return {success: true, message: '已退出登录，本机保存的凭据已清除'};
+  if (path === '/login/logout') {
+    speaker = {...speaker, loggedIn: false, accountId: null, qrCode: null};
+    return {success: true, message: '已退出登录，本机保存的凭据已清除'};
+  }
   if (path === '/interact/danmaku/state') {
+    if (statePending) return new Promise(() => {});
     if (stateUnavailable) throw new Error('连接中断');
     return {success: true, choice, settingKey: KEY,
       choices: [{value: 'speaker', label: '单独的发言账号'}, {value: 'listener', label: '和监听直播间用的同一个账号'}],
@@ -187,10 +192,18 @@ card.refresh();
 await flush();
 check('已登录：不轮询', timers.length === 0);
 check('已登录：有退出按钮', !!button('logout'));
+statePending = true;
 button('logout').click();
 await flush();
 const logout = calls.find(call => call.path === '/login/logout');
 check('退出登录只发自己的标识', !!logout && logout.body.id === 'bilibili-speaker', JSON.stringify(logout));
+const canScan = () => !!button('start') && !button('start').disabled;
+const canScanAfterLogout = await waitFor(canScan);
+card.refresh(); // 模拟重新进入连接页
+await flush();
+check('发送状态请求一直挂起时，退出成功和重新进页后都能扫码', canScanAfterLogout && canScan(),
+  '退出后可扫码 ' + canScanAfterLogout + '，重新进页后可扫码 ' + canScan());
+statePending = false;
 
 // —— 登录过、后来失效：探针在 ——
 speaker = {...speaker, loggedIn: false, accountId: null};

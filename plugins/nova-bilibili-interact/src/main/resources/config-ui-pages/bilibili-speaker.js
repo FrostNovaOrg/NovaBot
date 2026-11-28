@@ -82,9 +82,12 @@ export function render(section) {
 
 /**
  * 重取本卡数据。控制台在整体载入时与切到连接页时各调一次
+ * 发送账号状态单独读取，扫码和退出无需等它返回。
  */
 export function refresh() {
-  return Promise.all([load(), loadDanmaku()]);
+  const login = load();
+  loadDanmaku();
+  return login;
 }
 
 /**
@@ -370,5 +373,7 @@ async function logout(button) {
   } finally {
     busy = false;
     button.disabled = false;
+    // 登录信息刷新后，卡上显示的可能已经是扫码按钮。
+    if (current) draw(current);
   }
 }
