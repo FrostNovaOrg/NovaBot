@@ -19,7 +19,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
  * 「直播间互动」页
  * <p>
  * 抓的用户故障：打开页面就往直播间发了东西；点一次「发送」发出去两条；页面上没有「所有人都看得见」的提醒；
- * 改成监听账号时没人提醒风险、没确认就存了；字数上限与已输入字数不显示。判据在 node 夹具里，
+ * 当前发送账号旁没有更改入口；字数上限与已输入字数不显示。判据在 node 夹具里，
  * 跑的是插件里真正交付的页面脚本；找不到 node 时红，不是跳过——与连接卡那份夹具同一条规矩。
  */
 @DisplayName("直播间互动页")
@@ -52,7 +52,7 @@ class LiveInteractPageTest {
     }
 
     @Test
-    @DisplayName("进页不发、点一次只发一次、提醒与风险都在、改账号先确认、字数看得见")
+    @DisplayName("进页不发、点一次只发一次、提醒与字数看得见、摘要链接到连接页")
     void pageBehaves() throws IOException, InterruptedException {
         Path fixture = Path.of(FIXTURE).toAbsolutePath();
         assertTrue(Files.exists(fixture), "夹具不见了，这一格此刻什么也没量: " + fixture);

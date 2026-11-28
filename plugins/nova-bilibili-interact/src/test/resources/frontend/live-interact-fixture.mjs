@@ -1,8 +1,7 @@
 // 「直播间互动」页。
 //
 // 抓的用户故障：打开页面就往直播间发了东西；点一次「发送」发出去两条，或者结果回来之前还能再点；
-// 页面上没有「直播间里所有人都看得见」的提醒；选「和监听直播间用的同一个账号」时没人提醒它会连累监听，
-// 或者没确认就存了；字数上限和已输入字数不显示。
+// 页面上没有「直播间里所有人都看得见」的提醒；当前发送账号旁没有更改入口；字数上限和已输入字数不显示。
 //
 // 跑的是插件里真正交付的 live-interact.js：它 import 的几个控制台模块换成最小替身，接口回包由这里给。
 import {readFileSync} from 'node:fs';
@@ -25,8 +24,6 @@ const STUBS = {
     export const esc = value => String(value ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;')
       .replace(/>/g, '&gt;').replace(/"/g, '&quot;');
   `),
-  'confirm.js': encode('export async function ask(spec) { globalThis.__asked.push(spec); return globalThis.__answer; }'),
-  'store.js': encode('export const store = {tab: "live-interact", values: {}};'),
 };
 const source = readFileSync(new URL('plugins/nova-bilibili-interact/src/main/resources/config-ui-pages/live-interact.js', root), 'utf8')
   .replace(/from '\.\/([^']+)'/g, (_, file) => {
@@ -38,8 +35,6 @@ let timers = 0;
 globalThis.setTimeout = () => { timers++; return timers; };
 globalThis.setInterval = () => { timers++; return timers; };
 globalThis.clearTimeout = () => {};
-globalThis.__asked = [];
-globalThis.__answer = true;
 
 const KEY = 'novabot.bilibili.interact.danmaku.account';
 let state = {
@@ -63,7 +58,6 @@ const calls = [];
 let thanksHistory = false;
 let release = null;
 let sendReply = {success: true, sent: true, message: '已发出：「你好」'};
-let valuesReplies = [];
 globalThis.__api = async (path, options) => {
   calls.push({path, method: (options && options.method) || 'GET', body: options && options.body ? JSON.parse(options.body) : null});
   if (path === '/interact/danmaku/state') return state;
@@ -96,7 +90,6 @@ globalThis.__api = async (path, options) => {
     if (sendReply instanceof Error) throw sendReply;
     return sendReply;
   }
-  if (path.startsWith('/values')) return valuesReplies.shift() || {success: true};
   throw new Error('意外请求：' + path);
 };
 const flush = async () => { for (let i = 0; i < 6; i++) await new Promise(resolve => setImmediate(resolve)); };
@@ -114,20 +107,16 @@ function check(name, ok, detail) {
   if (!ok) failures.push(name + (detail ? '：' + detail : ''));
 }
 const byId = id => section.querySelector('#' + id);
-const radios = () => section.querySelectorAll('[data-li-choice]');
-const radio = value => radios().find(node => node.getAttribute('data-li-choice') === value);
 const sends = () => calls.filter(call => call.path === '/interact/danmaku/test');
 
 // —— 进页 ——
 await page.refresh();
 await flush();
 check('页面上有「所有人都看得见」的提醒', byId('li-reminder').textContent.includes('试发的内容直播间里所有人都看得见'));
-check('两个选项都在', radios().length === 2);
-check('选中的是当前的选项', radio('speaker').checked === true && radio('listener').checked !== true);
-check('选同一个账号旁边写着风险',
-  section.textContent.includes('这个号如果因为发弹幕被平台限制，所有主播的监听、开播通知和直播报告会一起受影响'));
-check('账号不能用时写出原因', byId('li-status').textContent.includes('不能用') && byId('li-status').textContent.includes('连接'),
-  byId('li-status').textContent);
+const summary = byId('li-summary');
+check('摘要显示当前账号与可用状态', summary.textContent.includes('发言账号') && summary.textContent.includes('不可用'));
+check('摘要链接到连接页', summary.querySelector('a')?.getAttribute('href') === '#/links');
+check('互动页没有发送账号单选', !section.querySelectorAll('input').some(input => input.type === 'radio'));
 check('主播下拉里有已添加的主播', byId('li-room').innerHTML.includes('示例主播') && byId('li-room').innerHTML.includes('房间 1001'));
 check('进页不发弹幕', sends().length === 0, JSON.stringify(calls));
 check('进页只读状态、上限、所选主播设置与记录',
@@ -176,33 +165,14 @@ check('没发出时写清原因', byId('li-result').textContent.includes('没发
   byId('li-result').textContent);
 check('没发出不自动重发', sends().length === 2, '发了 ' + sends().length + ' 条');
 
-// —— 改成同一个账号：服务端要先确认，取消就不存 ——
-const confirmReply = {success: false, message: '未保存：有改动需要先确认',
-  confirm: [{name: KEY, title: '发弹幕用哪个账号', body: '这个号如果因为发弹幕被平台限制，所有主播的监听、开播通知和直播报告会一起受影响。确定用监听直播间的账号发弹幕吗？'}]};
-valuesReplies = [confirmReply];
-globalThis.__answer = false;
-radio('listener').checked = true;
-radio('listener').dispatchEvent({type: 'change'});
-await flush();
-const valueCalls = () => calls.filter(call => call.path.startsWith('/values'));
-check('改选项走设置保存，存的是这一项', valueCalls().length === 1 && valueCalls()[0].body[KEY] === 'listener'
-  && valueCalls()[0].method === 'POST', JSON.stringify(valueCalls()));
-check('改成监听账号先问一句风险', globalThis.__asked.length === 1
-  && String(globalThis.__asked[0].body).includes('会一起受影响'), JSON.stringify(globalThis.__asked));
-check('取消就不存', valueCalls().length === 1 && !valueCalls().some(call => call.path.includes('confirmed=true')));
-check('取消后仍选着原来的', radio('speaker').checked === true, String(radio('speaker').checked));
-
-valuesReplies = [confirmReply, {success: true, changed: 1, restartRequired: []}];
-globalThis.__answer = true;
+// —— 在连接页换账号，再打开互动页 ——
+const limitCalls = () => calls.filter(call => call.path === '/interact/danmaku/limit?uid=502').length;
+const before = limitCalls();
 state = {...state, choice: 'listener', account: {usable: true, name: '监听账号', uid: '42'}};
-radio('listener').checked = true;
-radio('listener').dispatchEvent({type: 'change'});
-await flush();
-check('确认后带着 confirmed 再存一次', valueCalls().length === 3 && valueCalls()[2].path === '/values?confirmed=true',
-  JSON.stringify(valueCalls()));
-check('存好后说明当场生效', byId('li-save-result').textContent.includes('不用重启'), byId('li-save-result').textContent);
-check('存好后显示新账号能用', byId('li-status').textContent.includes('监听账号') && byId('li-status').textContent.includes('能用'),
-  byId('li-status').textContent);
+await page.refresh();
+check('刷新后摘要显示新账号，链接还在', summary.textContent.includes('监听账号') && summary.textContent.includes('可用')
+  && summary.querySelector('a')?.getAttribute('href') === '#/links');
+check('刷新发现换了账号，重新查询房间字数上限', limitCalls() === before + 1);
 check('全程没有多发弹幕', sends().length === 2);
 
 // 试发回包丢失时若显示「没发」，管理员可能点第二次，直播间里收到两条。
