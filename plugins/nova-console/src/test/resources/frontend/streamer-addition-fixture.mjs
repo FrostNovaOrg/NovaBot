@@ -14,7 +14,8 @@ MiniNode.prototype.contains = function (node) {
   for (let at = node; at; at = at.parentNode) if (at === this) return true;
   return false;
 };
-MiniNode.prototype.showModal = function () { this.open = true; };
+MiniNode.prototype.showModal = function () { this.open = true; this.openedWith = 'showModal'; };
+MiniNode.prototype.show = function () { this.open = true; this.openedWith = 'show'; };
 MiniNode.prototype.close = function () { this.open = false; this.dispatchEvent({type: 'close'}); };
 Object.defineProperty(MiniNode.prototype, 'lastChild', {get() { return this.children.at(-1); }});
 
@@ -243,6 +244,20 @@ if (pushEntry) {
     assert.ok(drawer()?.open, '添加主播抽屉没有打开');
     return drawer();
   }
+  function pressKey(target, key, shiftKey = false) {
+    target.focus();
+    const event = {
+      type: 'keydown', target, key, shiftKey, bubbles: true, cancelable: true,
+      defaultPrevented: false, cancelBubble: false,
+      preventDefault() { this.defaultPrevented = true; },
+      stopPropagation() { this.cancelBubble = true; },
+    };
+    for (let node = target; node && !event.cancelBubble; node = node.parentNode) {
+      event.currentTarget = node;
+      node.dispatchEvent(event);
+    }
+    return event;
+  }
   async function lookup() {
     drawer().querySelector('input').value = inputValue;
     submitLookup();
@@ -360,6 +375,56 @@ if (pushEntry) {
     button(dialog, '关闭').click();
     assert.equal(drawer(), null);
     assert.equal(document.activeElement, opener);
+  });
+
+  await check('只用键盘添加主播时，抽屉以模态方式打开', async () => {
+    await render('ADMIN', ['bilibili']);
+    assert.equal(open().openedWith, 'showModal', '添加主播抽屉未调用 showModal()');
+  });
+
+  await check('只用键盘填写添加主播表单时，Tab 和 Shift+Tab 不被拦截', async () => {
+    await render('ADMIN', ['bilibili', 'sample']);
+    const dialog = open();
+    const controls = [
+      ['输入框', dialog.querySelector('input')],
+      ['查询按钮', button(dialog, '查询')],
+      ['关闭按钮', button(dialog, '关闭')],
+    ];
+    const platform = dialog.querySelector('select');
+    if (platform) controls.push(['平台下拉', platform]);
+    for (const [label, control] of controls) {
+      assert.ok(control, '抽屉缺少' + label);
+      for (const shiftKey of [false, true]) {
+        const event = pressKey(control, 'Tab', shiftKey);
+        assert.equal(event.defaultPrevented, false, `${label}拦截了 ${shiftKey ? 'Shift+Tab' : 'Tab'}`);
+      }
+    }
+  });
+
+  await check('只用键盘查询主播时，输入框按 Enter 等同点查询', async () => {
+    await render('ADMIN', ['bilibili']);
+    const dialog = open();
+    const form = dialog.querySelector('form');
+    const input = form.querySelector('input');
+    assert.equal(button(form, '查询').type, 'submit');
+    const before = calls.length;
+    const lookupCalls = () => calls.slice(before).filter(call => call.path === '/streamer/lookup');
+    const submitWithEnter = () => {
+      assert.equal(pressKey(input, 'Enter').defaultPrevented, false, '输入框拦截了 Enter');
+      // 模拟浏览器在输入框按下 Enter 后提交表单。
+      submitLookup();
+    };
+
+    input.value = '';
+    submitWithEnter();
+    assert.match(message(), /请先输入/);
+    assert.equal(lookupCalls().length, 0, '空输入时发出了查询请求');
+
+    input.value = inputValue;
+    submitWithEnter();
+    await waitFor(() => button(dialog, '确认添加'), '输入后按 Enter 没有显示查询结果');
+    assert.deepEqual(lookupCalls(), [{path: '/streamer/lookup', method: 'POST',
+      body: {platform: 'bilibili', uid: inputValue.trim()}}]);
   });
 
   await check('平台清单迟到时同一个抽屉先等待，随后显示表单', async () => {
