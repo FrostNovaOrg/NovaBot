@@ -21,7 +21,7 @@ import java.time.Instant;
 @ToString(callSuper = true)
 public class NovaBaseLiveEvent extends NovaExternalBaseEvent {
     /**
-     * 平台下发的原始报文，供事件输出协议透传与排障使用，取不到时为空
+     * 平台下发的原始报文，供同进程的订阅方与排障对照使用，取不到时为空
      * <p>
      * <b>存的是引用而不是序列化后的字符串。</b> 解析器手上本来就有这个对象，
      * 多存一个引用几乎不花钱；而 {@code toJSONString()} 在每分钟数百条消息的房间里

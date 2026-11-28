@@ -206,7 +206,7 @@ public class BilibiliLiveRoomService {
         targetRooms = targets.stream().map(Up::getRoomId).collect(Collectors.toUnmodifiableSet());
 
         // 被开关挡掉的房间要说出来。否则「我加了主播却什么都没发生」在日志里
-        // 没有任何痕迹——纯监听房间（没有推送目标，只为把事件送进事件输出）
+        // 没有任何痕迹——纯监听房间（没有推送目标，只为采集直播数据、下播后归档）
         // 正是最容易撞上这一条的用法
         if (properties.getLive().isOnlyConnectNecessaryRooms()) {
             List<String> skipped = enabled.stream()

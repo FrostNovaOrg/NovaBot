@@ -5,7 +5,7 @@ package org.frostnova.nova.core.protocol;
  * <p>
  * 候命门本身取 {@link Integer#MIN_VALUE}，并且不依赖任何别的组件。
  * 核配置紧挨在它后面，写盘与起线程再晚一档。两档都是负数，早于默认相位，
- * 也早于端口绑定和就绪。放在协议包里，是因为事件输出端点与配置壳都要同一对数。
+ * 也早于端口绑定和就绪。放在核心模块里，是因为配置壳与各插件都要同一对数。
  */
 public final class StandbyPhases {
 

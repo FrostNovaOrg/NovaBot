@@ -743,7 +743,7 @@ public class BilibiliEventParser {
                     }
                 }
             }
-            // 原始报文随事件一起走：事件输出协议要把它透传给下游，排障时也要对着它看
+            // 原始报文随事件一起走：同进程的订阅方可能要用到它，排障时也要对着它看
             // 「解析出来的字段」与「平台实际下发的内容」是不是一回事。存引用不做序列化，
             // 详见 NovaBaseLiveEvent.rawMessage。同一条消息出的几个事件带同一份原文
             for (NovaBaseLiveEvent event : events) {
@@ -1235,7 +1235,7 @@ public class BilibiliEventParser {
         }
         sender.setFansMedal(parseFansMedalV2(roomMedal, source));
 
-        // 字段 7 是秒级。事件模型内部统一用 Instant，换算成毫秒是事件输出协议的事，
+        // 字段 7 是秒级。事件模型内部统一用 Instant，要毫秒的使用方自己换算，
         // 与醒目留言的 start_time / end_time 同一处理方式
         Instant timestamp = Optional.ofNullable(epochSecond(message.number(V2_TIMESTAMP))).orElseGet(Instant::now);
 

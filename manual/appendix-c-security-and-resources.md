@@ -237,7 +237,7 @@ server {
     # 转发了不等于放通：经这里进来的都不算本机，调不调得了，看控制台「访问令牌」页的开关。
     # 客户端自己带来的 Forwarded 头去掉，免得与下面两个头说的不是同一个地址、被当成未知来访者。
     # 两个头都只写 $remote_addr 这一个地址：NovaBot 取 X-Forwarded-For 最右一段，而头里有一处不合规就整个不认。
-    # /nova/events、/nova/readonly-token 不在这个前缀下，不要另外转发，交给最后那条 404。
+    # /nova 下的其余路径不要另外转发，交给最后那条 404。
     location /nova/api/v1/ {
         proxy_pass http://127.0.0.1:7827;
         proxy_set_header Host $http_host;
@@ -344,8 +344,7 @@ server {
   收到 401 说明 nginx 没把转发头送到，外面的来访者被当成了本机。
 - **转发头要写全。** 这一段写了 `X-Real-IP` 与 `X-Forwarded-For`、去掉了客户端带来的 `Forwarded`。
   一个转发头也不写的话，经代理进来的请求在 NovaBot 看来与本机直连一样，都算本机，开关拦不住它们。
-- **只转发 `/nova/api/v1/`。** 事件流 `/nova/events` 与只读口令代签发 `/nova/readonly-token` 不在这个前缀下，
-  它们另有自己的转发写法（见发行包里的 Caddy 模板），不要顺手把整个 `/nova` 转出去。
+- **只转发 `/nova/api/v1/`。** 不要顺手把整个 `/nova` 转出去，其余路径交给最后那条 404。
 - **一定走 https。** 没有反向代理、直接把 NovaBot 的端口放到公网，令牌会明文经过网络。
 - 控制台 `/config` 的来源判断不随这一段改变：没开 `server.forward-headers-strategy` 时它看的是直接连进来的那一端，
   也就是本机的 nginx；开着 `framework` 时看的是 nginx 送来的 `X-Forwarded-For`（见上文「控制台的来源地址」）。
