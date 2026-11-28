@@ -252,6 +252,23 @@ try {
 }
 eq(q4, true, '④ select 变更后 store.dirty 落的三键＝桩键，值＝bot-a、1、1001');
 
+for (const [platforms, caption] of [
+  [['bot-a'], 'NapCat 机器人'],
+  [['bot-a', 'bot-b'], 'NapCat 机器人（bot-a）'],
+  [[], 'bot-a'],
+]) {
+  const store = {dirty: {}, values: {'plug.alert.platform': 'bot-a', 'plug.alert.type': '1', 'plug.alert.num': '1001'},
+    vocab: {}, alertChannels: [STUB], botChannel: {name: 'NapCat 机器人', platforms}};
+  const wrap = loadUi(store, stubApi).alertCards();
+  const select = wrap.querySelector('#alert-bot-target');
+  const deadline = Date.now() + 5000;
+  while (!select.children.some(option => option.value === 'bot-a|1|1001') && Date.now() < deadline) {
+    await new Promise(resolve => setTimeout(resolve, 10));
+  }
+  const current = select.children.find(option => option.value === 'bot-a|1|1001');
+  eq(current?.textContent, '当前：' + caption + ' 群 1001', '当前告警收件人的机器人标签');
+}
+
 console.log('跑了 ' + checks + ' 格，红 ' + failures.length + ' 格');
 for (const line of failures) console.log('  红：' + line);
 process.exit(failures.length ? 1 : 0);

@@ -537,8 +537,14 @@ async function recipientPicker(box, pill, fields) {
   const options = [];
   // 空档要能选回来：配过之后想撤掉这一路，除了选「不通过机器人发送」没有别的路
   options.push({key: '', text: phrase('bot.platform', v => '不通过 ' + v + ' 发送', '不通过机器人发送')});
-  if (currentKey) options.push({key: currentKey, text: '当前：' + (platform || '未知平台') + ' '
-    + (String(type) === '1' ? '群' : '好友') + ' ' + num});
+  if (currentKey) {
+    const channel = store.botChannel;
+    const name = channel?.name && channel.platforms?.includes(platform)
+      ? channel.name + (channel.platforms.length > 1 ? '（' + platform + '）' : '')
+      : platform || '未知平台';
+    options.push({key: currentKey, text: '当前：' + name + ' '
+      + (String(type) === '1' ? '群' : '好友') + ' ' + num});
+  }
 
   let reachable = true;
   try {

@@ -8,7 +8,7 @@ const BASE = '/qqbot/';
 const groupEdits = new WeakMap();
 let card;
 
-export const alternateSetupLabel = 'NapCat（用 QQ 号登录）';
+export const alternateSetupLabel = 'NapCat 机器人（用 QQ 号登录）';
 
 export function render(container, {onConnectionChange} = {}) {
   const inSetup = !!onConnectionChange;

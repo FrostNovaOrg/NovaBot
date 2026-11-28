@@ -5,7 +5,7 @@ import {register} from 'node:module';
 import {readFileSync} from 'node:fs';
 import {MiniNode, bracedFrom} from './layout-dom.mjs';
 import {showLinkResult} from '../../../main/resources/config-ui/link-feedback.js';
-import {resolveTarget, targetOptions} from '../../../main/resources/config-ui/links-model.js';
+import {linksModel, resolveTarget, targetOptions} from '../../../main/resources/config-ui/links-model.js';
 
 register(new URL('../../../../../../tools/alias-core-modules.mjs', import.meta.url));
 const {STREAMER_INPUT_HINT} = await import('../../../../../../plugins/nova-console/src/main/resources/config-ui-pages/streamer-add.js');
@@ -91,7 +91,7 @@ if (process.argv[2] === 'cards') {
   const sent = [];
   const api = async (path, request) => {
     switch (path) {
-      case '/status': return {botChannel: {name: 'NapCat', enabled}};
+      case '/status': return {botChannel: {name: 'NapCat 机器人', enabled}};
       case '/bot/targets?type=group': return {items: [
         ...(enabled ? [{sender: 'qq-onebot', num: 1001, name: '测试群'}] : []),
         ...(official ? [{sender: 'qq-official', num: 2001, name: '官方群'}] : []),
@@ -115,7 +115,7 @@ if (process.argv[2] === 'cards') {
     await links.loadTargets(false);
     check('停用后说明原因，按可用目标决定能否发送 ' + official, () => {
       const panel = $('#card-test').textContent;
-      assert.match(panel, /NapCat 通道已停用/);
+      assert.match(panel, /NapCat 机器人已停用/);
       assert.doesNotMatch(panel, /尚未加入|加入群组|添加为好友|测试群|测试好友/);
       assert.equal($('#test-send').disabled, !official);
     });
@@ -208,6 +208,21 @@ if (process.argv[2] === 'cards') {
     assert.match(message, /加载失败.*断网/);
     assert.equal(kind, 'err');
   });
+} else if (process.argv[2] === 'bot-card-title') {
+  const name = 'NapCat 机器人';
+  const phrase = (key, withTerm, fallback) => key === 'bot.impl' ? withTerm(name) : fallback;
+  const heading = $('#card-bot').querySelector('.lc-hd').querySelector('b');
+  const find = selector => selector === '#card-bot .lc-hd b' ? heading : $(selector);
+  compile(read('main.js'), 'function applyConnectionVocab(', {$: find, phrase})();
+  check('连接页卡头初次载入', () => assert.equal(heading.textContent, name));
+
+  let title;
+  await compile(read('links.js'), 'export async function refreshLinks(', {
+    $, phrase, api: async () => ({}), linksLoad: 0, linkCards: [], linksModel, model: null,
+    renderStatus() {}, renderBotChannel() {}, showLinkResult() {}, scrollToWanted() {},
+    paint: card => { if (card.key === 'bot') title = card.title; },
+  })();
+  check('连接页卡头模型刷新', () => assert.equal(title, name));
 } else {
   const css = read('app.css');
   check('快速响应不闪占位', () => {

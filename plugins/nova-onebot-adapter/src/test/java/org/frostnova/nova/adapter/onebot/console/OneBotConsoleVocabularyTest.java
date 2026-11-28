@@ -18,13 +18,15 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 @DisplayName("OneBot 控制台词表")
 class OneBotConsoleVocabularyTest {
     @Test
-    @DisplayName("terms 恰七键、皆非空白、皆在闭集内")
-    void sixFilledKeysInsideClosedSet() {
+    @DisplayName("词表的显示名与程序名各自匹配，所有键非空白且在闭集内")
+    void filledKeysInsideClosedSet() {
         List<String> reds = new ArrayList<>();
         Map<String, String> terms = new OneBotConsoleVocabulary().terms();
 
         try {
-            assertEquals(7, terms.size(), "应恰七键，实际 " + terms.size() + "：" + terms.keySet());
+            assertEquals(8, terms.size(), "应恰八键，实际 " + terms.size() + "：" + terms.keySet());
+            assertEquals("NapCat 机器人", terms.get("bot.impl"));
+            assertEquals("NapCat", terms.get("bot.program"));
         } catch (AssertionError e) {
             reds.add("① " + e.getMessage());
         }

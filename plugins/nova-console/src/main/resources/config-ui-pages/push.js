@@ -1193,7 +1193,8 @@ function renderIndex(host) {
       + '<th scope="col">已启用通知</th><th scope="col">模板</th></tr></thead><tbody>'
       + rows.map(row => '<tr><td data-label="主播"><a href="#/push/' + esc(row.uid) + '/' + esc(channelTail(row))
         + '" aria-label="' + esc(row.streamer + ' → ' + row.name) + '">' + esc(row.streamer) + '</a></td>'
-        + '<td data-label="通道">' + esc(row.name) + '</td>'
+        + '<td data-label="通道">' + esc(row.name) + '<div class="dim">'
+        + esc(pushPlatformLabel(row.platform, store.senderAdapters, store.senderDisplayNames)) + '</div></td>'
         + '<td class="n" data-label="号码">' + esc(row.num) + '</td>'
         + '<td class="p-notices" data-label="已启用通知">' + (row.on.length ? '<span class="p-notice-tags">'
           + row.on.map(name => '<span class="p-notice-tag">' + esc(name) + '</span>').join('')
@@ -1236,7 +1237,8 @@ function renderStranded(host) {
   for (const row of rows) {
     const line = el('div', 'strand');
     const text = el('span');
-    text.textContent = row.platform + ' · ' + (row.type ? row.type + ' ' : '') + row.num
+    const platform = pushPlatformLabel(row.platform, store.senderAdapters, store.senderDisplayNames);
+    text.textContent = platform + ' · ' + (row.type ? row.type + ' ' : '') + row.num
       + (row.disabled.length ? ' · 已禁用 ' + row.disabled.length + ' 条命令（'
         + row.disabled.join('、') + '）' : ' · 未禁用任何命令');
     line.appendChild(text);
@@ -2296,8 +2298,9 @@ function recentPushFold(host, user, target, session) {
 }
 
 function reportDestination(target, session) {
+  const platform = pushPlatformLabel(target.platform, store.senderAdapters, store.senderDisplayNames);
   return (Number(target.type) === 1 ? '群「' : '好友「') + channelName(session, target, directory)
-    + '」（' + target.platform + '，' + target.num + '）';
+    + '」（' + platform + '，' + target.num + '）';
 }
 
 function liveReportActions(host, user, target, session) {
@@ -2718,7 +2721,7 @@ function pickOfficialGroup(user, target) {
         body: '将新建一个发往官方群「' + (item.name || item.num)
           + '」的推送目标，沿用模板、@ 方式、配色、通道命令开关和问数设置。官方群已有的群级设置会保留，'
           + '没有设置静音时段时沿用原通道的设置。原通道已经隐藏金额，或官方群设为隐藏金额时，新通道仍会隐藏金额。'
-          + phrase('bot.impl', name => '原来的 ' + name + ' 目标', '原来的目标')
+          + phrase('bot.impl', name => '原来通过 ' + name + '推送的目标', '原来的目标')
           + '改为停用，不删除，随时可以重新启用。'})) return;
       await switchToOfficialGroup(user, target, group);
     },

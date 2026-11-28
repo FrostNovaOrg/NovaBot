@@ -143,7 +143,46 @@ class OneBotHealthProbeTest {
         HealthStatus status = probe(state).check();
 
         assertEquals(HealthStatus.Level.OK, status.level());
-        assertTrue(status.summary().contains("qq"), status.summary());
+        assertTrue(status.summary().startsWith("NapCat 机器人：HTTP 正常"), status.summary());
+    }
+
+    @Test
+    @DisplayName("首页自检和健康告警的五种体检句子使用机器人显示名，多台时带通道名")
+    void healthMessagesNameOneOrSeveralRobots() {
+        String first = OneBotAdapterPluginProperties.DEFAULT_PLATFORM;
+        String second = "another-robot";
+        var state = new OneBotConnectionState();
+        var probe = probe(state);
+        state.httpFailed(first, OneBotConnectionState.Kind.TOKEN_INVALID, "403");
+        HealthStatus httpFailed = probe.check();
+
+        state.httpOk(first, "正常");
+        state.accountOffline(first, "已掉线");
+        HealthStatus offline = probe.check();
+
+        state.accountOnline(first, "在线");
+        state.websocketDisconnected(first, "连接断开");
+        HealthStatus websocketDown = probe.check();
+
+        state.websocketConnected(first);
+        for (int i = 0; i < OneBotConnectionState.LATENCY_SAMPLES; i++) {
+            state.recordLatency(first, 5000);
+        }
+        HealthStatus slow = probe.check();
+
+        state.accountOffline(first, "已掉线");
+        state.httpFailed(second, OneBotConnectionState.Kind.TOKEN_INVALID, "403");
+        HealthStatus multiple = probe.check();
+        assertAll(
+                () -> assertTrue(httpFailed.summary().startsWith("NapCat 机器人：HTTP"), "HTTP 摘要：" + httpFailed.summary()),
+                () -> assertTrue(httpFailed.advice().startsWith("NapCat 机器人的 HTTP Token"), "HTTP 建议：" + httpFailed.advice()),
+                () -> assertTrue(offline.advice().startsWith("NapCat 机器人的 QQ 账号已掉线"), "QQ 掉线：" + offline.advice()),
+                () -> assertTrue(websocketDown.advice().startsWith("NapCat 机器人的 Websocket 连接断开"), "Websocket 断开：" + websocketDown.advice()),
+                () -> assertTrue(slow.advice().startsWith("NapCat 机器人的接口调用已明显变慢"), "调用变慢：" + slow.advice()),
+                () -> assertTrue(multiple.summary().contains("NapCat 机器人（" + first + "）：HTTP"), multiple.summary()),
+                () -> assertTrue(multiple.summary().contains("NapCat 机器人（" + second + "）：HTTP"), multiple.summary()),
+                () -> assertTrue(multiple.advice().contains("NapCat 机器人（" + first + "）的 QQ 账号已掉线"), multiple.advice()),
+                () -> assertTrue(multiple.advice().contains("NapCat 机器人（" + second + "）的 HTTP Token"), multiple.advice()));
     }
 
     @Test

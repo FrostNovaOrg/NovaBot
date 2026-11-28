@@ -1077,7 +1077,7 @@ public class ConfigUiController {
                     String value = toWrite.get(channel.key());
                     String action = value == null || Boolean.parseBoolean(value) ? "启用" : "停用";
                     ConfigUiAccess.request().setAttribute(ConfigUiOperationFilter.ACTION,
-                            new ConfigUiOperationCatalog.Action("BOT_CHANNEL_TOGGLE", action + " " + channel.name() + " 通道", Map.of()));
+                            new ConfigUiOperationCatalog.Action("BOT_CHANNEL_TOGGLE", action + " " + channel.name(), Map.of()));
                 });
             }
 

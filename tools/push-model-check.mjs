@@ -17,7 +17,7 @@ import {targetOptions} from '../core/nova-core/src/main/resources/config-ui/link
 import {
   atAllStatus, buildDirectory, canMigrateGroup, channelIndex, channelName, channelSession, commandGroups, commandSummary,
   layoutState, menuKnown, migrateGroupTarget, noticeSwitches, officialGroupOptions, previewRequestBody,
-  previewRevenueCaption, pushTree, quietSummary, recentPushes, revenueSummary, savedRevenueVisible,
+  previewRevenueCaption, pushPlatformLabel, pushTree, quietSummary, recentPushes, revenueSummary, savedRevenueVisible,
   sessionOf, strandedSessions, subscriptionSummary, templateState,
 } from '../plugins/nova-console/src/main/resources/config-ui-pages/push-model.js';
 
@@ -111,6 +111,23 @@ function record(target, summary, ok) {
 // ── 各档 ─────────────────────────────────────────────────────────────────
 // 每档写明：改了哪几处回包（驱动字段），以及这一页该长成什么样（应）
 const CASES = [
+  {
+    name: '推送平台标签按适配器区分，原平台名仍可兜底',
+    run() {
+      return {
+        single: pushPlatformLabel('qq-onebot', {'qq-onebot': 'onebot'}),
+        multiple: pushPlatformLabel('another-robot', {'qq-onebot': 'onebot', 'another-robot': 'onebot'}),
+        official: pushPlatformLabel('qq-official'),
+        unknown: pushPlatformLabel('qq-onebot'),
+      };
+    },
+    expect: {
+      single: 'NapCat 机器人',
+      multiple: 'NapCat 机器人（another-robot）',
+      official: '官方机器人',
+      unknown: 'qq-onebot',
+    },
+  },
   {
     name: '换成官方机器人保留通道设置并停用原目标，清理旧通道隐藏金额时的问数开关',
     run: async () => {
