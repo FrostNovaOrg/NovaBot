@@ -28,11 +28,15 @@ const SHOT_TILE_PIXELS = 480000;
 const SCREENS = [
   ['home', '/config/#/home'],
   ['push', '/config/#/push'],
+  ['outbox-records', '/config/#/outbox'],
+  ['outbox-conversations', '/config/#/outbox/conversations'],
   ['streamers', '/config/#/streamers'],
   ['streamer', '/config/#/streamers/bilibili/990000000102'],
+  ['live-interact', '/config/#/live-interact/bilibili/990000000102'],
   ['log', '/config/#/log'],
   ['links', '/config/#/links'],
   ['settings', '/config/#/settings'],
+  ['api-tokens', '/config/#/api-tokens'],
   ['setup', '/config/#/setup'],
   ['login', '/config/login/'],
   ['napcat-bootstrap', '/config/napcat-bootstrap/'],
@@ -441,6 +445,26 @@ const INSPECT = `(() => {
     loginVisible: !!document.querySelector('#login')?.getClientRects().length
       && getComputedStyle(document.querySelector('#login')).visibility !== 'hidden',
   };
+})()`;
+
+// 页面本身没有横向溢出时，主导航仍可能在自己的滚动区内裁掉最后一项。
+const MOBILE_NAV_PROBE = `(() => {
+  const nav = document.querySelector('#nav');
+  if (!nav?.getClientRects().length) return null;
+  const last = [...nav.querySelectorAll('a')].findLast(link =>
+    link.getClientRects().length && getComputedStyle(link).visibility === 'visible');
+  if (!last) return null;
+
+  const {left, top, right, bottom} = last.getBoundingClientRect();
+  const {clientWidth, clientHeight} = document.documentElement;
+  const navLeft = nav.getBoundingClientRect().left + nav.clientLeft;
+  const visibleLeft = Math.max(0, navLeft);
+  const visibleRight = Math.min(clientWidth, navLeft + nav.clientWidth);
+  if (left >= visibleLeft && right <= visibleRight && top >= 0 && bottom <= clientHeight) return null;
+
+  return '手机导航：最后一项「' + last.textContent.trim() + '」未完整显示'
+    + '（横向 ' + left + '–' + right + 'px，导航可见范围 ' + visibleLeft + '–' + visibleRight
+    + 'px；纵向 ' + top + '–' + bottom + 'px，视口 ' + clientWidth + '×' + clientHeight + 'px）';
 })()`;
 
 // 选了的配色有没有落到页面上：根元素的 data-palette、颜色变量取不取得到、下拉框箭头是不是这一套的次要字色。
@@ -952,6 +976,10 @@ async function runRound(cdp, demo, out, shots, screen, size, palette, color) {
       const who = facts.culprits.map(c => `${c.tag}${c.id ? '#' + c.id : ''}${c.cls ? '.' + c.cls.split(/\s+/).join('.') : ''}`
         + ` 伸出 ${c.over}px`).join('、');
       round.failures.push(`横向溢出：页面宽 ${facts.content}px，视口 ${facts.viewport}px` + (who ? `；${who}` : ''));
+    }
+    if (size.width === 390) {
+      const {result} = await s('Runtime.evaluate', {expression: MOBILE_NAV_PROBE, returnByValue: true});
+      if (result.value) round.failures.push(result.value);
     }
     if (page === 'login' && (!facts?.loginVisible || facts.url !== address)) {
       round.failures.push('登录页没有显示未登录表单');
