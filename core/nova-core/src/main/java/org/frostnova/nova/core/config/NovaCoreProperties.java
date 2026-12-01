@@ -5,6 +5,7 @@ import org.frostnova.nova.core.model.Sender;
 import org.frostnova.nova.core.model.TextWithStyle;
 import org.frostnova.nova.core.plugin.config.ConfigDanger;
 import org.frostnova.nova.core.plugin.config.ConfigEffect;
+import org.frostnova.nova.core.plugin.config.ConfigFileOnly;
 import org.frostnova.nova.core.plugin.config.ConfigLabel;
 import org.frostnova.nova.core.plugin.config.ConfigSummary;
 import org.frostnova.nova.core.plugin.config.ConfigLevel;
@@ -127,6 +128,7 @@ public class NovaCoreProperties {
     @ConfigLabel("内置推送平台")
     // 结构复杂，控制台改不了（只能在配置文件里逐行填），不占常用区一整行；仍留在高级里可搜可跳
     @ConfigLevel(ConfigLevel.Level.ADVANCED)
+    @ConfigFileOnly
     private final List<Sender> sender = new ArrayList<>();
 
     /**
@@ -143,6 +145,7 @@ public class NovaCoreProperties {
         @ConfigLabel("控制台总开关")
         @ConfigLevel(ConfigLevel.Level.ADVANCED)
         @ConfigSummary(value = "关闭后无法访问控制台。", details = false)
+        @ConfigFileOnly
         private boolean enabled = true;
 
         /**
@@ -345,6 +348,7 @@ public class NovaCoreProperties {
             @ConfigEffect(ConfigEffect.Effect.RESTART)
             @ConfigLabel("协议同意 · 版本号")
             @ConfigLevel(ConfigLevel.Level.COMMON)
+            @ConfigFileOnly
             private int acceptedVersion = 0;
 
             /**
@@ -354,6 +358,7 @@ public class NovaCoreProperties {
             @ConfigEffect(ConfigEffect.Effect.RESTART)
             @ConfigLabel("协议同意 · 时间")
             @ConfigLevel(ConfigLevel.Level.COMMON)
+            @ConfigFileOnly
             private String acceptedAt = "";
 
             /**
@@ -364,6 +369,7 @@ public class NovaCoreProperties {
             @ConfigEffect(ConfigEffect.Effect.RESTART)
             @ConfigLabel("协议同意 · 通道")
             @ConfigLevel(ConfigLevel.Level.COMMON)
+            @ConfigFileOnly
             private String acceptedBy = "";
 
             /**
@@ -372,12 +378,14 @@ public class NovaCoreProperties {
             @ConfigEffect(ConfigEffect.Effect.RESTART)
             @ConfigLabel("协议同意 · 确认人")
             @ConfigLevel(ConfigLevel.Level.COMMON)
+            @ConfigFileOnly
             private String acceptedActor = "";
 
             /** 确认人与同意记录的对应信息，由程序保存。 */
             @ConfigEffect(ConfigEffect.Effect.RESTART)
             @ConfigLabel("协议同意 · 记录关联")
             @ConfigLevel(ConfigLevel.Level.ADVANCED)
+            @ConfigFileOnly
             private String acceptedActorRecord = "";
         }
 

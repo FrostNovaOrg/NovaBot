@@ -35,13 +35,13 @@ class QrLoginModeChoicesTest {
     Path dir;
 
     @Test
-    @DisplayName("扫码登录方式带出 tv、web 两项，凭据文件路径不带")
+    @DisplayName("扫码登录方式带出 tv、web 两项，匿名模式没有候选项")
     void qrLoginModeCarriesItsChoices() throws IOException {
         try (var context = context()) {
             JSONObject schema = controller(context, new ConfigurationMetadataService()).schema();
             assertEquals(List.of("tv", "web"), field(schema,
                     "novabot.bilibili.account.qr-code-login-mode").getJSONArray("choices").toJavaList(String.class));
-            assertNull(field(schema, "novabot.bilibili.account.cookie-path").get("choices"));
+            assertNull(field(schema, "novabot.bilibili.account.anonymous").get("choices"));
         }
     }
 
@@ -59,12 +59,11 @@ class QrLoginModeChoicesTest {
     }
 
     @Test
-    @DisplayName("版本号、端口、数据库编号与收件号码没有计量单位")
+    @DisplayName("端口与收件号码没有计量单位")
     void identifiersHaveNoUnit() throws IOException {
         try (var context = context()) {
             JSONObject schema = controller(context, new ConfigurationMetadataService()).schema();
-            for (String name : List.of("novabot.core.config-ui.agreement.accepted-version",
-                    "spring.mail.port", "server.port",
+            for (String name : List.of("spring.mail.port", "server.port",
                     "novabot.adapter.onebot.alert.num")) {
                 JSONObject item = field(schema, name);
                 assertNull(item.get("unit"), name);

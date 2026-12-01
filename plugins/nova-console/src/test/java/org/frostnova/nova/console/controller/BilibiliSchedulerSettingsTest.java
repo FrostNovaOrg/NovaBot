@@ -113,10 +113,9 @@ class BilibiliSchedulerSettingsTest {
         }
     }
 
-    // 抓设置页继续展示无效项，或剩余项掉进未归组的故障。
     @Test
-    @DisplayName("schema 只显示已归组的调度线程数并说明下限")
-    void schemaContainsOnlySchedulerSize() throws IOException {
+    @DisplayName("设置页 schema 省去调度线程设置")
+    void schemaOmitsSchedulerSettings() throws IOException {
         try (var context = context()) {
             JSONObject schema = controller(context, new ConfigurationMetadataService()).schema();
             List<JSONObject> fields = new ArrayList<>();
@@ -126,10 +125,7 @@ class BilibiliSchedulerSettingsTest {
                     if (item.getString("name").startsWith(PREFIX)) fields.add(item);
                 }
             }
-            assertEquals(List.of(PREFIX + "core-pool-size"), fields.stream().map(f -> f.getString("name")).toList());
-            assertNotNull(fields.get(0).getString("group"));
-            assertEquals("B站定时任务 · 调度线程数", fields.get(0).getString("label"));
-            assertTrue(fields.get(0).getString("summary").contains("小于 2 时按 2 处理"));
+            assertTrue(fields.isEmpty(), "调度线程设置仍在分组字段中");
             for (Object field : schema.getJSONArray("ungrouped")) {
                 assertFalse(((JSONObject) field).getString("name").startsWith(PREFIX));
             }

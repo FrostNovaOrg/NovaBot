@@ -3,6 +3,7 @@ package org.frostnova.nova.core.properties;
 import lombok.Getter;
 import lombok.Setter;
 import org.frostnova.nova.core.plugin.config.ConfigEffect;
+import org.frostnova.nova.core.plugin.config.ConfigFileOnly;
 import org.frostnova.nova.core.plugin.config.ConfigFormat;
 import org.frostnova.nova.core.plugin.config.ConfigLabel;
 import org.frostnova.nova.core.plugin.config.ConfigLevel;
@@ -40,6 +41,7 @@ public class LiveProperties {
     @ConfigLevel(ConfigLevel.Level.ADVANCED)
     @ConfigSummary(value = "该文件所在目录还存放运行状态、场次归档与事件时间线。", details = false)
     @ConfigFormat(ConfigFormat.Format.PATH)
+    @ConfigFileOnly
     private String liveDataPath = "data.json";
 
     /**

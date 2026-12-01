@@ -3,6 +3,7 @@ package org.frostnova.nova.core.properties;
 import lombok.Getter;
 import lombok.Setter;
 import org.frostnova.nova.core.plugin.config.ConfigEffect;
+import org.frostnova.nova.core.plugin.config.ConfigFileOnly;
 import org.frostnova.nova.core.plugin.config.ConfigFormat;
 import org.frostnova.nova.core.plugin.config.ConfigLabel;
 import org.frostnova.nova.core.plugin.config.ConfigSummary;
@@ -28,6 +29,7 @@ public class DatasourceProperties {
     @ConfigLabel("数据源文件 · 路径")
     @ConfigSummary(value = "推送配置文件的位置，控制台读写的也是该文件。", details = false)
     @ConfigFormat(ConfigFormat.Format.PATH)
+    @ConfigFileOnly
     private String jsonPath = "datasource.json";
 
     /**

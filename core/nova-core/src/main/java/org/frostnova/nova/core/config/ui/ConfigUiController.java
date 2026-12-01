@@ -150,8 +150,9 @@ public class ConfigUiController {
 
         // 连接卡上的开关只在那里编辑，设置页不再生成第二个控件。
         String channelKey = botChannel().map(BotConnectionTester.ChannelSwitch::key).orElse("");
+        Set<String> fileOnlyKeys = metadataService.getFileOnlyKeys();
         for (ConfigurationMetadataService.ConfigurationField field : metadataService.getFields()) {
-            if (field.name().equals(channelKey)) continue;
+            if (field.name().equals(channelKey) || fileOnlyKeys.contains(field.name())) continue;
             ConfigurationGroup group = groupTable.groupOf(field.name());
 
             JSONObject item = new JSONObject();

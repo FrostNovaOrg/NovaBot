@@ -106,17 +106,6 @@
 					"widget":"list"
 				},
 				{
-					"description":"非插件实现的推送平台配置。",
-					"effect":"RESTART",
-					"group":"push",
-					"label":"内置推送平台",
-					"level":"ADVANCED",
-					"name":"novabot.core.sender",
-					"order":7,
-					"sensitive":false,
-					"widget":"complex"
-				},
-				{
 					"defaultValue":true,
 					"description":"@全体成员 次数用完时改发群待办。默认开着——只在 @ 本来就发不出去时才起作用；关掉要重启才生效。",
 					"effect":"RESTART",
@@ -341,19 +330,6 @@
 					"widget":"string"
 				},
 				{
-					"description":"Webhook 附加请求头，用于需要鉴权的服务，形如 Authorization: Bearer xxx。",
-					"effect":"RESTART",
-					"group":"alert",
-					"help":"Webhook 附加请求头，用于需要鉴权的服务，形如 Authorization: Bearer xxx。",
-					"label":"Webhook · 附加请求头",
-					"level":"ADVANCED",
-					"name":"novabot.core.alert.webhook-headers",
-					"order":6,
-					"sensitive":true,
-					"summary":"不支持在界面修改，请在配置文件中逐行填写，如 Authorization: Bearer xxx。",
-					"widget":"complex"
-				},
-				{
 					"defaultValue":60,
 					"description":"发送失败的告警的重投间隔，单位：秒，设为 0 关闭重投。需要告警时往往正是发不出去的时候，所以失败后要自动重投。",
 					"effect":"IMMEDIATE",
@@ -547,20 +523,6 @@
 					"widget":"boolean"
 				},
 				{
-					"defaultValue":"data.json",
-					"description":"直播数据文件路径；同一目录里还存着运行状态、场次归档与时间线。",
-					"effect":"RESTART",
-					"format":"PATH",
-					"group":"collect",
-					"label":"直播数据 · 文件路径",
-					"level":"ADVANCED",
-					"name":"novabot.core.live.live-data-path",
-					"order":1,
-					"sensitive":false,
-					"summary":"该文件所在目录还存放运行状态、场次归档与事件时间线。",
-					"widget":"string"
-				},
-				{
 					"defaultValue":300,
 					"description":"自动保存直播数据的间隔，单位：秒，须大于 0；订阅等运行状态也按这个间隔存盘。",
 					"effect":"IMMEDIATE",
@@ -623,20 +585,6 @@
 					"widget":"boolean"
 				},
 				{
-					"defaultValue":"cookies.json",
-					"description":"登录凭据的存储文件路径。",
-					"effect":"RESTART",
-					"format":"PATH",
-					"group":"collect",
-					"label":"登录凭据 · 存储文件",
-					"level":"ADVANCED",
-					"name":"novabot.bilibili.account.cookie-path",
-					"order":6,
-					"sensitive":false,
-					"summary":"",
-					"widget":"string"
-				},
-				{
 					"defaultValue":true,
 					"description":"是否加密存储登录凭据。凭据等同于账号的完整控制权，启用后以 AES-GCM 加密、密钥另放一个文件，两者都仅属主可读写。",
 					"effect":"RESTART",
@@ -649,21 +597,6 @@
 					"sensitive":false,
 					"summary":"关闭后凭据不再加密保存。",
 					"widget":"boolean"
-				},
-				{
-					"defaultValue":"cookies.key",
-					"description":"加密密钥的存储文件路径；与密文分开存放，便于放到管得更严的地方。已经加密存下的凭据靠它解开，即使后来关了加密存储也一样：密钥丢了只能重新扫码登录。",
-					"effect":"RESTART",
-					"format":"PATH",
-					"group":"collect",
-					"help":"加密密钥的存储文件路径；与密文分开存放，便于放到管得更严的地方。已经加密存下的凭据靠它解开，即使后来关了加密存储也一样：密钥丢了只能重新扫码登录。",
-					"label":"登录凭据 · 密钥文件",
-					"level":"ADVANCED",
-					"name":"novabot.bilibili.account.key-path",
-					"order":8,
-					"sensitive":false,
-					"summary":"密钥文件丢失后，已加密的凭据无法解密，需重新扫码登录。",
-					"widget":"string"
 				},
 				{
 					"defaultValue":600,
@@ -795,35 +728,6 @@
 					"sensitive":false,
 					"summary":"",
 					"unit":"毫秒",
-					"widget":"integer"
-				},
-				{
-					"description":"数据包解压后允许的最大字节数，单位：字节；非正数回退到默认 32MB；正常包只有几十 KB，这是防异常大包的防御上限，小内存机器可调小。",
-					"effect":"IMMEDIATE",
-					"group":"collect",
-					"help":"数据包解压后允许的最大字节数，单位：字节；非正数回退到默认 32MB；正常包只有几十 KB，这是防异常大包的防御上限，小内存机器可调小。",
-					"label":"数据包解压 · 字节上限",
-					"level":"ADVANCED",
-					"name":"novabot.bilibili.live.max-decompressed-bytes",
-					"order":18,
-					"sensitive":false,
-					"summary":"0 或负数使用默认值 32 MB。",
-					"unit":"字节",
-					"widget":"integer"
-				},
-				{
-					"defaultValue":3,
-					"description":"递归展开压缩包的最大层数，单位：层；非正数回退到默认 3；正常数据不超过一层。",
-					"effect":"IMMEDIATE",
-					"group":"collect",
-					"help":"递归展开压缩包的最大层数，单位：层；非正数回退到默认 3；正常数据不超过一层。",
-					"label":"数据包解压 · 最大层数",
-					"level":"ADVANCED",
-					"name":"novabot.bilibili.live.max-decode-nesting-depth",
-					"order":19,
-					"sensitive":false,
-					"summary":"0 或负数使用默认值 3。",
-					"unit":"层",
 					"widget":"integer"
 				},
 				{
@@ -1053,35 +957,6 @@
 					"widget":"boolean"
 				},
 				{
-					"defaultValue":"speaker-cookies.json",
-					"description":"发言账号登录凭据的存储文件路径，与监听账号的凭据文件分开存放。",
-					"effect":"RESTART",
-					"format":"PATH",
-					"group":"collect",
-					"label":"发言账号 · 凭据文件",
-					"level":"ADVANCED",
-					"name":"novabot.bilibili.interact.account.cookie-path",
-					"order":36,
-					"sensitive":false,
-					"summary":"",
-					"widget":"string"
-				},
-				{
-					"defaultValue":"speaker-cookies.key",
-					"description":"发言账号凭据加密密钥的存储文件路径；密钥丢了只能重新扫码登录发言账号。",
-					"effect":"RESTART",
-					"format":"PATH",
-					"group":"collect",
-					"help":"发言账号凭据加密密钥的存储文件路径；密钥丢了只能重新扫码登录发言账号。",
-					"label":"发言账号 · 密钥文件",
-					"level":"ADVANCED",
-					"name":"novabot.bilibili.interact.account.key-path",
-					"order":37,
-					"sensitive":false,
-					"summary":"密钥文件丢失后，已加密的发言账号凭据无法解密，需重新扫码登录。",
-					"widget":"string"
-				},
-				{
 					"choiceLabels":{
 						"listener":"和监听直播间用的同一个账号",
 						"speaker":"单独的发言账号"
@@ -1154,33 +1029,6 @@
 					"widget":"list"
 				},
 				{
-					"defaultValue":5000,
-					"description":"画布不够用时一次扩展的高度，单位：像素；设得过大占内存，设得过小会频繁扩展拖慢速度。",
-					"effect":"IMMEDIATE",
-					"group":"report",
-					"help":"画布不够用时一次扩展的高度，单位：像素；设得过大占内存，设得过小会频繁扩展拖慢速度。",
-					"label":"画布扩展步长",
-					"level":"ADVANCED",
-					"name":"novabot.core.paint.auto-expand-height",
-					"order":1,
-					"sensitive":false,
-					"summary":"",
-					"unit":"像素",
-					"widget":"integer"
-				},
-				{
-					"description":"绘图底部附加的自定义版权信息。",
-					"effect":"RESTART",
-					"group":"report",
-					"label":"图片底部附加版权信息",
-					"level":"ADVANCED",
-					"name":"novabot.core.paint.extra-copyrights",
-					"order":2,
-					"sensitive":false,
-					"summary":"",
-					"widget":"complex"
-				},
-				{
 					"defaultValue":"",
 					"description":"直播报告底部标识图片的路径，留空不画；要和动态图打同一个标就填同一个路径，图片按固定高度缩放。",
 					"effect":"IMMEDIATE",
@@ -1248,19 +1096,6 @@
 			"allRestart":false,
 			"description":"控制台的访问方式与登录安全。",
 			"fields":[
-				{
-					"defaultValue":true,
-					"description":"是否启用配置界面。",
-					"effect":"RESTART",
-					"group":"auth",
-					"label":"控制台总开关",
-					"level":"ADVANCED",
-					"name":"novabot.core.config-ui.enabled",
-					"order":0,
-					"sensitive":false,
-					"summary":"关闭后无法访问控制台。",
-					"widget":"boolean"
-				},
 				{
 					"defaultValue":"",
 					"description":"配置界面访问令牌。留空时每次启动自动生成一个随机令牌；没设登录密码时，带令牌的访问地址打在启动日志里。需要从其他机器访问时在这里填一个随机串。",
@@ -1542,66 +1377,6 @@
 					"order":20,
 					"sensitive":false,
 					"summary":"填账户中心里管理用户、新建账号的网页地址，即在浏览器打开就能建账号的页面；不是发现文档地址。可留空，留空时不显示“账户中心”和“新建成员”。请填 https:// 开头的完整地址。",
-					"widget":"string"
-				},
-				{
-					"defaultValue":0,
-					"description":"已同意的协议版本号，0 表示尚未同意；协议改版后旧记录失效，会要求重新确认。",
-					"effect":"RESTART",
-					"group":"auth",
-					"label":"协议同意 · 版本号",
-					"level":"COMMON",
-					"name":"novabot.core.config-ui.agreement.accepted-version",
-					"order":21,
-					"sensitive":false,
-					"widget":"integer"
-				},
-				{
-					"defaultValue":"",
-					"description":"同意协议的时间，ISO 格式，留空表示尚未同意；只作凭据，不参与任何判断。",
-					"effect":"RESTART",
-					"group":"auth",
-					"label":"协议同意 · 时间",
-					"level":"COMMON",
-					"name":"novabot.core.config-ui.agreement.accepted-at",
-					"order":22,
-					"sensitive":false,
-					"widget":"string"
-				},
-				{
-					"defaultValue":"",
-					"description":"同意是从哪条通道点下的：password 是输过密码后同意，operator-token 是凭启动令牌进来后同意。留空表示说不出是谁点的，下次登录会再确认一次。",
-					"effect":"RESTART",
-					"group":"auth",
-					"label":"协议同意 · 通道",
-					"level":"COMMON",
-					"name":"novabot.core.config-ui.agreement.accepted-by",
-					"order":23,
-					"sensitive":false,
-					"widget":"string"
-				},
-				{
-					"defaultValue":"",
-					"description":"同意协议的管理员显示名，留空表示旧记录未保存确认人；不参与协议有效性判断。",
-					"effect":"RESTART",
-					"group":"auth",
-					"label":"协议同意 · 确认人",
-					"level":"COMMON",
-					"name":"novabot.core.config-ui.agreement.accepted-actor",
-					"order":24,
-					"sensitive":false,
-					"widget":"string"
-				},
-				{
-					"defaultValue":"",
-					"description":"确认人与同意记录的对应信息，由程序保存。",
-					"effect":"RESTART",
-					"group":"auth",
-					"label":"协议同意 · 记录关联",
-					"level":"ADVANCED",
-					"name":"novabot.core.config-ui.agreement.accepted-actor-record",
-					"order":25,
-					"sensitive":false,
 					"widget":"string"
 				},
 				{
@@ -2137,17 +1912,6 @@
 					"widget":"integer"
 				},
 				{
-					"description":"事件触发外部命令的规则列表。",
-					"effect":"RESTART",
-					"group":"svc",
-					"label":"外部程序触发规则",
-					"level":"ADVANCED",
-					"name":"novabot.core.exec.rules",
-					"order":5,
-					"sensitive":false,
-					"widget":"complex"
-				},
-				{
 					"defaultValue":10,
 					"description":"网络请求连接超时时间，单位：秒。",
 					"effect":"RESTART",
@@ -2174,76 +1938,6 @@
 					"summary":"",
 					"unit":"秒",
 					"widget":"integer"
-				},
-				{
-					"defaultValue":4,
-					"description":"线程池核心线程数，单位：线程。",
-					"effect":"RESTART",
-					"group":"svc",
-					"label":"网络线程池 · 核心线程数",
-					"level":"ADVANCED",
-					"name":"novabot.core.network-thread.core-pool-size",
-					"order":8,
-					"sensitive":false,
-					"summary":"",
-					"unit":"线程",
-					"widget":"integer"
-				},
-				{
-					"defaultValue":24,
-					"description":"线程池最大线程数，单位：线程。",
-					"effect":"RESTART",
-					"group":"svc",
-					"label":"网络线程池 · 最大线程数",
-					"level":"ADVANCED",
-					"name":"novabot.core.network-thread.max-pool-size",
-					"order":9,
-					"sensitive":false,
-					"summary":"",
-					"unit":"线程",
-					"widget":"integer"
-				},
-				{
-					"defaultValue":64,
-					"description":"线程池任务队列容量，单位：条。",
-					"effect":"RESTART",
-					"group":"svc",
-					"label":"网络线程池 · 队列容量",
-					"level":"ADVANCED",
-					"name":"novabot.core.network-thread.queue-capacity",
-					"order":10,
-					"sensitive":false,
-					"summary":"",
-					"unit":"条",
-					"widget":"integer"
-				},
-				{
-					"defaultValue":60,
-					"description":"非核心线程存活时间，单位：秒。",
-					"effect":"RESTART",
-					"group":"svc",
-					"label":"网络线程池 · 空闲存活",
-					"level":"ADVANCED",
-					"name":"novabot.core.network-thread.keep-alive-seconds",
-					"order":11,
-					"sensitive":false,
-					"summary":"",
-					"unit":"秒",
-					"widget":"integer"
-				},
-				{
-					"defaultValue":"datasource.json",
-					"description":"推送配置（JSON 文件）的路径；控制台读写的也是这个文件。",
-					"effect":"RESTART",
-					"format":"PATH",
-					"group":"svc",
-					"label":"数据源文件 · 路径",
-					"level":"ADVANCED",
-					"name":"novabot.core.datasource.json-path",
-					"order":12,
-					"sensitive":false,
-					"summary":"推送配置文件的位置，控制台读写的也是该文件。",
-					"widget":"string"
 				},
 				{
 					"defaultValue":true,
@@ -2274,20 +1968,6 @@
 				},
 				{
 					"defaultValue":"",
-					"description":"上一项换算出的哈希，程序自动写回，不必手填；NapCat 的登录接口收的就是这个形态。",
-					"effect":"RESTART",
-					"group":"svc",
-					"help":"上一项换算出的哈希，程序自动写回，不必手填；NapCat 的登录接口收的就是这个形态。",
-					"label":"NapCat · 令牌哈希",
-					"level":"ADVANCED",
-					"name":"novabot.adapter.onebot.napcat.token-hash",
-					"order":15,
-					"sensitive":true,
-					"summary":"由 WebUI 令牌自动生成，无需手动填写。",
-					"widget":"string"
-				},
-				{
-					"defaultValue":"",
 					"description":"NapCat WebUI 的二次验证密钥（Base32），它开了 2FA 才需要填；只能明文保存，配置文件权限要收紧到仅属主可读。",
 					"effect":"RESTART",
 					"group":"svc",
@@ -2313,30 +1993,6 @@
 					"sensitive":false,
 					"summary":"用于代为登录，建议保持本机地址。",
 					"widget":"string"
-				},
-				{
-					"defaultValue":"/onebot",
-					"description":"OneBot 推送接口的统一路径前缀。",
-					"effect":"RESTART",
-					"group":"svc",
-					"label":"OneBot 接口路径前缀",
-					"level":"ADVANCED",
-					"name":"novabot.adapter.onebot.base-url",
-					"order":18,
-					"sensitive":false,
-					"summary":"",
-					"widget":"string"
-				},
-				{
-					"description":"OneBot 推送平台列表。在「连接」页或设置引导里保存后立刻断开旧连接、连上新的，不必重启。",
-					"effect":"IMMEDIATE",
-					"group":"svc",
-					"label":"OneBot 推送平台",
-					"level":"ADVANCED",
-					"name":"novabot.adapter.onebot.senders",
-					"order":19,
-					"sensitive":false,
-					"widget":"complex"
 				},
 				{
 					"defaultValue":true,
@@ -2452,62 +2108,6 @@
 					"widget":"integer"
 				},
 				{
-					"defaultValue":2,
-					"description":"线程池核心线程数，单位：线程。",
-					"effect":"RESTART",
-					"group":"svc",
-					"label":"OneBot 线程池 · 核心线程数",
-					"level":"ADVANCED",
-					"name":"novabot.adapter.onebot.websocket-thread.core-pool-size",
-					"order":28,
-					"sensitive":false,
-					"summary":"",
-					"unit":"线程",
-					"widget":"integer"
-				},
-				{
-					"defaultValue":16,
-					"description":"线程池最大线程数，单位：线程。",
-					"effect":"RESTART",
-					"group":"svc",
-					"label":"OneBot 线程池 · 最大线程数",
-					"level":"ADVANCED",
-					"name":"novabot.adapter.onebot.websocket-thread.max-pool-size",
-					"order":29,
-					"sensitive":false,
-					"summary":"",
-					"unit":"线程",
-					"widget":"integer"
-				},
-				{
-					"defaultValue":128,
-					"description":"线程池任务队列容量，单位：条。",
-					"effect":"RESTART",
-					"group":"svc",
-					"label":"OneBot 线程池 · 队列容量",
-					"level":"ADVANCED",
-					"name":"novabot.adapter.onebot.websocket-thread.queue-capacity",
-					"order":30,
-					"sensitive":false,
-					"summary":"",
-					"unit":"条",
-					"widget":"integer"
-				},
-				{
-					"defaultValue":300,
-					"description":"非核心线程存活时间，单位：秒。",
-					"effect":"RESTART",
-					"group":"svc",
-					"label":"OneBot 线程池 · 空闲存活",
-					"level":"ADVANCED",
-					"name":"novabot.adapter.onebot.websocket-thread.keep-alive-seconds",
-					"order":31,
-					"sensitive":false,
-					"summary":"",
-					"unit":"秒",
-					"widget":"integer"
-				},
-				{
 					"defaultValue":true,
 					"description":"是否启用 HTTP 服务可用性检测。关掉后 OneBot 实现中途挂掉不会被察觉，表现为消息发不出去且无人告知。",
 					"effect":"RESTART",
@@ -2577,21 +2177,6 @@
 					"sensitive":false,
 					"summary":"实际不短于三个心跳周期；对端未开启心跳时不生效。",
 					"unit":"秒",
-					"widget":"integer"
-				},
-				{
-					"defaultValue":4,
-					"description":"B 站定时任务共用的调度线程数，单位：线程；直播间心跳、重连、动态轮询与备用直播推送都在这些线程上运行。小于 2 按 2 算。",
-					"effect":"RESTART",
-					"group":"svc",
-					"help":"B 站定时任务共用的调度线程数，单位：线程；直播间心跳、重连、动态轮询与备用直播推送都在这些线程上运行。小于 2 按 2 算。",
-					"label":"B站定时任务 · 调度线程数",
-					"level":"ADVANCED",
-					"name":"novabot.bilibili.bilibili-thread.core-pool-size",
-					"order":37,
-					"sensitive":false,
-					"summary":"直播间心跳、重连、动态轮询与备用直播推送共用；小于 2 时按 2 处理。",
-					"unit":"线程",
 					"widget":"integer"
 				},
 				{

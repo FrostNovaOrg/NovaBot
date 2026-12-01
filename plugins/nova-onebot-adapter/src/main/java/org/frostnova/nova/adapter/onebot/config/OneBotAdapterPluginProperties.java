@@ -2,6 +2,7 @@ package org.frostnova.nova.adapter.onebot.config;
 
 import org.frostnova.nova.adapter.onebot.model.OneBotSender;
 import org.frostnova.nova.core.plugin.config.ConfigEffect;
+import org.frostnova.nova.core.plugin.config.ConfigFileOnly;
 import org.frostnova.nova.core.plugin.config.ConfigChoices;
 import org.frostnova.nova.core.plugin.config.ConfigLabel;
 import org.frostnova.nova.core.plugin.config.ConfigSummary;
@@ -52,6 +53,7 @@ public class OneBotAdapterPluginProperties {
     @ConfigEffect(ConfigEffect.Effect.RESTART)
     @ConfigLabel("OneBot 接口路径前缀")
     @ConfigSummary(value = "", details = false)
+    @ConfigFileOnly
     private String baseUrl = "/onebot";
 
     /**
@@ -61,6 +63,7 @@ public class OneBotAdapterPluginProperties {
     @Getter
     @ConfigEffect(ConfigEffect.Effect.IMMEDIATE)
     @ConfigLabel("OneBot 推送平台")
+    @ConfigFileOnly
     private List<OneBotSender> senders = new ArrayList<>();
 
     @Getter
@@ -219,6 +222,7 @@ public class OneBotAdapterPluginProperties {
         @ConfigEffect(ConfigEffect.Effect.RESTART)
         @ConfigLabel("OneBot 线程池 · 核心线程数")
         @ConfigSummary(value = "", details = false)
+        @ConfigFileOnly
         private int corePoolSize = 2;
 
         /**
@@ -227,6 +231,7 @@ public class OneBotAdapterPluginProperties {
         @ConfigEffect(ConfigEffect.Effect.RESTART)
         @ConfigLabel("OneBot 线程池 · 最大线程数")
         @ConfigSummary(value = "", details = false)
+        @ConfigFileOnly
         private int maxPoolSize = 16;
 
         /**
@@ -235,6 +240,7 @@ public class OneBotAdapterPluginProperties {
         @ConfigEffect(ConfigEffect.Effect.RESTART)
         @ConfigLabel("OneBot 线程池 · 队列容量")
         @ConfigSummary(value = "", details = false)
+        @ConfigFileOnly
         private int queueCapacity = 128;
 
         /**
@@ -243,6 +249,7 @@ public class OneBotAdapterPluginProperties {
         @ConfigEffect(ConfigEffect.Effect.RESTART)
         @ConfigLabel("OneBot 线程池 · 空闲存活")
         @ConfigSummary(value = "", details = false)
+        @ConfigFileOnly
         private int keepAliveSeconds = 300;
     }
 
@@ -389,6 +396,7 @@ public class OneBotAdapterPluginProperties {
         @ConfigEffect(ConfigEffect.Effect.RESTART)
         @ConfigLabel("NapCat · 令牌哈希")
         @ConfigSummary("由 WebUI 令牌自动生成，无需手动填写。")
+        @ConfigFileOnly
         private String tokenHash = "";
 
         /**

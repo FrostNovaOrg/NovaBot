@@ -5,6 +5,7 @@ import lombok.Getter;
 import lombok.Setter;
 import org.frostnova.nova.core.model.TextWithStyle;
 import org.frostnova.nova.core.plugin.config.ConfigEffect;
+import org.frostnova.nova.core.plugin.config.ConfigFileOnly;
 import org.frostnova.nova.core.plugin.config.ConfigLabel;
 import org.frostnova.nova.core.plugin.config.ConfigLevel;
 import org.frostnova.nova.core.plugin.config.ConfigSummary;
@@ -34,6 +35,7 @@ public class PaintProperties {
     @ConfigLabel("画布扩展步长")
     @ConfigLevel(ConfigLevel.Level.ADVANCED)
     @ConfigSummary("")
+    @ConfigFileOnly
     private volatile int autoExpandHeight = 5000;
 
     /**
@@ -44,6 +46,7 @@ public class PaintProperties {
     // 同上：结构复杂，控制台改不了，收进高级里
     @ConfigLevel(ConfigLevel.Level.ADVANCED)
     @ConfigSummary(value = "", details = false)
+    @ConfigFileOnly
     private List<TextWithStyle> extraCopyrights = new ArrayList<>();
 
     /**

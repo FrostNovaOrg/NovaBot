@@ -3,6 +3,7 @@ package org.frostnova.nova.core.config;
 import lombok.Getter;
 import lombok.Setter;
 import org.frostnova.nova.core.plugin.config.ConfigEffect;
+import org.frostnova.nova.core.plugin.config.ConfigFileOnly;
 import org.frostnova.nova.core.plugin.config.ConfigLabel;
 import org.frostnova.nova.core.plugin.config.ConfigLevel;
 import org.frostnova.nova.core.plugin.config.ConfigSummary;
@@ -73,6 +74,7 @@ public class AlertProperties {
     @ConfigLabel("Webhook · 附加请求头")
     @ConfigLevel(ConfigLevel.Level.ADVANCED)
     @ConfigSummary("不支持在界面修改，请在配置文件中逐行填写，如 Authorization: Bearer xxx。")
+    @ConfigFileOnly
     private final java.util.Map<String, String> webhookHeaders = new java.util.LinkedHashMap<>();
 
     /**
