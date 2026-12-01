@@ -273,6 +273,7 @@ class ConfigUiPermissionProviderTest {
         assertTrue(failure.contains(OpensOtherPluginsReset.class.getName()), failure);
         assertTrue(failure.contains("POST " + BASE + "/other/reset"), failure);
         assertTrue(failure.contains(OtherPluginController.class.getName() + "#reset"), failure);
+        assertTrue(failure.contains(ConfigUiPermissionCheck.origin(controller)), failure);
         assertTrue(failure.contains("插件只能申报自己的接口"), failure);
         // 从目录运行时也一样：申报类在测试类目录里，接口在另一个类目录里
         String fromDirectory = startupFailure(installed(dir.resolve("other-classes"), false, OtherPluginController.class)[0],
@@ -289,13 +290,61 @@ class ConfigUiPermissionProviderTest {
         as(mvc, MEMBER, post(BASE + "/reset")).andExpect(status().isForbidden());
     }
 
+    /** 插件在核心表已有的路径上加处理方法：方法与路径模式相同，只多一个附加条件 */
+    @RestController static class OnCoreStatus {
+        @GetMapping(path = "/config/api/status", params = "plugin") String status() { return "{}"; }
+    }
+
+    @RestController static class OnCoreValues {
+        @PostMapping(path = "/config/api/values", headers = "X-Plugin") String values() { return "{}"; }
+    }
+
+    // 插件的处理方法占了核心表里的路径：成员走 FILTERED 的「运行状态」那一档碰到了插件的接口，程序却照常启动。必须启动失败
+    @ParameterizedTest @ValueSource(booleans = {true, false})
+    void pluginHandlerOnACoreTablePathFailsStartup(boolean jar, @TempDir Path dir) throws Exception {
+        String core = ConfigUiPermissionCheck.origin(ConfigUiPermissions.class);
+        for (Class<?> type : List.of(OnCoreStatus.class, OnCoreValues.class)) {
+            Class<?> plugin = installed(dir.resolve(type.getSimpleName()), jar, type)[0];
+            String failure = startupFailure(plugin);
+            String method = type == OnCoreStatus.class ? "#status" : "#values";
+            String key = type == OnCoreStatus.class ? "GET /config/api/status" : "POST /config/api/values";
+            assertTrue(failure.contains("核心的权限表"), failure);
+            assertTrue(failure.contains("「" + key + "」"), failure);
+            assertTrue(failure.contains(type.getName() + method), failure);
+            assertTrue(failure.contains(ConfigUiPermissionCheck.origin(plugin)), failure);
+            assertTrue(failure.contains(core), failure);
+        }
+        // 从目录运行时也一样：测试类目录不是核心的类目录
+        String fromDirectory = startupFailure(OnCoreStatus.class);
+        assertTrue(fromDirectory.contains(OnCoreStatus.class.getName() + "#status"), fromDirectory);
+    }
+
+    /** 抢了样例插件已申报的路径的控制器：方法与路径模式相同，多一个附加条件 */
+    @RestController static class TakesSampleOptions {
+        @GetMapping(path = BASE + "/options", params = "mine") String options() { return "{}"; }
+    }
+
+    // 别的控制器抢了插件已申报的路径：报错把责任推给了申报方，查的人去改了无辜的插件。必须指向抢路径的处理类
+    @ParameterizedTest @ValueSource(booleans = {true, false})
+    void controllerTakingAPluginsDeclaredPathIsNamed(boolean jar, @TempDir Path dir) throws Exception {
+        Class<?>[] sample = installed(dir.resolve("sample-plugin"), jar, SampleController.class, SamplePermissions.class);
+        Class<?> taker = installed(dir.resolve("taker-plugin"), jar, TakesSampleOptions.class)[0];
+        String failure = startupFailure(sample[0], sample[1], taker);
+        assertTrue(failure.contains("「GET " + BASE + "/options」"), failure);
+        assertTrue(failure.contains(TakesSampleOptions.class.getName() + "#options"), failure);
+        assertTrue(failure.contains(ConfigUiPermissionCheck.origin(taker)), failure);
+        assertTrue(failure.contains("路径被占"), failure);
+        assertFalse(failure.contains("申报越界"), failure);
+        assertFalse(failure.contains(SampleController.class.getName() + "#options"), failure);
+    }
+
     /**
      * 把几个类原样拷进一个独立的 jar（或类目录），用只从那里装这几个类的类加载器装进来：模拟各插件各是一个包文件
      * <p>
      * 内嵌类连同外层类一起拷、一起从那里装：JVM 要内嵌类与外层类出自同一个类加载器，才认它们是一家。
      * @return 装进来的类，与参数同序
      */
-    private static Class<?>[] installed(Path where, boolean jar, Class<?>... types) throws Exception {
+    static Class<?>[] installed(Path where, boolean jar, Class<?>... types) throws Exception {
         var copied = new java.util.LinkedHashSet<Class<?>>();
         for (Class<?> type : types) {
             for (Class<?> c = type; c != null; c = c.getEnclosingClass()) copied.add(c);
