@@ -31,10 +31,28 @@
 		}
 	],
 	"channels":[
+		"外发 演示会话·星光通知",
 		"群 990000000301",
 		"群 990000000302"
 	],
 	"events":[
+		{
+			"at":1792382400000,
+			"category":"PUSH",
+			"categoryText":"推送",
+			"channel":"外发 演示会话·星光通知",
+			"detail":{
+				"kind":"DYNAMIC",
+				"platform":"outbox",
+				"streamerPlatform":"bilibili",
+				"streamerUid":"990000000101"
+			},
+			"level":"warn",
+			"streamer":"演示主播小星",
+			"text":"外发记录 #2 没发成",
+			"type":"PUSH_FAILED",
+			"typeText":"推送失败"
+		},
 		{
 			"at":1792382100000,
 			"category":"PUSH",
@@ -410,10 +428,10 @@
 		}
 	],
 	"limit":200,
-	"matched":25,
+	"matched":26,
 	"problemsOnly":false,
 	"retentionDays":14,
-	"returned":25,
+	"returned":26,
 	"streamers":[
 		"演示主播小星"
 	],
@@ -431,6 +449,10 @@
 		{
 			"name":"PUSH_BLOCKED_WORD",
 			"text":"屏蔽词挡下"
+		},
+		{
+			"name":"PUSH_QQ_OFFICIAL_BLOCKED",
+			"text":"按平台规则未推送"
 		},
 		{
 			"name":"PUSH_SENT",
@@ -457,6 +479,18 @@
 			"text":"下播"
 		},
 		{
+			"name":"DANMAKU_SENT",
+			"text":"弹幕已发出"
+		},
+		{
+			"name":"DANMAKU_NOT_SENT",
+			"text":"弹幕没发出"
+		},
+		{
+			"name":"DANMAKU_UNCERTAIN",
+			"text":"弹幕发出不明"
+		},
+		{
 			"name":"PROBE_CHANGED",
 			"text":"状态变化"
 		},
@@ -475,6 +509,10 @@
 		{
 			"name":"COMMAND_COOLED_DOWN",
 			"text":"冷却忽略"
+		},
+		{
+			"name":"SUPER_ADMIN_CLAIMED",
+			"text":"超级管理员认领"
 		},
 		{
 			"name":"ALERT_SENT",

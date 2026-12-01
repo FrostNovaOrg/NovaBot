@@ -4,6 +4,15 @@
 		"qq":true,
 		"webhook":true
 	},
+	"botChannel":{
+		"alertWarning":"停用后 QQ 告警发不出去，邮件和 Webhook 告警照常。",
+		"enabled":true,
+		"key":"novabot.adapter.onebot.napcat.enabled",
+		"name":"NapCat 机器人",
+		"platforms":[
+			"qq-onebot"
+		]
+	},
 	"configPath":"/opt/novabot/application.yml",
 	"health":[
 		{
@@ -31,7 +40,7 @@
 			"name":"机器人连接",
 			"reason":"",
 			"scope":"BOT",
-			"summary":"qq-onebot：HTTP 正常 / 账号 在线 / WS 未启用"
+			"summary":"NapCat 机器人：HTTP 正常 / 账号 在线 / WS 未启用"
 		},
 		{
 			"advice":"",
@@ -75,26 +84,35 @@
 	},
 	"restartPending":[],
 	"runtime":{
-		"diskFreeMb":58984,
+		"diskFreeMb":59375,
 		"diskLevel":"ok",
 		"heapMaxMb":4096,
-		"heapUsedMb":147,
+		"heapUsedMb":121,
 		"processors":10,
-		"threads":28
+		"threads":32
+	},
+	"senderAdapters":{
+		"qq-onebot":"onebot"
+	},
+	"senderDisplayNames":{
+		"outbox":"外发",
+		"qq-onebot":"QQ"
 	},
 	"senders":[
+		"outbox",
 		"qq-onebot"
 	],
 	"streamerLimit":10,
 	"success":true,
 	"today":{
-		"failed":2,
+		"failed":3,
 		"sent":6
 	},
 	"users":[
 		{
 			"enabled":true,
 			"platform":"bilibili",
+			"roomId":990000000201,
 			"targets":3,
 			"uid":990000000101,
 			"uname":"演示主播小星"
@@ -102,6 +120,7 @@
 		{
 			"enabled":true,
 			"platform":"bilibili",
+			"roomId":990000000202,
 			"targets":2,
 			"uid":990000000102,
 			"uname":"演示主播常青"
@@ -109,6 +128,7 @@
 		{
 			"enabled":true,
 			"platform":"bilibili",
+			"roomId":990000000203,
 			"targets":1,
 			"uid":990000000103,
 			"uname":"演示主播远山"

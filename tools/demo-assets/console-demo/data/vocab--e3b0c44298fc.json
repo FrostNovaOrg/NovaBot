@@ -1,9 +1,10 @@
 {
 	"terms":{
 		"bot.family":"OneBot 实现",
-		"bot.impl":"NapCat",
+		"bot.impl":"NapCat 机器人",
 		"bot.impl.hint":"NapCat、Lagrange 等 OneBot 实现",
 		"bot.platform":"QQ",
+		"bot.program":"NapCat",
 		"bot.target.group":"群号",
 		"bot.target.user":"QQ 号",
 		"bot.targets":"群与好友"

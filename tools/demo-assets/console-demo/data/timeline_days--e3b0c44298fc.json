@@ -31,7 +31,7 @@
 	],
 	"days":[
 		{
-			"count":10,
+			"count":11,
 			"date":"2026-10-19"
 		},
 		{
@@ -63,6 +63,10 @@
 			"text":"屏蔽词挡下"
 		},
 		{
+			"name":"PUSH_QQ_OFFICIAL_BLOCKED",
+			"text":"按平台规则未推送"
+		},
+		{
 			"name":"PUSH_SENT",
 			"text":"推送成功"
 		},
@@ -87,6 +91,18 @@
 			"text":"下播"
 		},
 		{
+			"name":"DANMAKU_SENT",
+			"text":"弹幕已发出"
+		},
+		{
+			"name":"DANMAKU_NOT_SENT",
+			"text":"弹幕没发出"
+		},
+		{
+			"name":"DANMAKU_UNCERTAIN",
+			"text":"弹幕发出不明"
+		},
+		{
 			"name":"PROBE_CHANGED",
 			"text":"状态变化"
 		},
@@ -105,6 +121,10 @@
 		{
 			"name":"COMMAND_COOLED_DOWN",
 			"text":"冷却忽略"
+		},
+		{
+			"name":"SUPER_ADMIN_CLAIMED",
+			"text":"超级管理员认领"
 		},
 		{
 			"name":"ALERT_SENT",

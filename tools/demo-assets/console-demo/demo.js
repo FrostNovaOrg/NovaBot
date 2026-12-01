@@ -70,7 +70,7 @@
 
   // These shapes follow the success branches of the corresponding controllers.
   // No changes are retained in memory, localStorage, or the exported files.
-  async function write(path, url, options) {
+  async function write(method, path, url, options) {
     notice(message);
     let body = {};
     try { body = JSON.parse(options.body || '{}'); } catch (_) { /* no JSON body */ }
@@ -124,6 +124,30 @@
       const {fetchedAt, stale, senders} = await (await read(row)).json();
       return json({success: true, fetchedAt, stale, senders});
     }
+    if (method === 'POST' && path === '/api-tokens/remote-access') {
+      const row = responses.get(key('GET', '/config/api' + path, ''));
+      return ok({...await (await read(row)).json(), message});
+    }
+    if (method === 'POST' && path === '/interact/danmaku/settings') {
+      const row = responses.get(key('GET', '/config/api' + path, new URLSearchParams({uid: body.uid})));
+      if (row) {
+        const {settings} = await (await read(row)).json();
+        return ok({settings});
+      }
+    }
+    if (method === 'POST' && path === '/qqbot/welcome') return ok({enabled: body.enabled});
+    if (method === 'POST' && (['/api-tokens', '/assistant/key', '/assistant/test', '/interact/danmaku/test',
+      '/qqbot/credentials', '/qqbot/admin-claims/code'].includes(path)
+      || (path === '/login/start' && body.id === 'bilibili-speaker'))) {
+      notice(deviceMessage);
+      return json({success: false, message: deviceMessage});
+    }
+    if (method === 'POST' && (['/outbox/conversations', '/assistant/acknowledge', '/qqbot/interval'].includes(path)
+      || /^\/outbox\/(records\/\d+\/(requeue|void)|conversations\/\d+\/disable)$/.test(path)
+      || /^\/api-tokens\/[^/]+\/revoke$/.test(path)
+      || /^\/qqbot\/(groups\/\d+\/remark|admin-claims\/\d+\/revoke)$/.test(path))) return ok();
+    if (method === 'PUT' && /^\/outbox\/conversations\/\d+$/.test(path)) return ok();
+    if (method === 'DELETE' && path === '/assistant/key') return ok();
     if (path === '/test-message') return ok({raw: []});
     if (['/push/toggle', '/datasource', '/templates', '/login/logout', '/state/command',
       '/state/revenue', '/state/quiet', '/state/subscription', '/auth/agreement/revoke'].includes(path)
@@ -172,7 +196,7 @@
         const row = responses.get(key(method, path, url.search));
         if (row) return read(row);
       } else if (['POST', 'PUT', 'DELETE'].includes(method)) {
-        const response = await write(path.slice('/config/api'.length), url, options);
+        const response = await write(method, path.slice('/config/api'.length), url, options);
         if (response) return response;
       }
     }

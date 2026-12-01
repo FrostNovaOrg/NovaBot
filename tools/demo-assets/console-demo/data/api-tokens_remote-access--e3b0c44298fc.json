@@ -1,0 +1,28 @@
+{
+	"apiPath":"/nova/api/v1/",
+	"consequence":"任何能连到这台机器这个端口的人都能尝试调用这组接口，全靠访问令牌把关（令牌、范围与无效令牌限速照旧）。经公网访问请走加密连接（https），不要把端口直接放到公网，否则令牌会明文经过网络。",
+	"groups":[
+		{
+			"description":"外部程序请 NovaBot 经已登记的去向往群或好友代发一条消息用",
+			"name":"推送",
+			"open":false,
+			"segment":"push"
+		},
+		{
+			"description":"取件程序读取待发通知与图片、认领通知并回报发送结果用",
+			"name":"外发箱",
+			"open":false,
+			"segment":"outbox"
+		}
+	],
+	"ignored":0,
+	"lan":[],
+	"listen":{
+		"address":"127.0.0.1",
+		"restartPending":false,
+		"scope":"loopback"
+	},
+	"port":7827,
+	"setting":"novabot.core.config-ui.api-any-source-groups",
+	"success":true
+}

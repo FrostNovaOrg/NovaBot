@@ -41,6 +41,46 @@
 			},
 			"id":"night",
 			"name":"夜幕"
+		},
+		{
+			"colors":{
+				"accent":"#007469",
+				"background":"#f7fcf9",
+				"card":"#eaf5ee",
+				"text":"#20392f"
+			},
+			"id":"mint",
+			"name":"薄荷"
+		},
+		{
+			"colors":{
+				"accent":"#146b98",
+				"background":"#f7fafe",
+				"card":"#eaf1f9",
+				"text":"#203047"
+			},
+			"id":"ocean",
+			"name":"海蓝"
+		},
+		{
+			"colors":{
+				"accent":"#8650a0",
+				"background":"#fcf9ff",
+				"card":"#f2ecf8",
+				"text":"#35283f"
+			},
+			"id":"violet",
+			"name":"星紫"
+		},
+		{
+			"colors":{
+				"accent":"#454545",
+				"background":"#ffffff",
+				"card":"#f1f1f1",
+				"text":"#161616"
+			},
+			"id":"ink",
+			"name":"墨白"
 		}
 	],
 	"success":true
