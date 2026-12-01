@@ -1,4 +1,4 @@
-// 拍手册里的控制台截图：manual/images 下 15 张，取景、尺寸与手册现有的图一致。
+// 拍手册里的控制台截图，取景见下方的逐图配置。
 //
 // 用法（在仓库根目录）：
 //   NOVA_CHROME=/path/to/chrome-headless-shell node tools/demo-assets/shoot-manual-console.mjs [选项] [图名 ...]
@@ -46,7 +46,7 @@ class CannotRun extends Error {}
 
 // ---------- 每张图怎么拍 ----------
 //
-// open：打开的地址；steps：打开后在页面里依次做的事；frame：取景。
+// open：打开的地址；member：以成员身份打开；steps：打开后在页面里依次做的事；frame：取景。
 // frame 为 'viewport' 时截整个窗口；为 'page' 时截整页（宽 1440，高随内容）；
 // 否则是一个页面表达式，算出要截的矩形 {x, y, width, height}（CSS 像素，以页面左上角为原点）。
 
@@ -111,6 +111,7 @@ const drawerSteps = width => [
 
 const SETUP_CARD = `__shot.box(__shot.up(__shot.byText('设置引导'), '.nv-card'), 20)`;
 const CHANNEL = '/config/#/push/990000000101/990000000301';
+const ALERT_GROUP = '群 · 演示群·常青（990000000302）';
 // 通道页的卡片四周留 9 像素，图宽 822，与手册里原来的图同宽
 const card = title => `__shot.up(__shot.byText(${JSON.stringify(title)}, 'h3'), '.nv-card')`;
 const settingsGroup = title => `__shot.up(__shot.byText(${JSON.stringify(title)}, '.grp-head'), '.group')`;
@@ -236,7 +237,19 @@ export const SHOTS = [
     open: '/config/#/settings',
     steps: [sees('告警', 'button.pill'), click('告警', 'button.pill'),
       act('展开三张告警卡', `(() => { const cards = [...document.querySelectorAll('details.alcard')].filter(__shot.visible);
-        cards.forEach(c => { c.open = true; }); return cards.length === 3; })()`)],
+        cards.forEach(c => { c.open = true; }); return cards.length === 3; })()`),
+      until('等告警收件人名单', `[...document.querySelectorAll('#alert-bot-target option')]
+        .some(option => option.textContent === ${JSON.stringify(ALERT_GROUP)})`),
+      act('选演示群·常青', `(() => {
+        const select = document.getElementById('alert-bot-target');
+        const option = [...select.options].find(option => option.textContent === ${JSON.stringify(ALERT_GROUP)});
+        if (!option) return false;
+        select.value = option.value;
+        select.dispatchEvent(new Event('change', {bubbles: true}));
+        return true;
+      })()`)],
+    // 把页面撑到装下三张卡，避免改动条挡住邮件卡。
+    stretch: 'document.documentElement.scrollHeight',
     frame: `(() => { const group = __shot.box(${settingsGroup('告警')}, 8);
       const first = __shot.box([...document.querySelectorAll('details.alcard')].find(__shot.visible));
       const top = first.y - 23;
@@ -246,7 +259,7 @@ export const SHOTS = [
     name: '11-log',
     note: '日志页一屏',
     open: '/config/#/log',
-    steps: [seesPrefix('共 10 条')],
+    steps: [seesPrefix('共 ', '#log-more span')],
     frame: 'viewport',
   },
   {
@@ -255,6 +268,30 @@ export const SHOTS = [
     open: '/config/#/settings',
     steps: [sees('推送', 'button.pill'), click('推送', 'button.pill'), seesPrefix('全局推送开关')],
     frame: 'viewport',
+  },
+  {
+    name: '15-member-home',
+    note: '成员首页一屏，含侧栏',
+    open: '/config/#/home',
+    member: true,
+    steps: [sees('演示成员', '#personal-name'), sees('主播', '#nav a'), sees('推送', '#nav a'),
+      until('等今日事件', '!!document.querySelector("#home-timeline .tl-row")')],
+    frame: 'viewport',
+  },
+  {
+    name: '15-member-add-channel',
+    note: '成员的添加通道面板，查号前',
+    open: '/config/#/push/990000000101',
+    member: true,
+    steps: [sees('＋ 添加通道', 'button'), click('＋ 添加通道', 'button'),
+      sees('查', '#push-drawer button'),
+      sees('这里只能添加已经在你名下主播上用着的群、好友或外发会话。要加新的，请联系管理员。',
+        '#push-drawer .member-target-scope')],
+    frame: `(() => {
+      const drawer = __shot.box(document.querySelector('#push-drawer .dw'));
+      const body = __shot.box(document.getElementById('push-drawer-body'));
+      return {...drawer, height: body.y + body.height - drawer.y + 20};
+    })()`,
   },
 ];
 
@@ -416,6 +453,28 @@ const TYPES = {
   '.ico': 'image/x-icon', '.woff2': 'font/woff2',
 };
 
+/** 只在成员截图中替换身份与可访问页面，仍由离线演示读取其他录制响应。 */
+function memberDemoResponses(demo) {
+  const directory = path.join(demo, 'console-demo');
+  const {responses} = JSON.parse(fs.readFileSync(path.join(directory, 'data/index.json'), 'utf8'));
+  const memberPages = ['today', 'streamers', 'push', 'outbox'];
+  const overrides = new Map();
+  for (const api of ['auth/state', 'pages']) {
+    const row = responses.find(row => row.method === 'GET' && row.path === '/config/api/' + api && !row.query);
+    if (!row) throw new CannotRun('成员视图缺少录制响应：' + api);
+    const data = JSON.parse(fs.readFileSync(path.join(directory, row.file), 'utf8'));
+    if (api === 'auth/state') {
+      Object.assign(data, {enabled: true, oidcEnabled: true, loginMethod: 'oidc',
+        role: 'MEMBER', accountId: 'demo-member', displayName: '演示成员'});
+    } else {
+      data.pages = data.pages.filter(page => memberPages.includes(page.id));
+      data.accessiblePages = ['home', ...data.pages.filter(page => page.slot === 'top').map(page => page.id)];
+    }
+    overrides.set('/console-demo/' + row.file, Buffer.from(JSON.stringify(data)));
+  }
+  return overrides;
+}
+
 /** 把拦住的请求从导出目录应答 */
 function answer(cdp, sessionId, demo, shot, {requestId, request}) {
   const send = (method, extra) => cdp.send(method, {requestId, ...extra}, sessionId).catch(() => {});
@@ -438,7 +497,8 @@ function answer(cdp, sessionId, demo, shot, {requestId, request}) {
     return send('Fetch.fulfillRequest', {responseCode: 404, body: '',
       responseHeaders: [{name: 'Content-Type', value: 'text/plain'}]});
   }
-  return send('Fetch.fulfillRequest', {responseCode: 200, body: fs.readFileSync(file).toString('base64'),
+  const content = shot.memberResponses?.get(url.pathname) ?? fs.readFileSync(file);
+  return send('Fetch.fulfillRequest', {responseCode: 200, body: content.toString('base64'),
     responseHeaders: [{name: 'Content-Type', value: TYPES[path.extname(file)] || 'application/octet-stream'},
       {name: 'Cache-Control', value: 'no-store'}]});
 }
@@ -524,7 +584,7 @@ function samePixels(file, png) {
 // ---------- 拍一张 ----------
 
 async function shoot(cdp, demo, spec) {
-  const shot = {name: spec.name, problems: new Set()};
+  const shot = {name: spec.name, problems: new Set(), memberResponses: spec.member ? memberDemoResponses(demo) : null};
   const {targetId} = await cdp.send('Target.createTarget', {url: 'about:blank'});
   try {
     const {sessionId} = await cdp.send('Target.attachToTarget', {targetId, flatten: true});
@@ -544,6 +604,9 @@ async function shoot(cdp, demo, spec) {
           || params.exceptionDetails.text || '').split('\n')[0]);
       } else if (method === 'Runtime.consoleAPICalled' && params.type === 'warning') {
         const text = params.args.map(a => a.value ?? '').join(' ');
+        // 打开面板前会为背后的通道列表查名称。演示未录这些查询，面板拍的是查号前的状态。
+        if (spec.name === '15-member-add-channel'
+          && text.startsWith('Console demo: unrecorded request GET /config/api/bot/targets/lookup?')) return;
         if (text.startsWith('Console demo: unrecorded')) shot.problems.add('演示没录：' + text.replace(/^Console demo: /, ''));
       }
     });
