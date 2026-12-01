@@ -9,7 +9,7 @@ import org.frostnova.nova.core.enums.PushTargetType;
 import org.frostnova.nova.core.plugin.health.HealthProbe;
 import org.frostnova.nova.core.plugin.health.HealthStatus;
 import org.frostnova.nova.core.secret.SecretStore;
-import org.frostnova.nova.core.service.NovaSenderService;
+import org.frostnova.nova.core.service.push.NovaSenderService;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.api.io.TempDir;

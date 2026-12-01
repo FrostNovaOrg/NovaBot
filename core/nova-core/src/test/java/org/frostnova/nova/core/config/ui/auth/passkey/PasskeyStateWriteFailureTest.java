@@ -4,7 +4,7 @@ import com.alibaba.fastjson2.JSONObject;
 import org.frostnova.nova.core.config.NovaCoreProperties;
 import org.frostnova.nova.core.config.ui.ConfigUiPasskeyController;
 import org.frostnova.nova.core.config.ui.ConfigUiSecurityFilter;
-import org.frostnova.nova.core.service.NovaStateStore;
+import org.frostnova.nova.core.service.state.NovaStateStore;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;

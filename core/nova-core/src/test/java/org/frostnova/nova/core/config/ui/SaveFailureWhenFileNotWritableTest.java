@@ -2,7 +2,7 @@ package org.frostnova.nova.core.config.ui;
 
 import com.alibaba.fastjson2.JSONObject;
 import org.frostnova.nova.core.config.NovaCoreProperties;
-import org.frostnova.nova.core.service.PushTemplateDefaults;
+import org.frostnova.nova.core.service.push.PushTemplateDefaults;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;

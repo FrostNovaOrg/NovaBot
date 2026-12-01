@@ -11,7 +11,7 @@ import org.frostnova.nova.core.datasource.AbstractDataSource;
 import org.frostnova.nova.core.datasource.DataSourceServiceRegistry;
 import org.frostnova.nova.core.model.PushUser;
 import org.frostnova.nova.core.properties.LogProperties;
-import org.frostnova.nova.core.service.StreamerDirectory;
+import org.frostnova.nova.core.service.streamer.StreamerDirectory;
 import org.frostnova.nova.core.util.HttpUtil;
 import org.frostnova.nova.core.util.IpMatcher;
 import org.frostnova.nova.core.web.SecurityHeadersFilter;

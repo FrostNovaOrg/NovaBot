@@ -1,6 +1,6 @@
 package org.frostnova.nova.core.plugin.report;
 
-import org.frostnova.nova.core.service.ReportPaletteSettings;
+import org.frostnova.nova.core.service.push.ReportPaletteSettings;
 import org.frostnova.nova.core.model.LiveStreamerInfo;
 
 /** 周报图片的扩展点，输入已按金额可见性处理的汇总内容。 */

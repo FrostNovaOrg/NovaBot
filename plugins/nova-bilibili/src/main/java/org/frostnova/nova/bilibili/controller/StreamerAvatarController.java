@@ -8,7 +8,7 @@ import org.frostnova.nova.bilibili.util.BilibiliApiUtil;
 import org.frostnova.nova.core.datasource.AbstractDataSource;
 import org.frostnova.nova.core.model.PushUser;
 import org.frostnova.nova.core.plugin.NovaComponent;
-import org.frostnova.nova.core.service.StreamerDirectory;
+import org.frostnova.nova.core.service.streamer.StreamerDirectory;
 import org.frostnova.nova.core.util.HttpUtil;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;

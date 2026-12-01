@@ -8,8 +8,8 @@ import org.frostnova.nova.core.plugin.console.ConfigUiAccount;
 import org.frostnova.nova.core.config.ui.auth.ConfigUiAuthService;
 import org.frostnova.nova.core.datasource.AbstractDataSource;
 import org.frostnova.nova.core.plugin.health.HealthProbe;
-import org.frostnova.nova.core.service.PushTemplateDefaults;
-import org.frostnova.nova.core.service.NovaSenderService;
+import org.frostnova.nova.core.service.push.PushTemplateDefaults;
+import org.frostnova.nova.core.service.push.NovaSenderService;
 import org.frostnova.nova.core.plugin.data.TimelineEvent;
 import org.frostnova.nova.core.plugin.data.TimelineEventType;
 import org.frostnova.nova.core.timeline.TimelineStore;
@@ -76,7 +76,7 @@ class DatasourceBackupTest {
 
     private ConfigurationValidator validator;
 
-    private org.frostnova.nova.core.service.NovaEventHandlerService handlerService;
+    private org.frostnova.nova.core.service.push.NovaEventHandlerService handlerService;
 
     private final AtomicInteger ticks = new AtomicInteger();
 
@@ -102,7 +102,7 @@ class DatasourceBackupTest {
         when(healthProbes.orderedStream()).thenReturn(Stream.empty());
 
         timeline = mock(TimelineStore.class);
-        handlerService = mock(org.frostnova.nova.core.service.NovaEventHandlerService.class);
+        handlerService = mock(org.frostnova.nova.core.service.push.NovaEventHandlerService.class);
 
         Clock clock = mock(Clock.class);
         when(clock.getZone()).thenReturn(ZoneOffset.UTC);

@@ -33,7 +33,7 @@ import org.frostnova.nova.core.config.ui.ConsoleCredentialLogFilter;
 import org.frostnova.nova.core.plugin.console.ConfigUiAccount;
 import org.frostnova.nova.core.properties.LogProperties;
 import org.frostnova.nova.core.secret.SecretLogMask;
-import org.frostnova.nova.core.service.NovaSenderService;
+import org.frostnova.nova.core.service.push.NovaSenderService;
 import org.frostnova.nova.core.util.HttpUtil;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;

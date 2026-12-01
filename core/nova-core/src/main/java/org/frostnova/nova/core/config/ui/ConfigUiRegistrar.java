@@ -8,7 +8,7 @@ import org.frostnova.nova.core.config.ui.auth.ConfigUiSessionStore;
 import org.frostnova.nova.core.config.ui.auth.LoginThrottle;
 import org.frostnova.nova.core.config.ui.auth.passkey.PasskeyService;
 import org.frostnova.nova.core.config.ui.auth.passkey.PasskeyStore;
-import org.frostnova.nova.core.service.NovaStateStore;
+import org.frostnova.nova.core.service.state.NovaStateStore;
 import org.frostnova.nova.core.lang.SecureToken;
 import org.frostnova.nova.core.lang.StringUtil;
 import jakarta.servlet.ServletContext;

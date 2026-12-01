@@ -5,7 +5,7 @@ import org.frostnova.nova.adapter.onebot.model.OneBotSender;
 import org.frostnova.nova.adapter.onebot.security.PushApiTokenStore;
 import org.frostnova.nova.adapter.onebot.service.OneBotHttpService;
 import org.frostnova.nova.core.config.NovaCoreProperties;
-import org.frostnova.nova.core.service.NovaSenderService;
+import org.frostnova.nova.core.service.push.NovaSenderService;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.boot.web.server.WebServer;

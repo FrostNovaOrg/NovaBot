@@ -8,7 +8,7 @@ import org.frostnova.nova.core.model.Message;
 import org.frostnova.nova.core.model.PushTarget;
 import org.frostnova.nova.core.sender.AtMode;
 import org.frostnova.nova.core.sender.NovaMessageSender;
-import org.frostnova.nova.core.service.StreamerNames;
+import org.frostnova.nova.core.service.streamer.StreamerNames;
 import org.frostnova.nova.core.lang.StringUtil;
 import lombok.extern.slf4j.Slf4j;
 

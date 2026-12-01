@@ -9,7 +9,7 @@ import org.frostnova.nova.bilibili.util.BilibiliApiUtil;
 import org.frostnova.nova.core.lang.StringUtil;
 import org.frostnova.nova.core.model.TextWithStyle;
 import org.frostnova.nova.core.plugin.NovaComponent;
-import org.frostnova.nova.core.service.StreamerNames;
+import org.frostnova.nova.core.service.streamer.StreamerNames;
 import org.frostnova.nova.report.factory.NovaCommonPainterFactory;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;

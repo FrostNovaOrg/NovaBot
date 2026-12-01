@@ -7,7 +7,7 @@ import org.frostnova.nova.core.config.ui.ConfigUiAccess;
 import org.frostnova.nova.core.config.ui.ConsoleCredentialLogFilter;
 import org.frostnova.nova.core.datasource.AbstractDataSource;
 import org.frostnova.nova.core.model.PushUser;
-import org.frostnova.nova.core.service.StreamerNames;
+import org.frostnova.nova.core.service.streamer.StreamerNames;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;

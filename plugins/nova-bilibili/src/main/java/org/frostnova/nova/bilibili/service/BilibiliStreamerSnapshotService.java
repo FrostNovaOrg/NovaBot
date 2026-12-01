@@ -8,7 +8,7 @@ import org.frostnova.nova.bilibili.util.BilibiliApiUtil;
 import org.frostnova.nova.core.datasource.AbstractDataSource;
 import org.frostnova.nova.core.model.StreamerSnapshot;
 import org.frostnova.nova.core.plugin.NovaComponent;
-import org.frostnova.nova.core.service.StreamerSnapshotArchive;
+import org.frostnova.nova.core.service.live.StreamerSnapshotArchive;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Qualifier;

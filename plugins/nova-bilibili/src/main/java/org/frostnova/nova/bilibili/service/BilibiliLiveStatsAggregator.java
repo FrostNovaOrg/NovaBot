@@ -34,7 +34,7 @@ import org.frostnova.nova.core.model.LiveStreamerInfo;
 import org.frostnova.nova.core.model.UserInfo;
 import org.frostnova.nova.core.plugin.NovaComponent;
 import org.frostnova.nova.core.plugin.data.LiveDataService;
-import org.frostnova.nova.core.service.LiveDetailArchive;
+import org.frostnova.nova.core.service.live.LiveDetailArchive;
 import org.frostnova.nova.core.lang.StringUtil;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;

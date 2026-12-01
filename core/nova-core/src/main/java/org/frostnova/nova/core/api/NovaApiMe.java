@@ -5,7 +5,7 @@ import org.frostnova.nova.core.plugin.http.NovaApiRequest;
 import com.alibaba.fastjson2.JSONArray;
 import com.alibaba.fastjson2.JSONObject;
 import org.frostnova.nova.core.model.PushUser;
-import org.frostnova.nova.core.service.StreamerDirectory;
+import org.frostnova.nova.core.service.streamer.StreamerDirectory;
 
 import java.util.ArrayList;
 import java.util.Collection;

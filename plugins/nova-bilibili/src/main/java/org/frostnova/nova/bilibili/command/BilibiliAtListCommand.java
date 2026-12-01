@@ -7,7 +7,7 @@ import org.frostnova.nova.core.command.CommandSettingsService;
 import org.frostnova.nova.core.datasource.AbstractDataSource;
 import org.frostnova.nova.core.model.PushUser;
 import org.frostnova.nova.core.plugin.NovaComponent;
-import org.frostnova.nova.core.service.AtSubscriptionService;
+import org.frostnova.nova.core.service.state.AtSubscriptionService;
 import org.frostnova.nova.core.plugin.push.SessionMemberNames;
 import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.beans.factory.annotation.Autowired;

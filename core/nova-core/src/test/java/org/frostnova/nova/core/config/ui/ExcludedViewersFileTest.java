@@ -11,7 +11,7 @@ import org.frostnova.nova.core.assistant.AssistantConfiguration;
 import org.frostnova.nova.core.assistant.AssistantProperties;
 import org.frostnova.nova.core.config.NovaCoreProperties;
 import org.frostnova.nova.core.protocol.StandbyPhases;
-import org.frostnova.nova.core.service.PushTemplateDefaults;
+import org.frostnova.nova.core.service.push.PushTemplateDefaults;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;

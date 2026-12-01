@@ -14,7 +14,7 @@
 
 插件可注册 `org.frostnova.nova.core.plugin.console.RetiredConfigurationKeyContributor` Bean，申报撤销的键及提醒文字、撤销的前缀，以及迁移配置节的新旧前缀和叶子键改名说明。装有该插件时，核心会在启动完成后对命中的旧配置发出提醒。
 
-插件要读写主配置文件 `application.yml` 时注入 `org.frostnova.nova.core.plugin.console.ConfigurationFile`：`write` 写前留备份，`writeWithoutBackup` 只给把明文凭据换成哈希写回用，不留含明文的副本。要改 `datasource.json` 里某个推送通道的设置时注入 `org.frostnova.nova.core.plugin.console.PushTargetStore`，改完有变化即写盘。核心里的 `org.frostnova.nova.core.config.ui.ConfigurationFileService`、`org.frostnova.nova.core.service.DatasourceChannelStore` 是它们的内部实现，直接引用仍能用，但不保证兼容，请改为注入上面两个接口。
+插件要读写主配置文件 `application.yml` 时注入 `org.frostnova.nova.core.plugin.console.ConfigurationFile`：`write` 写前留备份，`writeWithoutBackup` 只给把明文凭据换成哈希写回用，不留含明文的副本。要改 `datasource.json` 里某个推送通道的设置时注入 `org.frostnova.nova.core.plugin.console.PushTargetStore`，改完有变化即写盘。核心里的 `org.frostnova.nova.core.config.ui.ConfigurationFileService`、`org.frostnova.nova.core.service.state.DatasourceChannelStore` 是它们的内部实现，直接引用仍能用，但不保证兼容，请改为注入上面两个接口。
 
 | 旧全限定名 | 新全限定名 |
 | --- | --- |
@@ -107,7 +107,7 @@
 
 ## data
 
-插件要在运行状态文件 `state.json` 里存取自己的状态时注入 `org.frostnova.nova.core.plugin.data.StateStore`，用一个不与别人重名的命名空间：`write` 只改内存，由核心定时存盘、退出前再存一次，要立刻落盘时调 `save` 或 `trySave`。核心里的 `org.frostnova.nova.core.service.NovaStateStore` 是它的内部实现，直接引用仍能用，但不保证兼容，请改为注入这个接口。
+插件要在运行状态文件 `state.json` 里存取自己的状态时注入 `org.frostnova.nova.core.plugin.data.StateStore`，用一个不与别人重名的命名空间：`write` 只改内存，由核心定时存盘、退出前再存一次，要立刻落盘时调 `save` 或 `trySave`。核心里的 `org.frostnova.nova.core.service.state.NovaStateStore` 是它的内部实现，直接引用仍能用，但不保证兼容，请改为注入这个接口。
 
 | 旧全限定名 | 新全限定名 |
 | --- | --- |
@@ -184,3 +184,42 @@
 | `org.frostnova.nova.core.datasource.DataSourceService` | `org.frostnova.nova.core.plugin.datasource.DataSourceService` |
 | `org.frostnova.nova.core.datasource.DataSourceService.StreamerWithFans` | `org.frostnova.nova.core.plugin.datasource.DataSourceService.StreamerWithFans` |
 | `org.frostnova.nova.core.datasource.DataSourceServiceConfig` | `org.frostnova.nova.core.plugin.datasource.DataSourceServiceConfig` |
+
+## 核心内部服务
+
+这些类属于核心内部实现。直接引用它们的插件需要按下表更新类型引用并重新编译。
+
+| 旧全限定名 | 新全限定名 |
+| --- | --- |
+| `org.frostnova.nova.core.service.AtSubscriptionService` | `org.frostnova.nova.core.service.state.AtSubscriptionService` |
+| `org.frostnova.nova.core.service.ChannelSettingsMigration` | `org.frostnova.nova.core.service.state.ChannelSettingsMigration` |
+| `org.frostnova.nova.core.service.DatasourceChannelStore` | `org.frostnova.nova.core.service.state.DatasourceChannelStore` |
+| `org.frostnova.nova.core.service.NovaStateStore` | `org.frostnova.nova.core.service.state.NovaStateStore` |
+| `org.frostnova.nova.core.service.RevenueVisibilityService` | `org.frostnova.nova.core.service.state.RevenueVisibilityService` |
+| `org.frostnova.nova.core.service.SessionKey` | `org.frostnova.nova.core.service.state.SessionKey` |
+| `org.frostnova.nova.core.service.SessionQuietHoursService` | `org.frostnova.nova.core.service.state.SessionQuietHoursService` |
+| `org.frostnova.nova.core.service.SessionSettingsTypeMigration` | `org.frostnova.nova.core.service.state.SessionSettingsTypeMigration` |
+| `org.frostnova.nova.core.service.UserBindingService` | `org.frostnova.nova.core.service.state.UserBindingService` |
+| `org.frostnova.nova.core.service.AutoSaveIntervalListener` | `org.frostnova.nova.core.service.live.AutoSaveIntervalListener` |
+| `org.frostnova.nova.core.service.DefaultLiveDataService` | `org.frostnova.nova.core.service.live.DefaultLiveDataService` |
+| `org.frostnova.nova.core.service.LiveDetailArchive` | `org.frostnova.nova.core.service.live.LiveDetailArchive` |
+| `org.frostnova.nova.core.service.LiveInterventionTracker` | `org.frostnova.nova.core.service.live.LiveInterventionTracker` |
+| `org.frostnova.nova.core.service.LiveRoomInfoHistory` | `org.frostnova.nova.core.service.live.LiveRoomInfoHistory` |
+| `org.frostnova.nova.core.service.LiveSessionArchive` | `org.frostnova.nova.core.service.live.LiveSessionArchive` |
+| `org.frostnova.nova.core.service.LiveSessionDetailArchiver` | `org.frostnova.nova.core.service.live.LiveSessionDetailArchiver` |
+| `org.frostnova.nova.core.service.LiveSessionRecovery` | `org.frostnova.nova.core.service.live.LiveSessionRecovery` |
+| `org.frostnova.nova.core.service.StreamerSnapshotArchive` | `org.frostnova.nova.core.service.live.StreamerSnapshotArchive` |
+| `org.frostnova.nova.core.service.StreamerCalendarService` | `org.frostnova.nova.core.service.streamer.StreamerCalendarService` |
+| `org.frostnova.nova.core.service.StreamerDirectory` | `org.frostnova.nova.core.service.streamer.StreamerDirectory` |
+| `org.frostnova.nova.core.service.StreamerNames` | `org.frostnova.nova.core.service.streamer.StreamerNames` |
+| `org.frostnova.nova.core.service.AtAllQuotaService` | `org.frostnova.nova.core.service.push.AtAllQuotaService` |
+| `org.frostnova.nova.core.service.HandlerPackageNames` | `org.frostnova.nova.core.service.push.HandlerPackageNames` |
+| `org.frostnova.nova.core.service.NovaEventHandlerService` | `org.frostnova.nova.core.service.push.NovaEventHandlerService` |
+| `org.frostnova.nova.core.service.NovaSenderService` | `org.frostnova.nova.core.service.push.NovaSenderService` |
+| `org.frostnova.nova.core.service.PushTemplateDefaults` | `org.frostnova.nova.core.service.push.PushTemplateDefaults` |
+| `org.frostnova.nova.core.service.ReportPaletteSettings` | `org.frostnova.nova.core.service.push.ReportPaletteSettings` |
+| `org.frostnova.nova.core.service.LiveReportDeliveryService` | `org.frostnova.nova.core.service.report.LiveReportDeliveryService` |
+| `org.frostnova.nova.core.service.WeeklyReportContentService` | `org.frostnova.nova.core.service.report.WeeklyReportContentService` |
+| `org.frostnova.nova.core.service.WeeklyReportDeliveryService` | `org.frostnova.nova.core.service.report.WeeklyReportDeliveryService` |
+| `org.frostnova.nova.core.service.WeeklyReportDeliveryStore` | `org.frostnova.nova.core.service.report.WeeklyReportDeliveryStore` |
+| `org.frostnova.nova.core.service.NovaMailService` | `org.frostnova.nova.core.alert.NovaMailService` |

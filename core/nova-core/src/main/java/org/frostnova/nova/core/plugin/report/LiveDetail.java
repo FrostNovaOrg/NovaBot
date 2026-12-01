@@ -26,7 +26,7 @@ import java.util.Map;
  * 而回流率、沉睡预警这类分析要的恰恰是长尾那一段。
  * <p>
  * 弹幕原文不在本记录里，单独一份逐条追加的 JSONL，
- * 理由见 {@link org.frostnova.nova.core.service.LiveDetailArchive}。
+ * 理由见 {@link org.frostnova.nova.core.service.live.LiveDetailArchive}。
  *
  * @param version 明细格式版本，读取方据此判断自己认不认得这一份
  * @param platform 直播平台

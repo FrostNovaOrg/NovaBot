@@ -12,7 +12,7 @@ import org.frostnova.nova.core.datasource.AbstractDataSource;
 import org.frostnova.nova.core.event.live.base.NovaLiveStatusChangeEvent;
 import org.frostnova.nova.core.model.PushUser;
 import org.frostnova.nova.core.plugin.data.LiveDataService;
-import org.frostnova.nova.core.service.LiveSessionRecovery;
+import org.frostnova.nova.core.service.live.LiveSessionRecovery;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;

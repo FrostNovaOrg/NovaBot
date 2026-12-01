@@ -9,7 +9,7 @@ import org.frostnova.nova.adapter.onebot.service.OneBotHttpService;
 import org.frostnova.nova.core.enums.PushTargetType;
 import org.frostnova.nova.core.model.Sender;
 import org.frostnova.nova.core.plugin.NovaComponent;
-import org.frostnova.nova.core.service.NovaSenderService;
+import org.frostnova.nova.core.service.push.NovaSenderService;
 import org.frostnova.nova.core.lang.StringUtil;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;

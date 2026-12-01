@@ -7,7 +7,7 @@ import org.frostnova.nova.core.model.PushMessage;
 import org.frostnova.nova.core.model.PushTarget;
 import org.frostnova.nova.core.model.PushUser;
 import org.frostnova.nova.core.sender.PushGate;
-import org.frostnova.nova.core.service.StreamerNames;
+import org.frostnova.nova.core.service.streamer.StreamerNames;
 import org.frostnova.nova.core.plugin.data.TimelineEvent;
 import org.frostnova.nova.core.plugin.data.TimelineWriter;
 import org.frostnova.nova.core.lang.StringUtil;

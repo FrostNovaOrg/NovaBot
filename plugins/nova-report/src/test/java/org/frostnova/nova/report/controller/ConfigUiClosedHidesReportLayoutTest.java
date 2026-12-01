@@ -1,6 +1,6 @@
 package org.frostnova.nova.report.controller;
 
-import org.frostnova.nova.core.service.RevenueVisibilityService;
+import org.frostnova.nova.core.service.state.RevenueVisibilityService;
 import org.frostnova.nova.report.painter.BilibiliLiveReportPreviewPainter;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;

@@ -2,7 +2,6 @@ package org.frostnova.nova.core.alert;
 
 import org.frostnova.nova.core.plugin.health.AlertChannel;
 import org.frostnova.nova.core.config.NovaCoreProperties;
-import org.frostnova.nova.core.service.NovaMailService;
 import jakarta.mail.Address;
 import jakarta.mail.AuthenticationFailedException;
 import jakarta.mail.MessagingException;

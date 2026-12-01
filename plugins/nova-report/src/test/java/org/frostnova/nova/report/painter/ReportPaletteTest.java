@@ -14,7 +14,7 @@ import org.frostnova.nova.core.plugin.report.WeeklyReport;
 import org.frostnova.nova.core.config.NovaCoreProperties;
 import org.frostnova.nova.core.model.LiveStreamerInfo;
 import org.frostnova.nova.core.model.TextWithStyle;
-import org.frostnova.nova.core.service.LiveRoomInfoHistory;
+import org.frostnova.nova.core.service.live.LiveRoomInfoHistory;
 import org.frostnova.nova.report.analytics.BilibiliLiveMetricCatalog;
 import org.frostnova.nova.report.factory.NovaCommonPainterFactory;
 import org.frostnova.nova.report.util.FontUtil;

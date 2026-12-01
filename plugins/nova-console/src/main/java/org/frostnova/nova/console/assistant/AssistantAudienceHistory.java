@@ -2,7 +2,7 @@ package org.frostnova.nova.console.assistant;
 
 import org.frostnova.nova.core.analytics.StatisticsDay;
 import org.frostnova.nova.core.model.LiveSession;
-import org.frostnova.nova.core.service.LiveSessionArchive;
+import org.frostnova.nova.core.service.live.LiveSessionArchive;
 
 import java.io.IOException;
 import java.io.InterruptedIOException;

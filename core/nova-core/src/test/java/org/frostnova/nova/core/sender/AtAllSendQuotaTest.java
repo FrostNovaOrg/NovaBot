@@ -7,8 +7,8 @@ import org.frostnova.nova.core.enums.PushTargetType;
 import org.frostnova.nova.core.health.PushActivityRecorder;
 import org.frostnova.nova.core.model.Message;
 import org.frostnova.nova.core.model.Sender;
-import org.frostnova.nova.core.service.AtAllQuotaService;
-import org.frostnova.nova.core.service.NovaSenderService;
+import org.frostnova.nova.core.service.push.AtAllQuotaService;
+import org.frostnova.nova.core.service.push.NovaSenderService;
 import org.frostnova.nova.core.plugin.data.TimelineWriter;
 import org.frostnova.nova.core.util.HttpUtil;
 import org.junit.jupiter.api.DisplayName;
@@ -226,7 +226,7 @@ class AtAllSendQuotaTest {
         NovaMessageSender sender = new NovaMessageSender(http, senderService,
                 new PushActivityRecorder(TimelineWriter.NONE), new PushGate(properties),
                 TimelineWriter.NONE, quota, resolvers,
-                new FirstPushTipService(new org.frostnova.nova.core.service.NovaStateStore(properties)));
+                new FirstPushTipService(new org.frostnova.nova.core.service.state.NovaStateStore(properties)));
         return new Wired(sender, quota);
     }
 

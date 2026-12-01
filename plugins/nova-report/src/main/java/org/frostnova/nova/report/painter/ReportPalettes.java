@@ -3,7 +3,7 @@ package org.frostnova.nova.report.painter;
 import lombok.extern.slf4j.Slf4j;
 import org.frostnova.nova.core.model.PushTarget;
 import org.frostnova.nova.core.plugin.NovaComponent;
-import org.frostnova.nova.core.service.ReportPaletteSettings;
+import org.frostnova.nova.core.service.push.ReportPaletteSettings;
 import org.springframework.beans.factory.annotation.Autowired;
 
 import java.util.Objects;

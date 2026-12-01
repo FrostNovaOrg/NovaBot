@@ -5,7 +5,7 @@ import jakarta.servlet.Filter;
 import org.frostnova.nova.core.config.NovaCoreProperties;
 import org.frostnova.nova.core.plugin.console.ConfigUiAccount;
 import org.frostnova.nova.core.config.ui.auth.ConfigUiAccountStore;
-import org.frostnova.nova.core.service.NovaStateStore;
+import org.frostnova.nova.core.service.state.NovaStateStore;
 import org.frostnova.nova.core.web.ForwardedHeadersWiring;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.BeforeEach;

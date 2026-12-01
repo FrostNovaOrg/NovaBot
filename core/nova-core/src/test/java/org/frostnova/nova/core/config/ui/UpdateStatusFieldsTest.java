@@ -5,8 +5,8 @@ import org.frostnova.nova.core.config.NovaCoreProperties;
 import org.frostnova.nova.core.datasource.AbstractDataSource;
 import org.frostnova.nova.core.model.PushUser;
 import org.frostnova.nova.core.plugin.data.LiveDataService;
-import org.frostnova.nova.core.service.NovaSenderService;
-import org.frostnova.nova.core.service.NovaStateStore;
+import org.frostnova.nova.core.service.push.NovaSenderService;
+import org.frostnova.nova.core.service.state.NovaStateStore;
 import org.frostnova.nova.core.sender.PushGate;
 import org.frostnova.nova.core.timeline.TimelineStore;
 import org.junit.jupiter.api.BeforeEach;
@@ -147,7 +147,7 @@ class UpdateStatusFieldsTest {
                 .pushGate(new PushGate(properties))
                 .liveDataService(liveDataService)
                 .timeline(timeline)
-                .templateDefaults(new org.frostnova.nova.core.service.PushTemplateDefaults(properties))
+                .templateDefaults(new org.frostnova.nova.core.service.push.PushTemplateDefaults(properties))
                 .updateCheck(updateCheck)
                 .buildStatus();
     }

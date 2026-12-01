@@ -5,7 +5,7 @@ import org.frostnova.nova.core.config.NovaCoreProperties;
 import org.frostnova.nova.core.plugin.health.HealthProbe;
 import org.frostnova.nova.core.plugin.health.HealthStatus;
 import org.frostnova.nova.core.model.Sender;
-import org.frostnova.nova.core.service.NovaSenderService;
+import org.frostnova.nova.core.service.push.NovaSenderService;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;

@@ -7,7 +7,7 @@ import org.frostnova.nova.core.plugin.report.LiveDetail;
 import org.frostnova.nova.core.plugin.data.LiveGiftTotal;
 import org.frostnova.nova.core.config.NovaCoreProperties;
 import org.frostnova.nova.core.plugin.data.LiveDataService;
-import org.frostnova.nova.core.service.LiveRoomInfoHistory;
+import org.frostnova.nova.core.service.live.LiveRoomInfoHistory;
 import org.frostnova.nova.report.factory.NovaCommonPainterFactory;
 import org.frostnova.nova.report.service.BilibiliLiveReportRedrawer;
 import org.frostnova.nova.report.util.FontUtil;

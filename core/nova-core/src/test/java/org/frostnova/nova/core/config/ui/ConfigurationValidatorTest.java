@@ -1,6 +1,6 @@
 package org.frostnova.nova.core.config.ui;
 
-import org.frostnova.nova.core.service.NovaEventHandlerService;
+import org.frostnova.nova.core.service.push.NovaEventHandlerService;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;

@@ -13,7 +13,7 @@ import org.frostnova.nova.core.plugin.console.ConsolePageSlot;
 import org.frostnova.nova.core.datasource.AbstractDataSource;
 import org.frostnova.nova.core.plugin.health.HealthProbe;
 import org.frostnova.nova.core.plugin.data.LiveDataService;
-import org.frostnova.nova.core.service.NovaStateStore;
+import org.frostnova.nova.core.service.state.NovaStateStore;
 import org.frostnova.nova.core.plugin.data.TimelineWriter;
 import org.frostnova.nova.core.util.HttpUtil;
 import org.frostnova.nova.interact.console.LiveInteractConsoleController;

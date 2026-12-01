@@ -12,7 +12,7 @@ import org.frostnova.nova.core.model.Message;
 import org.frostnova.nova.core.model.PushMessage;
 import org.frostnova.nova.core.model.PushTarget;
 import org.frostnova.nova.core.sender.NovaMessageSender;
-import org.frostnova.nova.core.service.AtSubscriptionService;
+import org.frostnova.nova.core.service.state.AtSubscriptionService;
 import org.frostnova.nova.core.plugin.data.LiveDataService;
 import org.frostnova.nova.core.plugin.data.TimelineWriter;
 import org.junit.jupiter.api.BeforeEach;

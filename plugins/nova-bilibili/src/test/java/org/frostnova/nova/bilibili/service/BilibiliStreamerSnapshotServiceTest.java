@@ -7,7 +7,7 @@ import org.frostnova.nova.bilibili.util.BilibiliApiUtil;
 import org.frostnova.nova.core.datasource.AbstractDataSource;
 import org.frostnova.nova.core.model.PushUser;
 import org.frostnova.nova.core.model.StreamerSnapshot;
-import org.frostnova.nova.core.service.StreamerSnapshotArchive;
+import org.frostnova.nova.core.service.live.StreamerSnapshotArchive;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
