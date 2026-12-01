@@ -53,7 +53,7 @@ async function waitFor(fact, message) {
 
 if (pushEntry) {
   const push = await import('../../../main/resources/config-ui-pages/push.js');
-  const {markDirty, registerChangeSource, reloadChangeSources} = await import('./core.js');
+  const {markDirty, registerChangeSource, reloadChangeSources, say} = await import('./core.js');
   const user = uid => ({platform: 'bilibili', uid, enabled: true, targets: []});
   const disk = [user(1), user(2)];
   let indexUnavailable = false;
@@ -64,6 +64,7 @@ if (pushEntry) {
   globalThis.fetch = async (url, options = {}) => {
     const {path, body} = record(url, options);
     if (path === '/datasource/users') {
+      if (typeof indexUnavailable === 'string') return response({success: false, message: indexUnavailable}, 503);
       if (indexUnavailable) throw new TypeError('Failed to fetch');
       return response({...ok, users: disk});
     }
@@ -88,6 +89,55 @@ if (pushEntry) {
       {indexReads: 0, canEdit: false}, '宿主载入前推送页已提前加载');
     assert.equal(indexReads(), 1, '直达推送页重复请求索引');
     assert.ok(query('#push-right').querySelectorAll('button').some(node => node.textContent.includes('添加通道')));
+  });
+
+  await check('回到推送页时主播清单没读到，页面却看不出来（没有草稿）', async () => {
+    push.leave();
+    indexUnavailable = '清单暂不可用';
+    await push.refresh({sub: '1', tail: ''});
+    const status = query('#status-text').textContent;
+    assert.equal(push.changeCount(), 0);
+    assert.ok(query('#push-right').querySelectorAll('button').some(node => node.textContent.includes('添加通道')));
+    push.leave();
+    indexUnavailable = false;
+    disk.push(user(5));
+    await push.refresh({sub: '1', tail: ''});
+    assert.equal(query('#status-text').textContent, '');
+    assert.ok(query('#push-tree').querySelectorAll('.tn-nm').some(node => /\b5\b/.test(node.textContent)));
+    assert.match(status, /^主播清单没能更新，页面上是上次读到的内容。.*清单暂不可用/);
+  });
+
+  await check('离开推送页后别的页面上还挂着主播清单没更新的提示', async () => {
+    const status = query('#status-text');
+    const route = {sub: '1', tail: ''};
+    function goHome() {
+      location.hash = '#/home';
+      store.tab = 'home';
+      push.leave();
+    }
+    async function enterPush() {
+      location.hash = '#/push/1';
+      store.tab = 'push';
+      await push.refresh(route);
+    }
+    try {
+      goHome();
+      indexUnavailable = '清单暂不可用';
+      await enterPush();
+      assert.match(status.textContent, /主播清单没能更新.*清单暂不可用/);
+      goHome();
+      assert.equal(status.textContent, '', '回到首页后，公共状态栏仍显示推送页的警告');
+
+      await enterPush();
+      assert.match(status.textContent, /主播清单没能更新.*清单暂不可用/);
+      say('运行状态加载失败', 'err');
+      goHome();
+      assert.equal(status.textContent, '运行状态加载失败', '离开推送页清除了别的提示');
+    } finally {
+      say('');
+      indexUnavailable = false;
+      await enterPush();
+    }
   });
 
   const draft = push.pushEntries()[0];
@@ -118,16 +168,28 @@ if (pushEntry) {
     assert.equal(query('#change-count').textContent, changeText);
   });
 
-  await check('索引请求失败仍能打开推送页', async () => {
+  await check('回到推送页时主播清单没读到，页面却看不出来（有草稿，索引请求失败仍能打开推送页）', async () => {
     push.leave();
     indexUnavailable = true;
     const reads = indexReads();
     location.hash = '#/push/1';
     await push.refresh({sub: '1', tail: ''});
+    const status = query('#status-text').textContent;
     assert.equal(indexReads(), reads + 1, '进页未请求索引');
-    assert.ok(!query('#status-text').textContent, '索引失败冒出报错');
     assert.ok(query('#push-right').querySelectorAll('button').some(node => node.textContent.includes('添加通道')));
     assert.equal(push.changeCount(), 2);
+    assert.equal(push.pushEntries()[0], draft);
+    assert.equal(draft.enabled, false);
+    assert.equal(query('#change-count').textContent, changeText);
+
+    push.leave();
+    indexUnavailable = false;
+    disk.push(user(4));
+    await push.refresh({sub: '1', tail: ''});
+    assert.equal(query('#status-text').textContent, '');
+    assert.ok(query('#push-tree').querySelectorAll('.tn-nm').some(node => /\b4\b/.test(node.textContent)));
+    assert.equal(push.changeCount(), 2);
+    assert.match(status, /^主播清单没能更新，页面上是上次读到的内容；你没保存的改动还在。.*无法连接到服务器/);
   });
   push.leave();
 
@@ -182,6 +244,12 @@ if (pushEntry) {
     assert.equal(query('#change-count').textContent, '1 处改动');
 
     freshPush.leave();
+    location.hash = '#/push/42';
+    await freshPush.refresh({sub: '42', tail: ''});
+    const status = query('#status-text').textContent;
+    assert.deepEqual(treeNames(), ['主播42']);
+    assert.equal(query('#change-count').textContent, '1 处改动');
+    freshPush.leave();
     location.hash = '#/streamers';
     indexUnavailable = false;
     location.hash = '#/push';
@@ -191,7 +259,9 @@ if (pushEntry) {
     assert.equal(freshPush.changeCount(), 1);
     assert.equal(query('#change-count').textContent, '1 处改动');
     assert.ok(!calls.some(({method, path}) => method === 'POST' && path === '/datasource/users'));
+    assert.equal(query('#status-text').textContent, '');
     freshPush.leave();
+    assert.match(status, /^主播清单没能更新，页面上是上次读到的内容；你没保存的改动还在。.*无法连接到服务器/);
   });
 } else {
   const page = await import('../../../main/resources/config-ui-pages/streamers.js');

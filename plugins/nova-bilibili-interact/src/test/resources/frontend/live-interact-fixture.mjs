@@ -88,6 +88,7 @@ globalThis.__api = async (path, options) => {
     heldReplies.delete(key);
     held.arrived(call);
     const reply = await held.reply;
+    if (reply instanceof Error) throw reply;
     if (reply !== undefined) return reply;
   }
   if (path === '/interact/danmaku/state') return structuredClone(state);
@@ -161,13 +162,17 @@ function finish() {
 }
 
 const settingsPosts = start => calls.slice(start).filter(call => call.method === 'POST' && call.path === '/interact/danmaku/settings');
-async function openSettings(uid) {
-  await open(uid);
+async function waitFor(fact) {
   const deadline = Date.now() + 5000;
-  while (byId('li-editor')?.disabled && Date.now() < deadline) {
+  while (!fact() && Date.now() < deadline) {
     await new Promise(resolve => setImmediate(resolve));
   }
-  if (!byId('li-editor') || byId('li-editor').disabled) throw new Error('没等到主播 ' + uid + ' 的设置表单');
+  return fact();
+}
+
+async function openSettings(uid) {
+  await open(uid);
+  if (!await waitFor(() => byId('li-editor')?.disabled === false)) throw new Error('没等到主播 ' + uid + ' 的设置表单');
 }
 
 function editRate(value) {
@@ -465,7 +470,8 @@ if (byId('li-person-add')) {
 
 // 管理员无法调整匹配顺序，刷新后规则丢失，或者预览和记录分不清两种弹幕。
 check('关键词和 PK 开关默认关闭', ['keywordReply', 'pkOpponent'].every(k => byId('li-' + k) && !byId('li-' + k).checked));
-check('记录标明关键词回复和 PK 播报', ['关键词回复', 'PK 对手信息播报'].every(label => byId('li-history').textContent.includes(label)));
+check('记录标明关键词回复和 PK 播报',
+  await waitFor(() => ['关键词回复', 'PK 对手信息播报'].every(label => byId('li-history').textContent.includes(label))));
 if (byId('li-rule-add')) {
   const rows = () => section.querySelectorAll('.li-rule');
   const fill = (row, word, reply) => {
@@ -504,7 +510,7 @@ const visitorSwitch = byId('li-pkFanWelcome');
 check('PK 串门欢迎默认关闭，每场三位', visitorSwitch && !visitorSwitch.checked
   && Number(byId('li-pkFanWelcomeLimit').value) === 3
   && byId('li-pkFanWelcome-preview').textContent === '欢迎 小明 来串门');
-check('记录显示 PK 串门欢迎', byId('li-history').textContent.includes('PK 串门欢迎'));
+check('记录显示 PK 串门欢迎', await waitFor(() => byId('li-history').textContent.includes('PK 串门欢迎')));
 if (visitorSwitch) {
   const template = '{主播}欢迎{对手}家的{用户}（{牌子}）';
   visitorSwitch.checked = true;
@@ -780,6 +786,109 @@ for (const [uid, viewName] of [['502', '乙页'], ['', '清单页'], [removedUid
 check('在其他主播页、清单页或记录页保存后，摘要立即移除已关闭的主播',
   summaryAfterSaving.every(({ok}) => ok), summaryAfterSaving.map(({viewName, after}) => viewName + '=' + after).join('，'));
 await resetSettings();
+
+const summaryWarning = '设置已保存，但上面的摘要没能更新。刷新页面可重新读取。';
+const failedSummaries = [];
+for (const [uid, viewName, reply] of [
+  ['502', '乙页', {success: false, message: '读取失败'}],
+  ['', '清单页', new Error('无法连接到服务器')],
+  [removedUid, '记录页', {success: false}],
+]) {
+  settingsByRoom['501'] = {...blankSettings, enabled: true};
+  state.rooms.find(room => room.uid === '501').autoEnabled = true;
+  await openSettings('501');
+  byId('li-enabled').checked = false;
+  byId('li-enabled').dispatchEvent({type: 'change'});
+  await open(uid);
+  const oldSummary = byId('li-summary-text').textContent;
+  const failedRead = holdReply('/interact/danmaku/state');
+  const saveDone = page.save();
+  await failedRead.received;
+  failedRead.respond(reply);
+  await saveDone;
+  const warning = byId('li-load-error');
+  const shown = !warning.hidden && warning.textContent === summaryWarning;
+  const saved = settingsByRoom['501'].enabled === false && barCount === 0;
+  const kept = oldSummary.includes('示例主播') && byId('li-summary-text').textContent === oldSummary;
+  await page.refresh();
+  const recovered = warning.hidden && !byId('li-summary-text').textContent.includes('示例主播');
+  await openSettings('501');
+  const success = byId('li-settings-result').textContent.includes('已生效');
+  failedSummaries.push({viewName, shown, saved, kept, recovered, success});
+}
+check('保存成功后摘要没更新，页面却看不出来',
+  failedSummaries.every(({shown, saved, kept, recovered, success}) => shown && saved && kept && recovered && success),
+  JSON.stringify(failedSummaries));
+await resetSettings();
+
+const malformedSummaries = [];
+for (const [uid, field, malformed] of [
+  ['', 'rooms', () => ({rooms: {}})],
+  ['', 'historyRooms', () => ({historyRooms: {}})],
+  ...['', '502', removedUid].flatMap(uid => [
+    [uid, 'rooms 中有 null', () => ({rooms: [...state.rooms, null]})],
+    [uid, 'account.name 无法转成文字', () => ({account: {...state.account, name: {toString: null}}})],
+  ]),
+]) {
+  settingsByRoom['501'] = {...blankSettings, enabled: true};
+  state.rooms.find(room => room.uid === '501').autoEnabled = true;
+  await openSettings('501');
+  byId('li-enabled').checked = false;
+  byId('li-enabled').dispatchEvent({type: 'change'});
+  await open(uid);
+  const oldSummary = byId('li-summary-text').textContent;
+  const read = holdReply('/interact/danmaku/state');
+  const saveDone = page.save().catch(error => error.message);
+  await read.received;
+  read.respond({...state, ...malformed()});
+  const error = await saveDone;
+  const warning = byId('li-load-error');
+  const shown = !warning.hidden && warning.textContent === summaryWarning;
+  const saved = settingsByRoom['501'].enabled === false && barCount === 0;
+  const kept = oldSummary.includes('示例主播') && byId('li-summary-text').textContent === oldSummary;
+  await openSettings('501');
+  const success = byId('li-settings-result').textContent.includes('已生效');
+  malformedSummaries.push({uid: uid || '清单页', field, error, shown, saved, kept, success});
+  await resetSettings();
+}
+check('摘要回包异常时保存看起来像出错了',
+  malformedSummaries.every(({error, shown, saved, kept, success}) => !error && shown && saved && kept && success),
+  JSON.stringify(malformedSummaries));
+
+const batchSummaries = [];
+for (const [uid, viewName] of [['', '清单页'], ['501', '首笔对应的主播页']]) {
+  await openSettings('501');
+  editRate(12);
+  await openSettings('502');
+  editRate(14);
+  if (uid) await openSettings(uid);
+  else await open();
+  const from = calls.length;
+  const summaryRead = holdReply('/interact/danmaku/state');
+  const firstPost = holdReply('/interact/danmaku/settings', 'POST');
+  const saveDone = page.save();
+  await firstPost.received;
+  const secondPost = holdReply('/interact/danmaku/settings', 'POST');
+  firstPost.respond();
+  const firstArrival = await Promise.race([
+    secondPost.received.then(() => '第二位主播提交'),
+    summaryRead.received.then(() => '摘要读取'),
+  ]);
+  if (firstArrival === '摘要读取') summaryRead.respond();
+  await secondPost.received;
+  const deferred = !calls.slice(from).some(call => call.path === '/interact/danmaku/state');
+  secondPost.respond();
+  await summaryRead.received;
+  summaryRead.respond();
+  await saveDone;
+  const posts = settingsPosts(from).map(({body}) => body.uid).join('、');
+  const reads = calls.slice(from).filter(call => call.path === '/interact/danmaku/state').length;
+  batchSummaries.push({viewName, firstArrival, deferred, posts, reads, remaining: barCount});
+  await resetSettings();
+}
+check('批量保存时，第二位主播的保存被摘要读取卡住',
+  batchSummaries.every(({deferred, posts, reads, remaining}) => deferred && posts === '501、502' && reads === 1 && remaining === 0),
+  JSON.stringify(batchSummaries));
 
 await openSettings('501');
 editRate(11);

@@ -248,18 +248,18 @@ async function consolePage(hash, slowPlatforms = false, missingNames = false) {
     return {};
   };
   const pushFns = [
-    'function refresh(', 'function leave(', 'function routeFromHash(',
+    'function refresh(', 'function leave(', 'function clearUsersIndexWarning(', 'function routeFromHash(',
     'async function mergeNewPushUsers(', 'function acceptAddedPushUser(', 'function updateSavedUser(',
     'function loadGroupList(', 'async function refreshPushPlatforms(', 'async function loadPushPage(',
     'async function reload(', 'function serializePush',
     'function dropDisplayOnly', 'async function decoratePushData',
   ].map(marker => bracedFrom(src, marker)).join('\n');
-  const push = new Function('api', 'store', 'location', 'showPush', 'paintTree', 'renderStreamers',
+  const push = new Function('api', '$', 'store', 'location', 'showPush', 'paintTree', 'renderStreamers',
     'clearSessionDrafts', 'closeDrawer', 'say', 'targetOptions', 'buildDirectory',
-    'let datasourceGeneration = 0; const userVersions = new Map(), userLoads = new Map(), conflictedUsers = new Set(); const userKey = user => user.platform + ":" + user.uid; const picked = {}; let nameLookups = new Set(); let pageLive = false, pushData = [], pushSaved = "[]", runtime = {}, pushHistory = [], quota, options, directory;\n'
+    'let datasourceGeneration = 0, usersIndexRequest = 0, usersIndexWarning = ""; const userVersions = new Map(), userLoads = new Map(), conflictedUsers = new Set(); const userKey = user => user.platform + ":" + user.uid; const picked = {}; let nameLookups = new Set(); let pageLive = false, pushData = [], pushSaved = "[]", runtime = {}, pushHistory = [], quota, options, directory;\n'
     + 'const isMember = () => false; let groupList, groupListLoad, repaintOfficialPicker;\n'
     + pushFns + '\nreturn {refresh, reload, leave, entries: () => pushData};')(
-    api, store, location, () => { names = pushTree(push.entries(), [], [], {}).map(u => u.name); },
+    api, () => ({textContent: ''}), store, location, () => { names = pushTree(push.entries(), [], [], {}).map(u => u.name); },
     () => { names = pushTree(push.entries(), [], [], {}).map(u => u.name); },
     () => {
       repaints.push(push.entries().map(user => user._uname || null));

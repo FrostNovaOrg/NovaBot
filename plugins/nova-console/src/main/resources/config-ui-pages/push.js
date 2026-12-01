@@ -587,7 +587,8 @@ export function refresh(route) {
     const status = $('#status-text').textContent;
     const loading = changeCount() > 0 ? mergeNewPushUsers() : reload({onEntry: true});
     retryingUsers = loading.then(result => {
-      if (result !== false && pageLive && $('#status-text').textContent === status) say('');
+      if (result !== false && !result?.failed && pageLive && $('#status-text').textContent === status) say('');
+      return result;
     }, error => say('推送 数据加载失败：' + error.message, 'err'))
       .finally(() => { retryingUsers = null; });
   }
@@ -599,6 +600,12 @@ export function leave() {
   pageLive = false;
   nameLookups = new Set();
   closeDrawer();
+  clearUsersIndexWarning();
+}
+
+function clearUsersIndexWarning() {
+  if (usersIndexWarning && $('#status-text').textContent === usersIndexWarning) say('');
+  usersIndexWarning = '';
 }
 
 function bindShell() {
@@ -652,6 +659,8 @@ const migratingUsers = new Set();
 // 0 等待首次读取，-1 首次读取失败，正数为成功载入的代次。
 let datasourceGeneration = 0;
 let retryingUsers;
+let usersIndexRequest = 0;
+let usersIndexWarning = '';
 const CONFLICT_TEXT = '这位主播的配置刚被别人改过，请重新载入';
 const userKey = user => user.platform + ':' + user.uid;
 const userPath = user => '/datasource/users/' + encodeURIComponent(user.platform) + '/' + encodeURIComponent(user.uid);
@@ -895,8 +904,12 @@ async function refreshPushPlatforms() {
 }
 
 async function mergeNewPushUsers(index) {
-  if (index === undefined) index = await api('/datasource/users', {cache: 'no-store'}).catch(() => null);
-  if (!pageLive || !index?.success || !Array.isArray(index.users)) return false;
+  const request = ++usersIndexRequest;
+  if (index === undefined) {
+    index = await api('/datasource/users', {cache: 'no-store'}).catch(error => ({message: error.message}));
+  }
+  if (!pageLive || request !== usersIndexRequest) return false;
+  if (!index?.success || !Array.isArray(index.users)) return {request, failed: true, reason: index?.message};
   if (datasourceGeneration < 0) datasourceGeneration = 1;
 
   // 草稿和快照都要看，避免把尚未保存的删除恢复回来。
@@ -910,6 +923,7 @@ async function mergeNewPushUsers(index) {
     if (String(user.uid) === String(picked.uid)) addedSelected = true;
   }
   if (addedSelected) await showPush(picked.uid, picked.platform ? channelTail(picked) : picked.num);
+  return {request};
 }
 
 /**
@@ -950,7 +964,7 @@ export async function loadPushPage(loadingUsers) {
     quota = null;
   }
 
-  await loadingUsers;
+  const usersIndex = await loadingUsers;
   try {
     if (isMember()) {
       options = [];
@@ -977,6 +991,16 @@ export async function loadPushPage(loadingUsers) {
 
   await loadingPlatforms;
   renderStreamers();
+  if (pageLive && usersIndex?.request === usersIndexRequest) {
+    if (usersIndex.failed) {
+      const staleList = '主播清单没能更新，页面上是上次读到的内容';
+      const message = staleList + (changeCount() ? '；你没保存的改动还在。' : '。');
+      usersIndexWarning = message + (usersIndex.reason ? '原因：' + usersIndex.reason : '');
+      say(usersIndexWarning, 'err');
+    } else {
+      clearUsersIndexWarning();
+    }
+  }
   await decoratePushData();
 }
 
@@ -2839,8 +2863,8 @@ async function pickMemberTarget(opts) {
   ].filter(Boolean))];
   const numberLabel = term('bot.target.group', '群号') + phrase('bot.target.user', v => '或 ' + v, '或用户号');
   openDrawer(opts.title, '填写完整的' + numberLabel + '，查到后再添加。', body => {
-    // 查到不是自己的号时服务端回的是同一句话，界面照它显示，不另说机器人在不在
-    body.appendChild(el('p', 'hint member-target-scope')).textContent = MEMBER_TARGET_SCOPE;
+    const scope = body.appendChild(el('p', 'hint member-target-scope'));
+    scope.textContent = MEMBER_TARGET_SCOPE;
     const form = el('div', 'dwform');
     body.appendChild(form);
     const sender = platformNames.length > 1 ? el('select') : null;
@@ -2882,10 +2906,14 @@ async function pickMemberTarget(opts) {
       if (num.startsWith('0')) return '请填写完整的' + numberLabel + '，开头不能是 0';
       return '';
     };
+    const clearResult = () => {
+      out.innerHTML = '';
+      scope.hidden = false;
+    };
     const changed = () => {
       revision++;
       go.disabled = false;
-      out.innerHTML = '';
+      clearResult();
       if (number.value) out.textContent = invalid();
     };
     number.addEventListener('input', changed);
@@ -2893,7 +2921,7 @@ async function pickMemberTarget(opts) {
     if (sender) sender.addEventListener('change', changed);
     if (!platformNames.length) out.textContent = '没有可用的推送平台，请联系管理员。';
     go.addEventListener('click', async () => {
-      out.innerHTML = '';
+      clearResult();
       const error = invalid();
       if (error) { out.textContent = error; return; }
       const platform = sender ? sender.value : platformNames[0];
@@ -2929,7 +2957,10 @@ async function pickMemberTarget(opts) {
       } catch (e) {
         if (attempt === revision) out.textContent = e.message;
       } finally {
-        if (attempt === revision) go.disabled = false;
+        if (attempt === revision) {
+          scope.hidden = out.textContent === MEMBER_TARGET_SCOPE.slice('这里'.length);
+          go.disabled = false;
+        }
       }
     });
   });
@@ -3100,7 +3131,7 @@ export function changeCount() {
  *
  * 内容不合法时不在界面上开一个编辑器让人现场改文件——那条路已经撤了。
  * 这里只把话说清楚：改哪个文件、在哪儿改，路径就显示在设置页底部。
- * @return {Promise<boolean|undefined>} 回 false 表示已在状态栏上写了话，宿主别替它清掉
+ * 回 false 表示载入失败且已在状态栏上写了话。进页重试期间有新草稿时，回清单合并的结果。
  */
 export async function reload(options) {
   const keepSessionDrafts = options?.keepSessionDrafts === true;
