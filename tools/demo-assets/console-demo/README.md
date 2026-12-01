@@ -28,13 +28,13 @@ SHA-256 见 `console-demo/data/index.json`。录制时仅将 `/status` 的 `conf
 | --- | --- |
 | 推送 › 外发箱 › 记录、会话 | `/outbox/summary`、`/outbox/records?beforeId=0`（含状态筛选）、`/outbox/conversations` |
 | 设置 › 访问令牌 | `/api-tokens`、`/api-tokens/remote-access` |
-| 主播 › 直播间互动 | `/interact/danmaku/state`，以及各主播的 `/interact/danmaku/settings`、`/interact/danmaku/limit`、`/interact/danmaku/history`（含结果筛选） |
+| 主播 › 直播间互动 | `/interact/danmaku/state`，以及三位启用主播的 `/interact/danmaku/settings`、`/interact/danmaku/limit`、`/interact/danmaku/history`（含结果筛选） |
 | 连接 › 发言账号、QQ 官方机器人 | `/login`、`/interact/danmaku/state`、`/qqbot/state`（含刷新请求）、`/qqbot/welcome` |
 | 设置 › 智能助手 | `/assistant/status`、`/accounts` |
 
 演示中登录态固定为已登录，不要求二次验证；当前时间固定在录制时刻，今天按
 Asia/Shanghai 显示。POST、PUT、DELETE 只模拟各接口的回包，改动、消息、告警、
-登录退出和向导操作不会保存或发送，刷新或重新读取时仍显示录制内容。
+登录退出和向导操作不会保存或发送，重新打开页面仍显示录制内容。
 版式预览按通道与金额可见草稿匹配真实后端录制的图片，涵盖三个群与私聊的显示／隐藏金额两种状态。
 任意编辑版式参数的请求体未穷举，未录制的编辑显示同一通道、同一金额可见设置下录制的默认版式，
 并提示「演示模式：预览显示录制的默认版式，改动不会重新绘制」；提示 4 秒后消失，换页清除。

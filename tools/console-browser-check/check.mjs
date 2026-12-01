@@ -646,8 +646,10 @@ const SETTINGS_COLLAPSE = `(async () => {
   await wait(() => toggle().getAttribute('aria-expanded') === 'false');
   await finish();
   const after = toggle().getBoundingClientRect().top;
+  const content = document.querySelectorAll('#page-settings .setitem, #assistant-cards .alcard');
+  const visibleSettings = [...content].filter(el => inView(el) && getComputedStyle(el).visibility === 'visible').length;
   return {before, after, difference: Math.abs(after - before), inView: inView(toggle()),
-    scrollBefore, scrollAfter: scrollY, visibleSettings: [...document.querySelectorAll('.setitem')].filter(inView).length,
+    scrollBefore, scrollAfter: scrollY, visibleSettings,
     bottomSpace: bottomSpace(), minHeight: document.querySelector('.page.on').style.minHeight,
     overflowAnchor: document.querySelector('.page.on').style.overflowAnchor};
 })()`;
