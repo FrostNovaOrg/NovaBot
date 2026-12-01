@@ -27,7 +27,7 @@
 			"method":"GET",
 			"path":"/config/api/auth/agreement",
 			"query":"",
-			"sha256":"555d7687515c0d5c6ccf7b3cb5f379daa333cd86c894b31e67389b60fc74dd4f",
+			"sha256":"1cb2881b3ec3529faf4c523cbb00fa6df0924d4afabc606eacd79a9438686317",
 			"status":200
 		},
 		{
@@ -117,7 +117,7 @@
 			"method":"GET",
 			"path":"/config/api/status",
 			"query":"",
-			"sha256":"d288cf393e2d63c6ee7b5376512ede785d787220373aeacc43080ecd373008d0",
+			"sha256":"1e7eccf9d4445af928172cae39ebcc9d3d0d10c292c3a8355e36dd4b0afd8cb1",
 			"status":200
 		},
 		{

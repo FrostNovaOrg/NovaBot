@@ -4,6 +4,7 @@ import org.frostnova.nova.bilibili.event.live.BilibiliLiveOffEvent;
 import org.frostnova.nova.bilibili.model.GuardListFetch;
 import org.frostnova.nova.bilibili.model.GuardMember;
 import org.frostnova.nova.bilibili.util.BilibiliApiUtil;
+import org.frostnova.nova.core.datasource.MonitorLimit;
 import org.frostnova.nova.core.plugin.NovaComponent;
 import org.frostnova.nova.core.plugin.data.LiveDataService;
 import org.frostnova.nova.core.service.live.LiveDetailArchive;
@@ -47,9 +48,9 @@ public class BilibiliGuardRosterKeeper {
     private static final int FETCH_LANES = 2;
 
     /**
-     * 排队等候的场数。再多的这场先不留，免得后台越积越多
+     * 处理中的和排队等候的合计留足所有监控主播同时下播的名额
      */
-    private static final int FETCH_WAITING = 8;
+    private static final int FETCH_WAITING = MonitorLimit.MAX_STREAMERS - FETCH_LANES;
 
     private final Executor fetch;
 

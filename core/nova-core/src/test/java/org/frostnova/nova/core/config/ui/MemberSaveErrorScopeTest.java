@@ -74,19 +74,19 @@ class MemberSaveErrorScopeTest {
     @Test void memberOverLimitMessageCarriesTheInstanceWideStreamerCount() throws Exception {
         var users = new JSONArray();
         users.add(user(1, false));
-        for (int uid = 101; uid <= 110; uid++) users.add(user(uid, true));
+        for (int uid = 101; uid <= 116; uid++) users.add(user(uid, true));
         write(users);
 
         var member = enableOwn(MEMBER);
         assertEquals(400, member.status, member.body.toJSONString());
         String message = member.body.getString("message");
-        assertTrue(message.contains("最多同时监控 10 位主播"), message);
-        assertFalse(message.contains("11"), "全实例启用数不该出现: " + message);
+        assertTrue(message.contains("最多同时监控 16 位主播"), message);
+        assertFalse(message.contains("17"), "全实例启用数不该出现: " + message);
         assertFalse(message.contains("本次提交"), message);
 
         var admin = enableOwn(ADMIN);
         assertEquals(400, admin.status);
-        assertEquals("最多同时监控 10 位主播（本次提交 11 位）", admin.body.getString("message"), "管理员的提示不变");
+        assertEquals("最多同时监控 16 位主播（本次提交 17 位）", admin.body.getString("message"));
     }
 
     // 抓的问题：别人的条目本来就缺 uid 或重复，成员保存自己的主播时报错里点出了那几条的位置和 uid

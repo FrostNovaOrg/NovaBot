@@ -77,7 +77,8 @@ class ConfigUiAgreementGateTest {
 
     /** 改版时新增版本和正文指纹的对应项。 */
     private static final Map<Integer, String> AGREEMENT_TEXT_SHA256 = Map.of(
-            3, "02c214992dc0a7d6327c1f8addbcd0de048dcbdf5fb00e0bbed6dd2b30f81eaf");
+            3, "02c214992dc0a7d6327c1f8addbcd0de048dcbdf5fb00e0bbed6dd2b30f81eaf",
+            4, "201aa918ef9e984be9f5a3d6f4a44099937f4dcab4fc218434de20c90473338d");
 
     private static final String ACCEPTED_VERSION_KEY = "novabot.core.config-ui.agreement.accepted-version";
 

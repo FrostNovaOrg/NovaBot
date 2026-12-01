@@ -102,7 +102,7 @@
 		"outbox",
 		"qq-onebot"
 	],
-	"streamerLimit":10,
+	"streamerLimit":16,
 	"success":true,
 	"today":{
 		"failed":3,

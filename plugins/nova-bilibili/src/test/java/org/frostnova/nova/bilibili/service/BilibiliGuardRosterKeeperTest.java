@@ -1,5 +1,9 @@
 package org.frostnova.nova.bilibili.service;
 
+import ch.qos.logback.classic.Level;
+import ch.qos.logback.classic.Logger;
+import ch.qos.logback.classic.spi.ILoggingEvent;
+import ch.qos.logback.core.read.ListAppender;
 import org.frostnova.nova.bilibili.BilibiliPlatform;
 import org.frostnova.nova.bilibili.event.live.BilibiliLiveOffEvent;
 import org.frostnova.nova.bilibili.model.GuardListFetch;
@@ -13,6 +17,7 @@ import org.frostnova.nova.core.service.live.LiveDetailArchive;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
+import org.slf4j.LoggerFactory;
 import org.springframework.context.event.EventListener;
 import org.springframework.core.annotation.Order;
 
@@ -24,6 +29,7 @@ import java.util.Optional;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicLong;
+import java.util.stream.LongStream;
 
 import static org.junit.jupiter.api.Assertions.assertAll;
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -177,6 +183,57 @@ class BilibiliGuardRosterKeeperTest {
     }
 
     @Test
+    @DisplayName("16 场同时下播都留下名单，第 17 场排不上并告警")
+    void simultaneousLiveOffsKeepAllSixteenRosters() throws Exception {
+        var firstTwoFetching = new CountDownLatch(2);
+        var releaseFetch = new CountDownLatch(1);
+        var api = mock(BilibiliApiUtil.class);
+        when(api.getGuardList(anyLong(), anyLong())).thenAnswer(invocation -> {
+            firstTwoFetching.countDown();
+            assertTrue(releaseFetch.await(10, TimeUnit.SECONDS), "取名单未获放行");
+            return Optional.of(List.of(new GuardMember(AUDIENCE, "星港", 3, 1280)));
+        });
+        var data = mock(LiveDataService.class);
+        when(data.getLiveStartTime(anyString(), anyLong())).thenReturn(Optional.of(START));
+        var archive = archive();
+        var keeper = new BilibiliGuardRosterKeeper(api, archive, data);
+        var logger = (Logger) LoggerFactory.getLogger(BilibiliGuardRosterKeeper.class);
+        var logs = new ListAppender<ILoggingEvent>();
+        logs.start();
+        logger.addAppender(logs);
+        try {
+            var rooms = LongStream.range(UID, UID + 17)
+                    .mapToObj(uid -> new BilibiliLiveOffEvent(new LiveStreamerInfo(uid, "主播", ROOM + uid - UID)))
+                    .toList();
+            rooms.subList(0, 2).forEach(keeper::onLiveOff);
+            assertTrue(firstTwoFetching.await(5, TimeUnit.SECONDS), "前两场还没开始取名单");
+            rooms.subList(2, 16).forEach(keeper::onLiveOff);
+            long warningsAtSixteen = skippedRosterWarnings(logs);
+            keeper.onLiveOff(rooms.get(16));
+            long warningsAtSeventeen = skippedRosterWarnings(logs);
+            releaseFetch.countDown();
+
+            long deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(8);
+            List<Long> missing = missingRosters(archive);
+            while (!missing.isEmpty() && System.nanoTime() < deadline) {
+                Thread.sleep(10);
+                missing = missingRosters(archive);
+            }
+            var missingUids = missing;
+            assertAll(
+                    () -> assertEquals(16, 16 - missingUids.size(), "没有留下名单的主播 UID " + missingUids),
+                    () -> assertEquals(0, warningsAtSixteen, "16 场同时下播时的排不上告警数"),
+                    () -> assertEquals(1, warningsAtSeventeen - warningsAtSixteen, "第 17 场的排不上告警数"),
+                    () -> verify(api, never()).getGuardList(ROOM + 16, UID + 16));
+        } finally {
+            releaseFetch.countDown();
+            keeper.stopFetching();
+            logger.detachAppender(logs);
+            logs.stop();
+        }
+    }
+
+    @Test
     @DisplayName("没配直播报告：名单没取全时，留下的人数仍是首页报的总数")
     void shortListKeepsTheCountFromTheFirstPage() throws Exception {
         BilibiliApiUtil api = mock(BilibiliApiUtil.class);
@@ -205,6 +262,18 @@ class BilibiliGuardRosterKeeperTest {
         boolean left = Files.exists(file);
         assertFalse(fetches == 0 || left,
                 "取名单失败，却留下了一份空名单，重画会变成没人上舰（取过=" + fetches + "，文件在=" + left + "）");
+    }
+
+    private long skippedRosterWarnings(ListAppender<ILoggingEvent> logs) {
+        return logs.list.stream()
+                .filter(event -> event.getLevel() == Level.WARN && event.getFormattedMessage().contains("排不上"))
+                .count();
+    }
+
+    private List<Long> missingRosters(LiveDetailArchive archive) {
+        return LongStream.range(UID, UID + 16).boxed()
+                .filter(uid -> archive.readText(PLATFORM, uid, START, GuardRosterFile.NAME).isEmpty())
+                .toList();
     }
 
     private LiveDetailArchive archive() {

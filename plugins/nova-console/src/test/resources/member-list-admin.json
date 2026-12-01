@@ -30,7 +30,7 @@
     },
     "version": "",
     "configPath": null,
-    "streamerLimit": 10,
+    "streamerLimit": 16,
     "pushEnabled": true,
     "restartPending": [],
     "senders": [],

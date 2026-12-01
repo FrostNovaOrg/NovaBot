@@ -401,7 +401,7 @@ export function renderStatus(data) {
   const runtime = data.runtime || {};
   $('#run-mem').textContent = runtime.heapUsedMb + ' / ' + runtime.heapMaxMb + ' MB';
   $('#run-threads').textContent = runtime.threads;
-  // 上限一并显示：只报「监听 10 位」看不出这已经是顶格，再加主播时才发现加不进去
+  // 同时显示已用名额和上限，方便判断是否已经满额。
   $('#run-streamers').textContent = (data.users || []).length
     + (data.streamerLimit ? ' / ' + data.streamerLimit : '');
   // 磁盘剩余：量不到时整块缺席，那一格是「—」而不是 0
