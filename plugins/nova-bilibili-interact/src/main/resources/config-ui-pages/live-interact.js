@@ -300,11 +300,10 @@ function drawOtherDrafts() {
   note.innerHTML = links.length ? '另有未保存的互动设置：' + links.join('、') : '';
 }
 
-async function load({refreshSettings = true, summaryOnly = false} = {}) {
+async function load({refreshSettings = true} = {}) {
   const requested = target;
   const mine = ++request;
-  if (!summaryOnly) pageRequest = mine;
-  const currentPageRequest = pageRequest;
+  pageRequest = mine;
   let res;
   let failure;
   try {
@@ -312,31 +311,63 @@ async function load({refreshSettings = true, summaryOnly = false} = {}) {
   } catch (e) {
     failure = '没取到直播间互动的状态：' + e.message;
   }
-  if (currentPageRequest !== pageRequest || !isCurrentTarget(requested)) return;
-  if (res?.success && (!summaryOnly || (Array.isArray(res.rooms) && Array.isArray(res.historyRooms)))) {
-    if (!summaryOnly) loadError = '';
+  if (mine !== pageRequest || !isCurrentTarget(requested)) return;
+  if (res?.success) {
+    loadError = '';
     // 只刷新摘要的请求可以和页面载入并行；迟到的状态不能盖过已显示的更新。
     if (mine > stateVersion) {
-      if (state && (state.choice !== res.choice || state.account?.uid !== res.account?.uid)) {
-        Object.keys(limits).forEach(uid => delete limits[uid]);
-        limitRequests.clear();
-      }
+      clearLimitsOnAccountChange(state, res);
       state = res;
       stateVersion = mine;
       if (mine > summaryErrorRequest) summaryErrorRequest = 0;
       drawSummary();
     }
-  } else if (summaryOnly) {
-    if (mine > stateVersion) {
-      summaryErrorRequest = Math.max(mine, summaryErrorRequest);
-      drawLoadError();
-    }
-    return;
   } else {
     loadError = failure || res?.message || '没取到直播间互动的状态';
   }
-  if (!summaryOnly || view === 'list') draw(refreshSettings);
-  else drawLoadError();
+  draw(refreshSettings);
+}
+
+async function refreshSavedSummary() {
+  const requested = target;
+  const mine = ++request;
+  const currentPageRequest = pageRequest;
+  const canUpdate = () => currentPageRequest === pageRequest && isCurrentTarget(requested) && mine > stateVersion;
+  try {
+    const res = await api('/interact/danmaku/state');
+    if (!canUpdate()) return;
+    if (res?.success && Array.isArray(res.rooms) && Array.isArray(res.historyRooms)) {
+      const previous = state;
+      state = res;
+      try {
+        drawSummary();
+        if (mine > summaryErrorRequest) summaryErrorRequest = 0;
+        if (view === 'list') draw();
+        else drawLoadError();
+        clearLimitsOnAccountChange(previous, res);
+        stateVersion = mine;
+        return;
+      } catch {
+        state = previous;
+        if (state) {
+          drawSummary();
+          if (view === 'list') draw();
+        }
+      }
+    }
+  } catch {
+    // 保存已成功，摘要读取或重画出错时仍显示摘要提示。
+  }
+  if (!canUpdate()) return;
+  summaryErrorRequest = Math.max(mine, summaryErrorRequest);
+  drawLoadError();
+}
+
+function clearLimitsOnAccountChange(previous, next) {
+  if (previous && (previous.choice !== next.choice || previous.account?.uid !== next.account?.uid)) {
+    Object.keys(limits).forEach(uid => delete limits[uid]);
+    limitRequests.clear();
+  }
 }
 
 function drawSummary() {
@@ -968,7 +999,7 @@ export async function save() {
     }
     if (refreshes.size && isCurrentTarget(target)) {
       if (refreshes.get(room?.uid) === 'page') await load({refreshSettings: false});
-      else await load({summaryOnly: true});
+      else await refreshSavedSummary();
     }
   } finally {
     savingSettings = false;
