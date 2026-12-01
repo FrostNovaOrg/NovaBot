@@ -7,7 +7,6 @@ nova-bilibili org.frostnova.nova.core.analytics.StatisticsDay
 nova-bilibili org.frostnova.nova.core.command.CommandReplyHint
 nova-bilibili org.frostnova.nova.core.command.CommandSettingsService
 nova-bilibili org.frostnova.nova.core.config.NovaCoreProperties
-nova-bilibili org.frostnova.nova.core.config.ui.ConfigurationGroups
 nova-bilibili org.frostnova.nova.core.datasource.AbstractDataSource
 nova-bilibili org.frostnova.nova.core.datasource.MonitorLimit
 nova-bilibili org.frostnova.nova.core.lang.JsonlFiles
@@ -28,7 +27,6 @@ nova-bilibili org.frostnova.nova.core.util.DurableFiles
 nova-bilibili org.frostnova.nova.core.util.FixedSizeSetQueue
 nova-bilibili org.frostnova.nova.core.util.HttpUtil
 nova-bilibili org.frostnova.nova.core.util.QrCodeUtil
-nova-bilibili-interact org.frostnova.nova.core.config.ui.ConfigurationGroups
 nova-bilibili-interact org.frostnova.nova.core.config.ui.auth.ConfigUiStreamerId
 nova-bilibili-interact org.frostnova.nova.core.datasource.AbstractDataSource
 nova-bilibili-interact org.frostnova.nova.core.lang.StringUtil
@@ -86,7 +84,6 @@ nova-onebot-adapter org.frostnova.nova.core.alert.AlertBlockedException
 nova-onebot-adapter org.frostnova.nova.core.config.RetiredConfigurationKeyCheck
 nova-onebot-adapter org.frostnova.nova.core.config.ui.ConfigUiAccess
 nova-onebot-adapter org.frostnova.nova.core.config.ui.ConfigUiPrefix
-nova-onebot-adapter org.frostnova.nova.core.config.ui.ConfigurationGroups
 nova-onebot-adapter org.frostnova.nova.core.config.ui.auth.ConfigUiAuthService
 nova-onebot-adapter org.frostnova.nova.core.config.ui.auth.TotpGenerator
 nova-onebot-adapter org.frostnova.nova.core.lang.SecureToken
@@ -107,7 +104,6 @@ nova-outbox-adapter org.frostnova.nova.core.api.NovaApiPage
 nova-outbox-adapter org.frostnova.nova.core.config.NovaCoreProperties
 nova-outbox-adapter org.frostnova.nova.core.config.ui.ConfigUiAccess
 nova-outbox-adapter org.frostnova.nova.core.config.ui.ConfigUiConfiguredUsers
-nova-outbox-adapter org.frostnova.nova.core.config.ui.ConfigurationGroups
 nova-outbox-adapter org.frostnova.nova.core.config.ui.auth.ConfigUiStreamerId
 nova-outbox-adapter org.frostnova.nova.core.datasource.AbstractDataSource
 nova-outbox-adapter org.frostnova.nova.core.datasource.DataSourceServiceRegistry

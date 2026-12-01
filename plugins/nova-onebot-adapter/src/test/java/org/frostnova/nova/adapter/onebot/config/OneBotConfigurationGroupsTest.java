@@ -41,15 +41,15 @@ class OneBotConfigurationGroupsTest {
             Map<String, ConfigurationGroup> declared = contributor.prefixes();
             assertEquals(EXPECTED, List.copyOf(declared.keySet()),
                     "申报须恰 9 条且顺序为 enable-backup-at-all、alert、napcat 再其余六");
-            assertEquals(ConfigurationGroups.PUSH,
+            assertEquals(ConfigurationGroup.PUSH,
                     declared.get("novabot.adapter.onebot.extension.napcat.enable-backup-at-all"),
                     "enable-backup-at-all 须落推送");
-            assertEquals(ConfigurationGroups.ALERT,
+            assertEquals(ConfigurationGroup.ALERT,
                     declared.get("novabot.adapter.onebot.alert"),
                     "alert 须落告警");
             for (int i = 2; i < EXPECTED.size(); i++) {
                 String prefix = EXPECTED.get(i);
-                assertEquals(ConfigurationGroups.SERVICE, declared.get(prefix),
+                assertEquals(ConfigurationGroup.SERVICE, declared.get(prefix),
                         prefix + " 须落服务");
             }
         } catch (AssertionError e) {
@@ -58,13 +58,13 @@ class OneBotConfigurationGroupsTest {
 
         try {
             ConfigurationGroups groups = ConfigurationGroups.of(List.of(contributor));
-            assertEquals(ConfigurationGroups.SERVICE,
+            assertEquals(ConfigurationGroup.SERVICE,
                     groups.groupOf("novabot.adapter.onebot.senders.api-token"),
                     "senders.api-token 须落服务");
-            assertEquals(ConfigurationGroups.PUSH,
+            assertEquals(ConfigurationGroup.PUSH,
                     groups.groupOf("novabot.adapter.onebot.extension.napcat.enable-backup-at-all"),
                     "enable-backup-at-all 须落推送（最长前缀胜）");
-            assertEquals(ConfigurationGroups.ALERT,
+            assertEquals(ConfigurationGroup.ALERT,
                     groups.groupOf("novabot.adapter.onebot.alert.platform"),
                     "alert.platform 须落告警");
         } catch (AssertionError e) {
@@ -73,7 +73,7 @@ class OneBotConfigurationGroupsTest {
 
         try {
             Map<String, ConfigurationGroup> clash = new LinkedHashMap<>();
-            clash.put("novabot.core.push", ConfigurationGroups.COLLECT);
+            clash.put("novabot.core.push", ConfigurationGroup.COLLECT);
             ConfigurationGroupContributor duplicate = () -> clash;
             IllegalStateException ex = assertThrows(IllegalStateException.class,
                     () -> ConfigurationGroups.of(List.of(contributor, duplicate)),

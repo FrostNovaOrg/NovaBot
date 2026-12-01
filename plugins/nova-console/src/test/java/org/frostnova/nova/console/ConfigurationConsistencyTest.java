@@ -606,9 +606,9 @@ class ConfigurationConsistencyTest {
     @DisplayName("取最长前缀：整段归采集时，报告用的标识图片归报告外观")
     void longestPrefixWinsForPluginKeys() {
         ConfigurationGroups groups = groups();
-        assertEquals(ConfigurationGroups.COLLECT,
+        assertEquals(ConfigurationGroup.COLLECT,
                 groups.groupOf("novabot.bilibili.live.backup-live-push"));
-        assertEquals(ConfigurationGroups.REPORT,
+        assertEquals(ConfigurationGroup.REPORT,
                 groups.groupOf("novabot.bilibili.live.report-logo-path"));
     }
 
@@ -657,7 +657,7 @@ class ConfigurationConsistencyTest {
         ConfigurationGroups groups = groups();
 
         List<String> empty = new ArrayList<>();
-        for (ConfigurationGroup group : ConfigurationGroups.all()) {
+        for (ConfigurationGroup group : groups.all()) {
             if (names.stream().noneMatch(name -> group.equals(groups.groupOf(name)))) {
                 empty.add(group.id() + "（" + group.title() + "）");
             }

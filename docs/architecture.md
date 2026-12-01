@@ -392,7 +392,7 @@ META-INF/spring-configuration-metadata.json
 | 扩展点 | 核心接口（相对路径） | 现有实现（模块） | 一句话 |
 |---|---|---|---|
 | 控制台页 | `plugin/console/ConsolePageProvider` | `BilibiliConsolePageProvider` 与页面脚本 `config-ui-pages/bilibili.js`（nova-bilibili）；主播页 `StreamersConsolePageProvider`、推送页 `PushConsolePageProvider`、向导主播步 `SetupStreamerStepProvider`、首页今日卡 `TodayHomeCardProvider`（nova-console） | 往控制台添自己的页；挂在连接页、设置页、顶级页、首页卡还是向导步骤由 `ConsolePageSlot` 申报；除 `script()` 外可再报 `assets()`（同目录其它 `.js`，按登记名取）。顶级页的 `refresh` 会收到 `{sub, tail}`（地址栏第二、三段） |
-| 配置节 | `@ConfigurationProperties`（编译期元数据由 `config/ui/ConfigurationMetadataService` 读取） | 各模块的配置类 | 配置类加了项，设置页表单自动出现；核心前缀在 `config/ui/ConfigurationGroups` 登记，平台前缀由各插件的 `ConfigurationGroupContributor` 申报，新前缀不登记就没有组 |
+| 配置节 | `@ConfigurationProperties`（编译期元数据由 `config/ui/ConfigurationMetadataService` 读取） | 各模块的配置类 | 设置项按最长匹配前缀归组。插件实现 `ConfigurationGroupContributor`，可引用 `core.plugin.console.ConfigurationGroup` 的固定分组常量或创建自己的分组。自建分组 id 须符合 `[a-z][a-z0-9-]*`，避开设置页保留的 `ui`、`adv`、`members`、`ungrouped` 和 `-advanced` 后缀。同 id 定义冲突时启动报错。[申报示例](plugin-interface-locations.md#console) |
 | 聊天命令 | `plugin/command/NovaCommand` | `command/` 下的一族命令（nova-bilibili 与 nova-report） | 实现接口并注册为 Bean，群里即多一条命令 |
 | 直播平台数据源 | `plugin/datasource/DataSourceService` | `BilibiliDataSourceService`（nova-bilibili） | 用 `@DataSourceServiceConfig` 标明平台，登记后可按平台查询主播 |
 | 健康探针 | `plugin/health/HealthProbe` | 直播间、登录、风控三件（nova-bilibili）与 `OneBotHealthProbe`（onebot-adapter） | 探测结果汇总进首页，与告警共用 |

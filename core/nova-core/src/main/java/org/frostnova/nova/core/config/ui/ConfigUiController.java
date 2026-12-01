@@ -1,7 +1,6 @@
 package org.frostnova.nova.core.config.ui;
 
 import org.frostnova.nova.core.plugin.console.ConfigurationGroup;
-import org.frostnova.nova.core.plugin.console.ConfigurationGroupContributor;
 import org.frostnova.nova.core.plugin.console.ConfigurationKeyAliasContributor;
 import org.frostnova.nova.core.plugin.console.ConsolePaths;
 import org.frostnova.nova.core.plugin.console.RuntimeConfigurationApplierContributor;
@@ -79,13 +78,7 @@ public class ConfigUiController {
 
     private final ObjectProvider<BotConnectionTester> connectionTesters;
 
-    /**
-     * 各插件申报的设置页分组前缀
-     * <p>
-     * 与页面同形，用 ObjectProvider 取：前缀来自插件，而插件的 Bean 定义由
-     * BeanDefinitionRegistryPostProcessor 注册，延迟解析才不受注册与注入的先后顺序影响。
-     */
-    private final ObjectProvider<ConfigurationGroupContributor> groupContributors;
+    private final ConfigurationGroups groupTable;
 
     /**
      * 各插件申报的配置键改名别名
@@ -111,13 +104,13 @@ public class ConfigUiController {
                               RuntimeConfigurationApplier runtimeApplier,
                               ObjectProvider<BotConnectionTester> connectionTesters,
                               ConfigUiAuthService authService,
-                              ObjectProvider<ConfigurationGroupContributor> groupContributors,
+                              ConfigurationGroups groupTable,
                               ObjectProvider<ConfigurationKeyAliasContributor> aliasContributors) {
         this.authService = authService;
         this.effectResolver = effectResolver;
         this.dangerResolver = dangerResolver;
         this.runtimeApplier = runtimeApplier;
-        this.groupContributors = groupContributors;
+        this.groupTable = groupTable;
         this.aliasContributors = aliasContributors;
         this.levelResolver = levelResolver;
         this.labelResolver = labelResolver;
@@ -151,11 +144,8 @@ public class ConfigUiController {
         Map<String, ConfigEffect.Effect> effects = effectResolver.getEffects();
         Map<String, ConfigurationDangerResolver.Danger> dangers = dangerResolver.getDangers();
 
-        // 组是闭集，先按组开好桶再往里放：这样九个组的先后由那张表定，
-        // 而不是由「哪一组的第一个配置项先出现」定
-        ConfigurationGroups groupTable = ConfigurationGroups.of(groupContributors.orderedStream().toList());
         Map<ConfigurationGroup, JSONArray> buckets = new LinkedHashMap<>();
-        ConfigurationGroups.all().forEach(group -> buckets.put(group, new JSONArray()));
+        groupTable.all().forEach(group -> buckets.put(group, new JSONArray()));
         JSONArray orphans = new JSONArray();
 
         // 连接卡上的开关只在那里编辑，设置页不再生成第二个控件。
@@ -229,7 +219,7 @@ public class ConfigUiController {
             node.put("title", group.title());
             node.put("description", group.description());
             node.put("advanced", group.advanced());
-            node.put("order", ConfigurationGroups.orderOf(group));
+            node.put("order", groupTable.orderOf(group));
             // 「这一组改了都要重启」是现算的，不是表上写死的一格：某一项改成即时生效之后，
             // 组标题上那枚牌子会自己消失，而写死的那一格只会继续说着改之前的事
             node.put("allRestart", !items.isEmpty() && items.stream()

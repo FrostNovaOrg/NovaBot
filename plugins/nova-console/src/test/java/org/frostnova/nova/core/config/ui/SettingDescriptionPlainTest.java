@@ -263,7 +263,7 @@ class SettingDescriptionPlainTest {
         for (ConfigurationMetadataService.ConfigurationField field : ExternalConfigurationFields.fields()) {
             descriptions.put(field.name(), field.description());
         }
-        for (ConfigurationGroup group : ConfigurationGroups.all()) {
+        for (ConfigurationGroup group : ConfigurationGroups.core().all()) {
             descriptions.put("组 " + group.id(), group.description());
         }
         return descriptions;

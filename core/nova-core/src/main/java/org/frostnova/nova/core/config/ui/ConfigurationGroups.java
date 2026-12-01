@@ -3,11 +3,18 @@ package org.frostnova.nova.core.config.ui;
 import org.frostnova.nova.core.plugin.console.ConfigurationGroup;
 import org.frostnova.nova.core.plugin.console.ConfigurationGroupContributor;
 import org.frostnova.nova.core.properties.NovaBotPrefixes;
+import org.springframework.stereotype.Component;
+import org.springframework.util.ClassUtils;
 
+import java.util.ArrayList;
 import java.util.Collection;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
+import java.util.regex.Pattern;
+
+import static org.frostnova.nova.core.plugin.console.ConfigurationGroup.*;
 
 /**
  * 设置页的分组
@@ -18,12 +25,9 @@ import java.util.Map;
  * 这里改成按「要办的事」分组，常用七组在上，工程用的两组整组算高级。
  * 常用七组里各项另按 {@code @ConfigLevel} 分：标了高级的也收进高级，由界面组目录最底下的钮显示。
  *
- * <h2>为什么是闭集</h2>
- *
- * 组是写死的九个，映射由前缀表给出。<b>新加的配置键如果一条前缀也匹配不上，它就没有组</b>——
- * 接口上那一项的 {@code group} 为空，构建期那道判据当场点名。反过来做（匹配不上就丢进
- * 「其他」）看起来更稳妥，实际是给每一个新键签了张免检牌：它会静静地待在「其他」里，
- * 而没有任何东西会再提起这件事。
+ * <p>
+ * 核心的九组在前，插件自带的组随后，按首次申报的顺序排列。
+ * 每个 id 对应一份分组定义，一条前缀都匹配不上的配置项没有组。
  *
  * <h2>为什么是最长前缀</h2>
  *
@@ -32,51 +36,24 @@ import java.util.Map;
  * 而取最长的那一条匹配则让「整段归 A、其中某一项归 B」表达得出来——
  * 报告用的那两张标识图片就长在采集那一段的前缀底下。
  */
+@Component
 public final class ConfigurationGroups {
-
-    /**
-     * 常用七组，顺序即界面上的顺序
-     */
-    public static final ConfigurationGroup PUSH = new ConfigurationGroup("push", "推送",
-            "推送的发送时段与发送数量。", false);
-
-    public static final ConfigurationGroup ALERT = new ConfigurationGroup("alert", "告警",
-            "发生故障时的通知方式。关闭告警后不再发送通知，时间线里的「告警」也不再新增记录；故障仍会写入「工程日志」。", false);
-
-    public static final ConfigurationGroup COMMAND = new ConfigurationGroup("cmd", "命令与权限",
-            "群内命令的管理权限。群主与群管理员默认可以使用启用命令与禁用命令；超级管理员的权限在所有群生效。", false);
-
-    public static final ConfigurationGroup COLLECT = new ConfigurationGroup("collect", "采集",
-            "从直播平台获取数据的方式与数据的保存位置。修改前请先阅读各项说明。", false);
-
-    public static final ConfigurationGroup REPORT = new ConfigurationGroup("report", "报告外观",
-            "报告图与动态图中显示的内容。", false);
-
-    public static final ConfigurationGroup AUTH = new ConfigurationGroup("auth", "登录与安全",
-            "控制台的访问方式与登录安全。", false);
-
-    public static final ConfigurationGroup ASSISTANT = new ConfigurationGroup("assistant", "智能助手",
-            "智能助手的模型连接、主播额度与每周总额。", false);
-
-    /**
-     * 高级两组，整组默认收起
-     */
-    public static final ConfigurationGroup LOG_DEBUG = new ConfigurationGroup("logdbg", "日志与调试",
-            "通常仅在排查问题时需要修改。", true);
-
-    public static final ConfigurationGroup SERVICE = new ConfigurationGroup("svc", "服务",
-            "控制台的服务端口与监听地址，以及各处的连接、线程与超时设置。", true);
 
     /**
      * 九个组，顺序即界面顺序
      */
-    private static final List<ConfigurationGroup> ALL =
+    private static final List<ConfigurationGroup> BUILT_INS =
             List.of(PUSH, ALERT, COMMAND, COLLECT, REPORT, AUTH, ASSISTANT, LOG_DEBUG, SERVICE);
+
+    private static final Pattern GROUP_ID = Pattern.compile("[a-z][a-z0-9-]*");
+
+    // 设置页的定位标识，依次对应界面组、高级区、成员组和未分组的设置项。
+    private static final Set<String> SETTINGS_PAGE_IDS = Set.of("ui", "adv", "members", "ungrouped");
 
     /**
      * 核心自有前缀表。插件前缀由 {@link ConfigurationGroupContributor} 申报，不写在这里。
      */
-    private static final ConfigurationGroups CORE = buildCore();
+    private static final ConfigurationGroups CORE = new ConfigurationGroups(List.of());
 
     /**
      * 配置键前缀 → 组
@@ -87,8 +64,47 @@ public final class ConfigurationGroups {
      */
     private final Map<String, ConfigurationGroup> prefixes;
 
-    private ConfigurationGroups(Map<String, ConfigurationGroup> prefixes) {
-        this.prefixes = prefixes;
+    private final List<ConfigurationGroup> groups;
+
+    private record Declaration(ConfigurationGroup group, String source) { }
+
+    ConfigurationGroups(List<ConfigurationGroupContributor> contributors) {
+        prefixes = corePrefixes();
+        Map<String, Declaration> byId = new LinkedHashMap<>();
+        for (ConfigurationGroup group : BUILT_INS) {
+            byId.put(group.id(), new Declaration(group, "核心"));
+        }
+        for (ConfigurationGroupContributor contributor : contributors) {
+            if (contributor == null) continue;
+            var declared = contributor.prefixes();
+            if (declared == null) continue;
+            for (var entry : declared.entrySet()) {
+                ConfigurationGroup group = entry.getValue();
+                String prefix = entry.getKey();
+                String source = ClassUtils.getUserClass(contributor).getName() + "（" + prefix + "）";
+                var first = byId.putIfAbsent(group.id(), new Declaration(group, source));
+                if (first == null) {
+                    validatePluginGroupId(group.id(), source);
+                } else if (!first.group().equals(group)) {
+                    throw new IllegalStateException("配置分组 " + group.id() + " 的定义不一致："
+                            + first.source() + " 与 " + source);
+                }
+                map(prefixes, prefix, group);
+            }
+        }
+        groups = byId.values().stream().map(Declaration::group).toList();
+    }
+
+    private static void validatePluginGroupId(String id, String source) {
+        if (id == null || !GROUP_ID.matcher(id).matches()) {
+            throw new IllegalStateException("配置分组 id '" + id + "' 由 " + source
+                    + " 申报，须以小写字母开头，且只能包含小写字母、数字和连字符");
+        }
+        // arrangeGroups 用 -advanced 定位从常用组拆出的高级设置项。
+        if (SETTINGS_PAGE_IDS.contains(id) || id.endsWith("-advanced")) {
+            throw new IllegalStateException("配置分组 id '" + id + "' 由 " + source
+                    + " 申报，设置页已占用这个名字");
+        }
     }
 
     /**
@@ -111,23 +127,10 @@ public final class ConfigurationGroups {
             return core();
         }
 
-        Map<String, ConfigurationGroup> merged = new LinkedHashMap<>(core().prefixes);
-        for (ConfigurationGroupContributor contributor : contributors) {
-            if (contributor == null) {
-                continue;
-            }
-            Map<String, ConfigurationGroup> declared = contributor.prefixes();
-            if (declared == null) {
-                continue;
-            }
-            for (Map.Entry<String, ConfigurationGroup> entry : declared.entrySet()) {
-                map(merged, entry.getKey(), entry.getValue());
-            }
-        }
-        return new ConfigurationGroups(merged);
+        return new ConfigurationGroups(new ArrayList<>(contributors));
     }
 
-    private static ConfigurationGroups buildCore() {
+    private static Map<String, ConfigurationGroup> corePrefixes() {
         Map<String, ConfigurationGroup> map = new LinkedHashMap<>();
         // ---- 推送 ----
         map(map, NovaBotPrefixes.CORE + ".push", PUSH);
@@ -163,7 +166,7 @@ public final class ConfigurationGroups {
         map(map, NovaBotPrefixes.CORE + ".network", SERVICE);
         map(map, NovaBotPrefixes.CORE + ".network-thread", SERVICE);
         map(map, NovaBotPrefixes.CORE + ".datasource", SERVICE);
-        return new ConfigurationGroups(map);
+        return map;
     }
 
     private static void map(Map<String, ConfigurationGroup> prefixes, String prefix, ConfigurationGroup group) {
@@ -175,11 +178,11 @@ public final class ConfigurationGroups {
     }
 
     /**
-     * 九个组，按界面顺序
+     * 核心与插件申报的分组，按界面顺序
      * @return 组清单
      */
-    public static List<ConfigurationGroup> all() {
-        return ALL;
+    public List<ConfigurationGroup> all() {
+        return groups;
     }
 
     /**
@@ -226,8 +229,8 @@ public final class ConfigurationGroups {
      * @param group 组
      * @return 序号，不是本表里的组时为 -1
      */
-    public static int orderOf(ConfigurationGroup group) {
-        return ALL.indexOf(group);
+    public int orderOf(ConfigurationGroup group) {
+        return groups.indexOf(group);
     }
 
     /**

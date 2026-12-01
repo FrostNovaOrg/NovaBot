@@ -2,7 +2,6 @@ package org.frostnova.nova.interact.config;
 
 import org.frostnova.nova.core.plugin.console.ConfigurationGroup;
 import org.frostnova.nova.core.plugin.console.ConfigurationGroupContributor;
-import org.frostnova.nova.core.config.ui.ConfigurationGroups;
 import org.frostnova.nova.core.plugin.NovaComponent;
 
 import java.util.Map;
@@ -22,6 +21,6 @@ public class InteractConfigurationGroups implements ConfigurationGroupContributo
 
     @Override
     public Map<String, ConfigurationGroup> prefixes() {
-        return Map.of(PREFIX, ConfigurationGroups.COLLECT);
+        return Map.of(PREFIX, ConfigurationGroup.COLLECT);
     }
 }

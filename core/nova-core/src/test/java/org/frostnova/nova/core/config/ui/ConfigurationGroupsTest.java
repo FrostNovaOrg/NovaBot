@@ -28,7 +28,7 @@ class ConfigurationGroupsTest {
     @DisplayName("常用七组在前，顺序是 推送→告警→命令与权限→采集→报告外观→登录与安全→智能助手")
     void commonGroupsComeFirstInOrder() {
         List<String> common = new ArrayList<>();
-        for (ConfigurationGroup group : ConfigurationGroups.all()) {
+        for (ConfigurationGroup group : ConfigurationGroups.core().all()) {
             if (!group.advanced()) {
                 common.add(group.id());
             }
@@ -41,7 +41,7 @@ class ConfigurationGroupsTest {
     @Test
     @DisplayName("高级两组排在最后，且只有这两组是高级")
     void advancedGroupsComeLast() {
-        List<ConfigurationGroup> all = ConfigurationGroups.all();
+        List<ConfigurationGroup> all = ConfigurationGroups.core().all();
         List<String> advanced = new ArrayList<>();
         int firstAdvanced = -1;
 
@@ -66,7 +66,7 @@ class ConfigurationGroupsTest {
     void everyGroupIsWellFormed() {
         List<String> ids = new ArrayList<>();
 
-        for (ConfigurationGroup group : ConfigurationGroups.all()) {
+        for (ConfigurationGroup group : ConfigurationGroups.core().all()) {
             assertTrue(group.id().matches("[a-z-]+"), "组标识要是 ASCII 小写，它会进地址与锚点: " + group.id());
             assertTrue(group.title() != null && !group.title().isBlank(), group.id() + " 没有标题");
             assertTrue(group.description() != null && !group.description().isBlank(),
@@ -75,23 +75,23 @@ class ConfigurationGroupsTest {
             ids.add(group.id());
         }
 
-        assertEquals(9, ids.size(), "组是闭集，九个");
+        assertEquals(9, ids.size(), "核心固定分组共九个");
     }
 
     @Test
     @DisplayName("取最长前缀：整段归一组时，其中单独指名的那一项归它自己那一组")
     void longestPrefixWins() {
         Map<String, ConfigurationGroup> contributed = new LinkedHashMap<>();
-        contributed.put("starbot.test.foo", ConfigurationGroups.COLLECT);
-        contributed.put("starbot.test.foo.logo", ConfigurationGroups.REPORT);
+        contributed.put("starbot.test.foo", ConfigurationGroup.COLLECT);
+        contributed.put("starbot.test.foo.logo", ConfigurationGroup.REPORT);
         ConfigurationGroups groups = ConfigurationGroups.of(List.of(() -> contributed));
 
         // 贡献者的前缀并进核心表之后，最长前缀跨合并表仍成立
-        assertEquals(ConfigurationGroups.COLLECT, groups.groupOf("starbot.test.foo.backup"));
-        assertEquals(ConfigurationGroups.REPORT, groups.groupOf("starbot.test.foo.logo"));
-        assertEquals(ConfigurationGroups.AUTH,
+        assertEquals(ConfigurationGroup.COLLECT, groups.groupOf("starbot.test.foo.backup"));
+        assertEquals(ConfigurationGroup.REPORT, groups.groupOf("starbot.test.foo.logo"));
+        assertEquals(ConfigurationGroup.AUTH,
                 groups.groupOf("novabot.core.config-ui.auth.password"));
-        assertEquals(ConfigurationGroups.SERVICE,
+        assertEquals(ConfigurationGroup.SERVICE,
                 groups.groupOf("server.port"));
     }
 
@@ -99,9 +99,9 @@ class ConfigurationGroupsTest {
     @DisplayName("两方申报同一前缀须抛 IllegalStateException")
     void duplicatePrefixAcrossPartiesIsRejected() {
         Map<String, ConfigurationGroup> first = new LinkedHashMap<>();
-        first.put("starbot.test.dup", ConfigurationGroups.COLLECT);
+        first.put("starbot.test.dup", ConfigurationGroup.COLLECT);
         Map<String, ConfigurationGroup> second = new LinkedHashMap<>();
-        second.put("starbot.test.dup", ConfigurationGroups.REPORT);
+        second.put("starbot.test.dup", ConfigurationGroup.REPORT);
 
         IllegalStateException ex = assertThrows(IllegalStateException.class,
                 () -> ConfigurationGroups.of(List.of(() -> first, () -> second)));
@@ -112,10 +112,10 @@ class ConfigurationGroupsTest {
     @DisplayName("前缀只在整段边界上命中，不吃掉名字更长的兄弟键")
     void prefixMatchesOnSegmentBoundary() {
         ConfigurationGroups groups = ConfigurationGroups.core();
-        assertEquals(ConfigurationGroups.SERVICE, groups.groupOf("novabot.core.network.read-timeout"));
-        assertEquals(ConfigurationGroups.SERVICE, groups.groupOf("novabot.core.network-thread.max-pool-size"));
+        assertEquals(ConfigurationGroup.SERVICE, groups.groupOf("novabot.core.network.read-timeout"));
+        assertEquals(ConfigurationGroup.SERVICE, groups.groupOf("novabot.core.network-thread.max-pool-size"));
         // 前缀本身也是一个键时照样命中：novabot.core.sender 是叶子，不是一段
-        assertEquals(ConfigurationGroups.PUSH, groups.groupOf("novabot.core.sender"));
+        assertEquals(ConfigurationGroup.PUSH, groups.groupOf("novabot.core.sender"));
         // 而它不该把名字以它开头的另一个键一起吃掉
         assertNull(groups.groupOf("novabot.core.senders-extra"),
                 "前缀吃掉了名字更长的兄弟键，那一项会被摆进一个跟它无关的组里");
@@ -134,9 +134,9 @@ class ConfigurationGroupsTest {
     @Test
     @DisplayName("组的序号就是它在表里的位次")
     void orderMatchesPosition() {
-        List<ConfigurationGroup> all = ConfigurationGroups.all();
+        List<ConfigurationGroup> all = ConfigurationGroups.core().all();
         for (int i = 0; i < all.size(); i++) {
-            assertEquals(i, ConfigurationGroups.orderOf(all.get(i)), all.get(i).id() + " 的序号不对");
+            assertEquals(i, ConfigurationGroups.core().orderOf(all.get(i)), all.get(i).id() + " 的序号不对");
         }
 
         List<String> prefixes = ConfigurationGroups.core().prefixes();

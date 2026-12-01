@@ -4,6 +4,14 @@
 
 ## console
 
+插件要把设置项放进设置页，可注册一个 `org.frostnova.nova.core.plugin.console.ConfigurationGroupContributor` Bean。在 `prefixes()` 中把配置键前缀映射到同包的 `ConfigurationGroup`。例如，设 `PREFIX` 为插件配置类的 `@ConfigurationProperties` 前缀，返回 `Map.of(PREFIX, ConfigurationGroup.PUSH)` 就能把该配置节归到「推送」。九个固定分组的常量都是 `ConfigurationGroup` 的公开字段。
+
+插件也可以创建自己的分组。例如，返回 `Map.of(PREFIX + ".archive", new ConfigurationGroup("archive", "归档", "场次存档的位置和保留时间。", false))`。最后一个参数为 `true` 时，整组放在高级选项中。新分组在固定九组之后按首次申报顺序排列，一个插件申报多组时可用 `LinkedHashMap` 指定先后。
+
+插件分组 id 必须符合 `[a-z][a-z0-9-]*`。设置页保留了 `ui`、`adv`、`members`、`ungrouped` 和所有以 `-advanced` 结尾的 id，使用这些名字或格式有误都会在启动时报出申报方和前缀。
+
+多个前缀可以使用同一个分组 id。标题、说明和高级标记必须一致，包括与固定分组同 id 的情况。定义有差异时，程序会在启动时报出 id 和申报双方。两处登记同一前缀也会报错。
+
 插件可注册 `org.frostnova.nova.core.plugin.console.RetiredConfigurationKeyContributor` Bean，申报撤销的键及提醒文字、撤销的前缀，以及迁移配置节的新旧前缀和叶子键改名说明。装有该插件时，核心会在启动完成后对命中的旧配置发出提醒。
 
 插件要读写主配置文件 `application.yml` 时注入 `org.frostnova.nova.core.plugin.console.ConfigurationFile`：`write` 写前留备份，`writeWithoutBackup` 只给把明文凭据换成哈希写回用，不留含明文的副本。要改 `datasource.json` 里某个推送通道的设置时注入 `org.frostnova.nova.core.plugin.console.PushTargetStore`，改完有变化即写盘。核心里的 `org.frostnova.nova.core.config.ui.ConfigurationFileService`、`org.frostnova.nova.core.service.DatasourceChannelStore` 是它们的内部实现，直接引用仍能用，但不保证兼容，请改为注入上面两个接口。

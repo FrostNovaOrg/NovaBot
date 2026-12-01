@@ -2,7 +2,6 @@ package org.frostnova.nova.adapter.onebot.config;
 
 import org.frostnova.nova.core.plugin.console.ConfigurationGroup;
 import org.frostnova.nova.core.plugin.console.ConfigurationGroupContributor;
-import org.frostnova.nova.core.config.ui.ConfigurationGroups;
 import org.frostnova.nova.core.plugin.NovaComponent;
 
 import java.util.LinkedHashMap;
@@ -20,17 +19,17 @@ public class OneBotConfigurationGroups implements ConfigurationGroupContributor 
     public Map<String, ConfigurationGroup> prefixes() {
         Map<String, ConfigurationGroup> prefixes = new LinkedHashMap<>();
         // 备用的全体提醒方案属于「怎么发」，不属于适配器的工程参数
-        prefixes.put(OneBotPrefixes.NAPCAT_EXT + ".enable-backup-at-all", ConfigurationGroups.PUSH);
-        prefixes.put(OneBotPrefixes.ADAPTER_ALERT, ConfigurationGroups.ALERT);
-        prefixes.put(OneBotPrefixes.ADAPTER_NAPCAT, ConfigurationGroups.SERVICE);
+        prefixes.put(OneBotPrefixes.NAPCAT_EXT + ".enable-backup-at-all", ConfigurationGroup.PUSH);
+        prefixes.put(OneBotPrefixes.ADAPTER_ALERT, ConfigurationGroup.ALERT);
+        prefixes.put(OneBotPrefixes.ADAPTER_NAPCAT, ConfigurationGroup.SERVICE);
         // 适配器这几段逐段登记而不写一条 novabot.adapter.onebot 兜底：
         // 兜底会让此后每一个新加的适配器配置项自动落进折起来的高级区，且没有任何东西会提起这件事
-        prefixes.put(OneBotPrefixes.ADAPTER + ".base-url", ConfigurationGroups.SERVICE);
-        prefixes.put(OneBotPrefixes.ADAPTER + ".senders", ConfigurationGroups.SERVICE);
-        prefixes.put(OneBotPrefixes.ADAPTER + ".security", ConfigurationGroups.SERVICE);
-        prefixes.put(OneBotPrefixes.ADAPTER + ".websocket-thread", ConfigurationGroups.SERVICE);
-        prefixes.put(OneBotPrefixes.ADAPTER + ".detect", ConfigurationGroups.SERVICE);
-        prefixes.put(OneBotPrefixes.ADAPTER + ".extension", ConfigurationGroups.SERVICE);
+        prefixes.put(OneBotPrefixes.ADAPTER + ".base-url", ConfigurationGroup.SERVICE);
+        prefixes.put(OneBotPrefixes.ADAPTER + ".senders", ConfigurationGroup.SERVICE);
+        prefixes.put(OneBotPrefixes.ADAPTER + ".security", ConfigurationGroup.SERVICE);
+        prefixes.put(OneBotPrefixes.ADAPTER + ".websocket-thread", ConfigurationGroup.SERVICE);
+        prefixes.put(OneBotPrefixes.ADAPTER + ".detect", ConfigurationGroup.SERVICE);
+        prefixes.put(OneBotPrefixes.ADAPTER + ".extension", ConfigurationGroup.SERVICE);
         return prefixes;
     }
 }
