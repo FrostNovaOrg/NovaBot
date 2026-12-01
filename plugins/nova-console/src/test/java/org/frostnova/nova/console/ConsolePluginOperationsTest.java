@@ -42,8 +42,11 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 class ConsolePluginOperationsTest {
     @TempDir Path directory;
 
-    /** 与本插件控制器同样的路径模式；只回成功，不碰任何状态 */
-    @RestController static class Endpoints {
+    /**
+     * 与本插件控制器同样的路径模式，只回成功。依附测试实例，让插件的组件扫描跳过它。
+     */
+    @RestController
+    private class Endpoints {
         @PostMapping({"/config/api/push/toggle", "/config/api/templates", "/config/api/state/command",
                 "/config/api/state/commands", "/config/api/state/revenue", "/config/api/state/quiet",
                 "/config/api/state/subscription", "/config/api/state/binding",
