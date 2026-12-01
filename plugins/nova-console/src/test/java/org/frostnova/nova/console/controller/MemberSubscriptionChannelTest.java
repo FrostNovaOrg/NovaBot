@@ -1,5 +1,6 @@
 package org.frostnova.nova.console.controller;
 
+import org.frostnova.nova.console.ConsolePluginPermissions;
 import com.alibaba.fastjson2.JSONArray;
 import com.alibaba.fastjson2.JSONObject;
 import org.frostnova.nova.core.command.CommandDispatcher;
@@ -86,11 +87,12 @@ class MemberSubscriptionChannelTest {
         ReflectionTestUtils.setField(runtime, "configured", new ConfigUiConfiguredUsers(properties));
         var platforms = mock(DataSourceServiceRegistry.class);
         when(platforms.platforms()).thenReturn(List.of("bilibili"));
-        var advice = new ConfigUiMemberBodyAdvice(platforms, ConfigUiPermissions.core());
+        var advice = new ConfigUiMemberBodyAdvice(platforms, ConfigUiPermissions.merge(List.of(new ConsolePluginPermissions())));
         if (Arrays.stream(ConfigUiMemberBodyAdvice.class.getDeclaredFields()).anyMatch(field -> field.getName().equals("configured")))
             ReflectionTestUtils.setField(advice, "configured", new ConfigUiConfiguredUsers(properties));
         mvc = MockMvcBuilders.standaloneSetup(runtime)
-                .addInterceptors(new ConfigUiApiInterceptor(mock(ConfigUiAuthService.class), properties, platforms))
+                .addInterceptors(new ConfigUiApiInterceptor(mock(ConfigUiAuthService.class), properties, platforms,
+                        ConfigUiPermissions.merge(List.of(new ConsolePluginPermissions()))))
                 .setControllerAdvice(advice).build();
     }
 

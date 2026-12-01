@@ -1,5 +1,6 @@
 package org.frostnova.nova.console.assistant;
 
+import org.frostnova.nova.console.ConsolePluginPermissions;
 import org.frostnova.nova.core.plugin.console.ConfigUiAccount;
 import org.frostnova.nova.core.plugin.report.AssistantChartRenderer;
 import jakarta.servlet.Filter;
@@ -2964,7 +2965,8 @@ class AssistantAskServiceTest {
         when(registry.platforms()).thenReturn(List.of("bilibili"));
         return MockMvcBuilders.standaloneSetup(new AssistantAskController(service, local,
                 consoleData, consoleDirectory, consoleNames, consoleArchive)).addFilters(filters).addInterceptors(
-                new ConfigUiApiInterceptor(mock(ConfigUiAuthService.class), null, registry)).build();
+                new ConfigUiApiInterceptor(mock(ConfigUiAuthService.class), null, registry,
+                        ConfigUiPermissions.merge(List.of(new ConsolePluginPermissions())))).build();
     }
 
     @ParameterizedTest @ValueSource(booleans = {true, false})

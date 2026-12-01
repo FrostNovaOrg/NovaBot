@@ -1,5 +1,6 @@
 package org.frostnova.nova.console.controller;
 
+import org.frostnova.nova.console.ConsolePluginPermissions;
 import org.frostnova.nova.core.plugin.console.ConfigUiAccount;
 import com.alibaba.fastjson2.JSONObject;
 import org.frostnova.nova.core.config.ui.*;
@@ -31,8 +32,9 @@ class ConfigUiMemberBodyAccessTest {
     private AtSubscriptionService subscriptions;
     private BilibiliLiveReportPreviewPainter painter;
 
-    // 报告预览的权限由报告插件申报
-    private static final ConfigUiPermissions PERMISSIONS = ConfigUiPermissions.merge(List.of(new ReportConsolePermissions()));
+    // 报告预览的权限由报告插件申报，查主播与订阅名单由本插件申报
+    private static final ConfigUiPermissions PERMISSIONS = ConfigUiPermissions.merge(
+            List.of(new ReportConsolePermissions(), new ConsolePluginPermissions()));
 
     @org.junit.jupiter.api.io.TempDir java.nio.file.Path dir;
 

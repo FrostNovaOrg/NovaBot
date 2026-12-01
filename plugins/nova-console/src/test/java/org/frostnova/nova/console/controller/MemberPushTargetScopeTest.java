@@ -1,5 +1,7 @@
 package org.frostnova.nova.console.controller;
 
+import org.frostnova.nova.console.ConsolePluginPermissions;
+import org.frostnova.nova.core.config.ui.ConfigUiPermissions;
 import com.alibaba.fastjson2.JSONArray;
 import com.alibaba.fastjson2.JSONObject;
 import org.frostnova.nova.core.config.NovaCoreProperties;
@@ -114,7 +116,8 @@ class MemberPushTargetScopeTest {
         reports = mock(WeeklyReportDeliveryService.class);
         when(reports.trial(anyString(), anyLong(), any())).thenReturn(JSONObject.of("code", 0));
         mvc = MockMvcBuilders.standaloneSetup(config, targetsController(source), new WeeklyReportPushController(reports))
-                .addInterceptors(new ConfigUiApiInterceptor(mock(ConfigUiAuthService.class), properties, platforms)).build();
+                .addInterceptors(new ConfigUiApiInterceptor(mock(ConfigUiAuthService.class), properties, platforms,
+                        ConfigUiPermissions.merge(List.of(new ConsolePluginPermissions())))).build();
     }
 
     private ConfigUiPushTargetsController targetsController(AbstractDataSource source) {

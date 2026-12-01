@@ -401,6 +401,7 @@ META-INF/spring-configuration-metadata.json
 | 控制台词表 | `plugin/console/ConsoleVocabulary` | `OneBotConsoleVocabulary`（onebot-adapter） | 控制台上的平台词（`bot.platform` 一族）由平台插件供，核心界面只写中性兜底 |
 | 消息出口 | `service/NovaSenderService` 登记的 `model/Sender` | `OneBotController`（onebot-adapter） | 推送平台向核心登记出口，核心按名字投递 |
 | REST 接口 | 无专用接口：`@RestController` 照常写，仍需 `@NovaComponent` | `BilibiliReportLayoutController`（nova-report）、`OneBotTargetController`（onebot-adapter） | 插件 jar 里的控制器与核心的合在同一个 Web 服务里 |
+| 控制台接口访问档 | `plugin/console/ConfigUiPermissionProvider` | 每个有控制台接口的插件一个，如 `ConsolePluginPermissions`（nova-console）、`ReportConsolePermissions`（nova-report） | 给自己 `/config` 下的接口申报成员能用到哪一步，见下文 |
 
 `config-ui-pages/<script>` 对 `setup_step` 槽须 `export function render(host, ctx)`（把这一步画进 host）与 `export async function done(ctx)` → boolean（这一步成立了没有）；`ctx`＝`{status, login, api, pickTargets}`（`api` 即初始设置页现用的请求函数，`pickTargets(keys)` 把这一步选中的推送目标交回向导，供小结那几行用）。四个可选导出：
 
@@ -410,6 +411,15 @@ META-INF/spring-configuration-metadata.json
 - `export function doneLink(ctx)` → `{text, href}` 或 null：向导走完那一屏上多一个去处。地址由这一页自己拼——核心抄一份的话，两份分叉的那天点进去会落到别处，而屏幕上看不出任何异常。
 
 装不上时该步 `done` 恒假，界面画一句「这一步的界面没装上」，不让整页失败。
+
+**控制台接口的访问档**：插件的控制器路径在 `/config` 之下时，实现 `ConfigUiPermissionProvider` 并用 `@NovaComponent` 注册，按「方法 + 路径模式」逐条申报，启动时与核心的表合成一张。四档：
+
+- `EVERYONE`：登录了的成员都能用，返回给谁都一样。
+- `FILTERED`：成员能用，但只交出这位成员该看到的那部分由接口自己负责，核心原样放行。
+- `STREAMER`：只针对一位主播，须带主播取法（路径 `PATH`、查询参数 `QUERY`，或请求体里的 `LOOKUP`、`SUBSCRIPTION`、`PREVIEW`）；不是这位成员名下的主播，一律回 404「没有这位主播」。
+- `ADMIN`：只给管理员。
+
+没申报的接口一律只给管理员；管理员不受这张表限制，未登录一律 401。**只能申报自己的接口**：启动时核对处理每条路径的控制器与申报类是否出自同一个 jar（从目录运行时是同一个类目录），给核心或别的插件的接口申报、两处申报同一条，都会让启动失败并写明是哪一条。往推送通道发东西的接口，在按路径取主播的 `STREAMER` 申报后加 `.toOwnChannelOnly()`：核心再核查询参数 `pushPlatform`、`type`、`num` 指的是这位主播已保存的通道，不是的回 403「只能发送到这位主播自己的通道」；这个标记加在别的申报上同样启动失败。细节见该接口的文档注释。
 
 这张表不改变第 1 节定下的依赖方向：核心只保管清单上的接口，不认识任何一个具体平台。
 

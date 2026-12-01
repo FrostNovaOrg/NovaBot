@@ -32,6 +32,8 @@ import java.util.Map;
 @ConditionalOnProperty(name = "novabot.core.config-ui.enabled", havingValue = "true", matchIfMissing = true)
 public class ConfigUiApiInterceptor implements HandlerInterceptor, WebMvcConfigurer {
     public static final String MEMBER_DENIED = "成员不能使用这一项";
+    /** 带通道标记的接口，成员指的通道不是这位主播的 */
+    public static final String OWN_CHANNEL_ONLY = "只能发送到这位主播自己的通道";
     static final String SESSION_CHECK_USED = "novabot.config-ui.session-check-used";
     private static final String CONNECTION_INSTRUCTIONS = "如用 NovaBot 会话接入管理后端，请将代理的会话检查地址改为 /config/api/admin-session-check"
             + "（有部署前缀时，例如 /novabot，填写 /novabot/config/api/admin-session-check），"
@@ -107,10 +109,9 @@ public class ConfigUiApiInterceptor implements HandlerInterceptor, WebMvcConfigu
         if (!ConfigUiStreamerId.owns(account, platform, uid, platforms.platforms())) {
             return reject(request, response, 404, ConfigUiMemberBodyAdvice.MISSING_STREAMER);
         }
-        if ((path.equals(ConsolePaths.BASE_PATH + "/api/weekly-report/{platform}/{uid}/trial")
-                || path.equals(ConsolePaths.BASE_PATH + "/api/live-report/{platform}/{uid}/send-latest"))
-                && !ownTarget(platform, uid, request)) {
-            return reject(request, response, 403, "只能发送到这位主播自己的通道");
+        // 申报带了通道标记的（只会是按路径取主播的那种）：查询参数指的通道也得是这位主播的
+        if (rule.ownChannelOnly() && !ownTarget(platform, uid, request)) {
+            return reject(request, response, 403, OWN_CHANNEL_ONLY);
         }
         return true;
     }

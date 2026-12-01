@@ -7,6 +7,7 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.beans.factory.SmartInitializingSingleton;
+import org.springframework.util.ClassUtils;
 import org.springframework.web.bind.annotation.RequestMethod;
 import org.springframework.web.method.HandlerMethod;
 import org.springframework.web.servlet.mvc.method.RequestMappingInfo;
@@ -27,6 +28,8 @@ import java.util.TreeMap;
  * 在全部单例建好之后、对外服务之前跑：
  * <ul>
  *   <li>插件申报的接口在运行中找不到：告警写明申报类与那一条，不拦启动。</li>
+ *   <li>插件申报的接口由别处的控制器处理：启动失败。插件只能申报自己的接口，
+ *       处理这条路径的控制器与申报类必须出自同一处代码来源，判法见 {@link #origin}。</li>
  *   <li>登记为「主播在请求体里」（LOOKUP／SUBSCRIPTION／PREVIEW）的接口，请求体却不是
  *       {@link ConfigUiMemberBodyAdvice} 核得了的那种：启动失败。核心的登记与插件的申报一样查。</li>
  * </ul>
@@ -76,6 +79,17 @@ public final class ConfigUiPermissionCheck implements SmartInitializingSingleton
             if (!handlers.containsKey(key)) {
                 warnings.add("控制台接口权限申报找不到对应的接口：" + source + " 申报的「" + key
                         + "」在运行中没有这个接口（路径写错或接口已删除），这条申报不起作用");
+                return;
+            }
+            Class<?> declaring = permissions.declaringType(key);
+            String own = declaring == null ? null : origin(declaring);
+            for (HandlerMethod handler : handlers.get(key)) {
+                String actual = origin(handler.getBeanType());
+                if (own != null && own.equals(actual)) continue;
+                failures.add("控制台接口权限申报越界：" + source + " 申报了「" + key + "」，实际处理它的是 "
+                        + handler.getBeanType().getName() + "#" + handler.getMethod().getName()
+                        + "，与申报类不在同一个程序包里（申报类来自 " + own + "，处理类来自 " + actual
+                        + "）。插件只能申报自己的接口，别人的接口由别人申报");
             }
         });
         permissions.entries().forEach((key, rule) -> {
@@ -91,6 +105,22 @@ public final class ConfigUiPermissionCheck implements SmartInitializingSingleton
             }
         });
         return new Findings(List.copyOf(warnings), List.copyOf(failures));
+    }
+
+    /**
+     * 一个类出自哪一处代码：它的 {@code CodeSource} 位置
+     * <p>
+     * 从打好的包运行时，各插件各是一个 jar（发行包里是 {@code plugins/} 下的文件，装在 {@code BOOT-INF/lib/} 里的也各算一个），
+     * 位置就是那个 jar；从目录运行时（开发时直接跑、Maven 在打包之前跑测试），位置是那个模块的类目录。
+     * 两种情况下，同一个插件的类位置相同，不同插件的类位置不同。CGLIB 代理按被代理的原类算。
+     * @param type 类
+     * @return 位置的文字形式；取不到时为 {@code null}，与任何位置都不算同一处
+     */
+    static String origin(Class<?> type) {
+        var domain = ClassUtils.getUserClass(type).getProtectionDomain();
+        var source = domain == null ? null : domain.getCodeSource();
+        var location = source == null ? null : source.getLocation();
+        return location == null ? null : location.toExternalForm();
     }
 
     /**

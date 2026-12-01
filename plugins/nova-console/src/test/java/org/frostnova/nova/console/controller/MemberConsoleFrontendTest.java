@@ -1,5 +1,6 @@
 package org.frostnova.nova.console.controller;
 
+import org.frostnova.nova.console.ConsolePluginPermissions;
 import org.frostnova.nova.core.plugin.console.ConfigUiAccount;
 import org.frostnova.nova.core.config.ui.*;
 import org.frostnova.nova.core.config.ui.auth.*;
@@ -71,7 +72,8 @@ class MemberConsoleFrontendTest {
         for (var bean : scanner.findCandidateComponents("org.frostnova.nova"))
             if (!bean.getBeanClassName().contains("$")) controllers.add(mock(Class.forName(bean.getBeanClassName())));
         var mvc = MockMvcBuilders.standaloneSetup(controllers.toArray())
-                .addInterceptors(new ConfigUiApiInterceptor(mock(ConfigUiAuthService.class), null, platforms)).build();
+                .addInterceptors(new ConfigUiApiInterceptor(mock(ConfigUiAuthService.class), null, platforms,
+                        ConfigUiPermissions.merge(List.of(new ConsolePluginPermissions())))).build();
         var member = new ConfigUiAccount("member-a", ConfigUiAccount.Role.MEMBER, ConfigUiAccount.Status.ENABLED,
                 "Member A", null, null, null, List.of("bilibili:71001"), Instant.EPOCH, null, true);
         var failures = new ArrayList<String>();

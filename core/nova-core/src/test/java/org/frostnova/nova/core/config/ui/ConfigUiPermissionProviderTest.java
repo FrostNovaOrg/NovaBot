@@ -14,6 +14,9 @@ import org.frostnova.nova.core.config.ui.auth.ConfigUiAuthService;
 import org.frostnova.nova.core.datasource.DataSourceServiceRegistry;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.slf4j.LoggerFactory;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -26,6 +29,8 @@ import org.springframework.web.bind.annotation.*;
 import org.springframework.web.context.support.AnnotationConfigWebApplicationContext;
 import org.springframework.web.servlet.config.annotation.EnableWebMvc;
 
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
@@ -246,6 +251,179 @@ class ConfigUiPermissionProviderTest {
         String optional = startupFailure(MapBodyController.class, DeclaresOptionalBody.class);
         assertTrue(optional.contains("POST " + BASE + "/optional-lookup"), optional);
         assertTrue(optional.contains("必填"), optional);
+    }
+
+    // —— 只能申报自己的接口 ——
+
+    @RestController static class OtherPluginController {
+        @PostMapping(BASE + "/other/reset") String reset() { return "{}"; }
+    }
+
+    static class OpensOtherPluginsReset implements ConfigUiPermissionProvider {
+        @Override public List<Permission> permissions() { return List.of(Permission.everyone("POST", BASE + "/other/reset")); }
+    }
+
+    // 一个插件把另一个插件只给管理员的接口申报成人人可用：成员碰到了不该碰的。
+    // 两种运行方式各走一遍：各插件各是一个 jar（发行包），各插件各是一个类目录（从目录运行）。必须启动失败
+    @ParameterizedTest @ValueSource(booleans = {true, false})
+    void pluginDeclaringAnotherPluginsEndpointFailsStartup(boolean jar, @TempDir Path dir) throws Exception {
+        Class<?> controller = installed(dir.resolve("other-plugin"), jar, OtherPluginController.class)[0];
+        Class<?> thief = installed(dir.resolve("thief-plugin"), jar, OpensOtherPluginsReset.class)[0];
+        String failure = startupFailure(controller, thief);
+        assertTrue(failure.contains(OpensOtherPluginsReset.class.getName()), failure);
+        assertTrue(failure.contains("POST " + BASE + "/other/reset"), failure);
+        assertTrue(failure.contains(OtherPluginController.class.getName() + "#reset"), failure);
+        assertTrue(failure.contains("插件只能申报自己的接口"), failure);
+        // 从目录运行时也一样：申报类在测试类目录里，接口在另一个类目录里
+        String fromDirectory = startupFailure(installed(dir.resolve("other-classes"), false, OtherPluginController.class)[0],
+                OpensOtherPluginsReset.class);
+        assertTrue(fromDirectory.contains(OpensOtherPluginsReset.class.getName()), fromDirectory);
+        assertTrue(fromDirectory.contains(OtherPluginController.class.getName() + "#reset"), fromDirectory);
+    }
+
+    // 插件在自己的 jar 里申报自己的接口，却被误判成越界：成员本该能用的接口让整个程序起不来
+    @ParameterizedTest @ValueSource(booleans = {true, false})
+    void pluginDeclaringItsOwnEndpointFromItsOwnPackageStarts(boolean jar, @TempDir Path dir) throws Exception {
+        var mvc = start(installed(dir.resolve("sample-plugin"), jar, SampleController.class, SamplePermissions.class));
+        as(mvc, MEMBER, get(BASE + "/options")).andExpect(status().isOk());
+        as(mvc, MEMBER, post(BASE + "/reset")).andExpect(status().isForbidden());
+    }
+
+    /**
+     * 把几个类原样拷进一个独立的 jar（或类目录），用只从那里装这几个类的类加载器装进来：模拟各插件各是一个包文件
+     * <p>
+     * 内嵌类连同外层类一起拷、一起从那里装：JVM 要内嵌类与外层类出自同一个类加载器，才认它们是一家。
+     * @return 装进来的类，与参数同序
+     */
+    private static Class<?>[] installed(Path where, boolean jar, Class<?>... types) throws Exception {
+        var copied = new java.util.LinkedHashSet<Class<?>>();
+        for (Class<?> type : types) {
+            for (Class<?> c = type; c != null; c = c.getEnclosingClass()) copied.add(c);
+        }
+        var names = new java.util.HashSet<String>();
+        for (Class<?> type : copied) names.add(type.getName());
+        java.net.URL url;
+        if (jar) {
+            Path file = Path.of(where + ".jar");
+            try (var out = new java.util.jar.JarOutputStream(Files.newOutputStream(file))) {
+                for (Class<?> type : copied) {
+                    out.putNextEntry(new java.util.jar.JarEntry(type.getName().replace('.', '/') + ".class"));
+                    out.write(bytes(type));
+                    out.closeEntry();
+                }
+            }
+            url = file.toUri().toURL();
+        } else {
+            for (Class<?> type : copied) {
+                Path file = where.resolve(type.getName().replace('.', '/') + ".class");
+                Files.createDirectories(file.getParent());
+                Files.write(file, bytes(type));
+            }
+            url = where.toUri().toURL();
+        }
+        var loader = new java.net.URLClassLoader(new java.net.URL[]{url}, ConfigUiPermissionProviderTest.class.getClassLoader()) {
+            @Override protected Class<?> loadClass(String name, boolean resolve) throws ClassNotFoundException {
+                if (!names.contains(name)) return super.loadClass(name, resolve);
+                synchronized (getClassLoadingLock(name)) {
+                    Class<?> loaded = findLoadedClass(name);
+                    return loaded != null ? loaded : findClass(name);
+                }
+            }
+        };
+        var result = new Class<?>[types.length];
+        for (int i = 0; i < types.length; i++) {
+            result[i] = loader.loadClass(types[i].getName());
+            assertEquals(url.toExternalForm(), result[i].getProtectionDomain().getCodeSource().getLocation().toExternalForm());
+        }
+        return result;
+    }
+
+    private static byte[] bytes(Class<?> type) throws java.io.IOException {
+        try (var in = type.getClassLoader().getResourceAsStream(type.getName().replace('.', '/') + ".class")) {
+            return in.readAllBytes();
+        }
+    }
+
+    // —— 只许发到这位主播自己的通道 ——
+
+    @RestController static class SendController {
+        @PostMapping(BASE + "/streamers/{platform}/{uid}/send")
+        String send(@PathVariable("platform") String platform, @PathVariable("uid") long uid,
+                    @RequestParam("pushPlatform") String pushPlatform, @RequestParam("type") int type,
+                    @RequestParam("num") long num) { return "{}"; }
+    }
+
+    static class SendToOwnChannelOnly implements ConfigUiPermissionProvider {
+        @Override public List<Permission> permissions() {
+            return List.of(Permission.streamer("POST", BASE + "/streamers/{platform}/{uid}/send", Subject.PATH).toOwnChannelOnly());
+        }
+    }
+
+    static class SendAnywhere implements ConfigUiPermissionProvider {
+        @Override public List<Permission> permissions() {
+            return List.of(Permission.streamer("POST", BASE + "/streamers/{platform}/{uid}/send", Subject.PATH));
+        }
+    }
+
+    private MockMvc startWithChannels(Path dir, Class<?> permissions) throws Exception {
+        var mvc = start(SendController.class, permissions);
+        Path datasource = dir.resolve("datasource.json");
+        Files.writeString(datasource, """
+                [{"platform":"bilibili","uid":1,"targets":[{"platform":"qq-onebot","type":1,"num":1001}]},
+                 {"platform":"bilibili","uid":2,"targets":[{"platform":"qq-onebot","type":1,"num":2002}]}]
+                """);
+        context.getBean(NovaCoreProperties.class).getDatasource().setJsonPath(datasource.toString());
+        return mvc;
+    }
+
+    private static org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder send(String uid, String... query) {
+        var request = post(BASE + "/streamers/bilibili/" + uid + "/send");
+        for (int i = 0; i + 1 < query.length; i += 2) request.param(query[i], query[i + 1]);
+        return request;
+    }
+
+    // 插件标了「只许发到这位主播自己的通道」，成员却能把东西发到别人的群里
+    @Test void memberSendsToAChannelThatIsNotTheStreamers(@TempDir Path dir) throws Exception {
+        var mvc = startWithChannels(dir, SendToOwnChannelOnly.class);
+        assertTrue(context.getBean(ConfigUiPermissions.class).entries().get("POST " + BASE + "/streamers/{platform}/{uid}/send").ownChannelOnly());
+        as(mvc, MEMBER, send("1", "pushPlatform", "qq-onebot", "type", "1", "num", "1001")).andExpect(status().isOk());
+        var refused = List.of(
+                send("1", "pushPlatform", "qq-onebot", "type", "1", "num", "2002"),
+                send("1", "pushPlatform", "other", "type", "1", "num", "1001"),
+                send("1", "pushPlatform", "qq-onebot", "type", "0", "num", "1001"),
+                send("1", "pushPlatform", "qq-onebot", "type", "1"),
+                send("1", "pushPlatform", "qq-onebot", "type", "x", "num", "1001"));
+        for (var request : refused) {
+            as(mvc, MEMBER, request).andExpect(status().isForbidden())
+                    .andExpect(jsonPath("$.message").value(ConfigUiApiInterceptor.OWN_CHANNEL_ONLY));
+        }
+        // 主播不是本人的照旧先回「没有这位主播」，不透露通道归属；管理员不受通道限制
+        as(mvc, MEMBER, send("2", "pushPlatform", "qq-onebot", "type", "1", "num", "2002")).andExpect(status().isNotFound());
+        as(mvc, ADMIN, send("1", "pushPlatform", "qq-onebot", "type", "1", "num", "9999")).andExpect(status().isOk());
+        // 没标的接口不核通道：标记只对申报了它的那一条起作用
+        var unmarked = startWithChannels(dir, SendAnywhere.class);
+        as(unmarked, MEMBER, send("1", "pushPlatform", "qq-onebot", "type", "1", "num", "2002")).andExpect(status().isOk());
+    }
+
+    static class MarksALookup implements ConfigUiPermissionProvider {
+        @Override public List<Permission> permissions() {
+            return List.of(Permission.streamer("POST", BASE + "/preview", Subject.PREVIEW).toOwnChannelOnly());
+        }
+    }
+
+    static class MarksAnAdminEndpoint implements ConfigUiPermissionProvider {
+        @Override public List<Permission> permissions() {
+            return List.of(new Permission("POST", BASE + "/reset", Access.ADMIN, Subject.NONE, true));
+        }
+    }
+
+    // 通道标记加在认不出主播的申报上：核心无从核起，成员的请求等于没人核通道。必须启动失败并说明原因
+    @Test void ownChannelMarkOutsideStreamerFromPathFailsStartup() {
+        for (Class<?> provider : List.of(MarksALookup.class, MarksAnAdminEndpoint.class)) {
+            String failure = startupFailure(SampleController.class, provider);
+            assertTrue(failure.contains(provider.getName()), failure);
+            assertTrue(failure.contains("只能用在按路径取主播的 STREAMER 档上"), failure);
+        }
     }
 
     // —— 申报本身写错 ——
