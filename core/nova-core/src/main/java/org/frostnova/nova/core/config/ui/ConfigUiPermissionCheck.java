@@ -25,11 +25,15 @@ import java.util.TreeMap;
 /**
  * 启动时把合成后的权限表与实际装上的接口对一遍
  * <p>
- * 在全部单例建好之后、对外服务之前跑：
+ * 在全部单例建好之后、对外服务之前跑。接口按「方法 + 路径模式」字面归（{@link #handlers}），
+ * {@code params}、{@code headers} 这类附加条件不看，带了附加条件的处理方法照样归进同一条：
  * <ul>
+ *   <li>核心的表里登记的接口由核心以外的代码处理：启动失败。核心的表只管核心自己的接口，
+ *       插件的控制器映射到核心已登记的路径上，就沿用了核心那一条的权限档位。</li>
  *   <li>插件申报的接口在运行中找不到：告警写明申报类与那一条，不拦启动。</li>
  *   <li>插件申报的接口由别处的控制器处理：启动失败。插件只能申报自己的接口，
- *       处理这条路径的控制器与申报类必须出自同一处代码来源，判法见 {@link #origin}。</li>
+ *       处理这条路径的控制器与申报类必须出自同一处代码来源，判法见 {@link #origin}。
+ *       申报类自己也处理这条时，报错指向占了这条路径的那个处理类。</li>
  *   <li>登记为「主播在请求体里」（LOOKUP／SUBSCRIPTION／PREVIEW）的接口，请求体却不是
  *       {@link ConfigUiMemberBodyAdvice} 核得了的那种：启动失败。核心的登记与插件的申报一样查。</li>
  * </ul>
@@ -75,6 +79,17 @@ public final class ConfigUiPermissionCheck implements SmartInitializingSingleton
         Map<String, List<HandlerMethod>> handlers = handlers(handlerMethods);
         var warnings = new ArrayList<String>();
         var failures = new ArrayList<String>();
+        String core = coreOrigin();
+        for (String key : ConfigUiPermissions.coreEntries().keySet()) {
+            for (HandlerMethod handler : handlers.getOrDefault(key, List.of())) {
+                String actual = origin(handler.getBeanType());
+                if (core != null && core.equals(actual)) continue;
+                failures.add("控制台接口权限越界：核心的权限表登记了「" + key + "」，实际处理它的有 " + describe(handler)
+                        + "，不是核心的代码（处理类来自 " + actual + "，核心来自 " + core
+                        + "）。这个处理方法落在核心已登记的路径上，沿用了核心那一条的权限档位；"
+                        + "插件的接口换一条自己的路径，由插件自己申报");
+            }
+        }
         permissions.declarations().forEach((key, source) -> {
             if (!handlers.containsKey(key)) {
                 warnings.add("控制台接口权限申报找不到对应的接口：" + source + " 申报的「" + key
@@ -82,15 +97,8 @@ public final class ConfigUiPermissionCheck implements SmartInitializingSingleton
                 return;
             }
             Class<?> declaring = permissions.declaringType(key);
-            String own = declaring == null ? null : origin(declaring);
-            for (HandlerMethod handler : handlers.get(key)) {
-                String actual = origin(handler.getBeanType());
-                if (own != null && own.equals(actual)) continue;
-                failures.add("控制台接口权限申报越界：" + source + " 申报了「" + key + "」，实际处理它的是 "
-                        + handler.getBeanType().getName() + "#" + handler.getMethod().getName()
-                        + "，与申报类不在同一个程序包里（申报类来自 " + own + "，处理类来自 " + actual
-                        + "）。插件只能申报自己的接口，别人的接口由别人申报");
-            }
+            failures.addAll(ownership("控制台接口权限", key, source, declaring == null ? null : origin(declaring),
+                    handlers.get(key)));
         });
         permissions.entries().forEach((key, rule) -> {
             if (rule.access() != Access.STREAMER || !BODY_SUBJECTS.contains(rule.subject())) return;
@@ -105,6 +113,47 @@ public final class ConfigUiPermissionCheck implements SmartInitializingSingleton
             }
         });
         return new Findings(List.copyOf(warnings), List.copyOf(failures));
+    }
+
+    /**
+     * 插件的一条申报核归属：处理这条「方法 + 路径模式」的方法，都得与申报类出自同一处代码
+     * <p>
+     * 处理它的方法里有申报类那一处的：别处的那几个是占了申报方路径的，报错指向占路径的处理类。
+     * 一个也没有：申报的是别人的接口，报错指向申报类。
+     * @param kind     哪一种申报，写在报错开头，例如「控制台接口权限」
+     * @param key      方法 + 空格 + 路径模式
+     * @param source   申报类的类名
+     * @param own      申报类的位置（{@link #origin}）
+     * @param handlers 实际处理这条的方法
+     * @return 该让启动失败的，没有时为空
+     */
+    static List<String> ownership(String kind, String key, String source, String own, List<HandlerMethod> handlers) {
+        boolean handledByOwn = own != null && handlers.stream().anyMatch(handler -> own.equals(origin(handler.getBeanType())));
+        var failures = new ArrayList<String>();
+        for (HandlerMethod handler : handlers) {
+            String actual = origin(handler.getBeanType());
+            if (own != null && own.equals(actual)) continue;
+            if (handledByOwn) {
+                failures.add(kind + "路径被占：" + describe(handler) + "（来自 " + actual + "）也处理「" + key
+                        + "」，这条路径是 " + source + " 申报的（申报类来自 " + own
+                        + "）。占了别人已申报的路径，就沿用了别人的那条申报；改这个处理类的映射，换一条自己的路径");
+            } else {
+                failures.add(kind + "申报越界：" + source + " 申报了「" + key + "」，实际处理它的是 " + describe(handler)
+                        + "，与申报类不在同一个程序包里（申报类来自 " + own + "，处理类来自 " + actual
+                        + "）。插件只能申报自己的接口，别人的接口由别人申报");
+            }
+        }
+        return failures;
+    }
+
+    /** 报错里写的处理方法：类名 + # + 方法名 */
+    static String describe(HandlerMethod handler) {
+        return handler.getBeanType().getName() + "#" + handler.getMethod().getName();
+    }
+
+    /** 核心自己的代码在哪：取核心一个类的位置（{@link #origin}），核心的控制器都与它同处 */
+    static String coreOrigin() {
+        return origin(ConfigUiPermissionCheck.class);
     }
 
     /**

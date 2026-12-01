@@ -9,6 +9,7 @@ import java.util.regex.Pattern;
  * 固定动作名与路由对应；从不把原始 URL 或查询串当作说明写盘。
  * <p>
  * 这里只登记核心自己的接口；插件的接口由插件经 {@link ConfigUiOperationProvider} 申报，先于这张表匹配。
+ * 启动时 {@link ConfigUiOperationCheck} 核对：这里的每一条都得由核心自己的代码处理，插件的申报不得与这里的重复。
  */
 final class ConfigUiOperationCatalog {
     /** 这次请求命中的插件申报（{@link Entry}） */
@@ -23,6 +24,11 @@ final class ConfigUiOperationCatalog {
                  String description, boolean actionOnly) {
         Action action(Map<String, String> values) {
             return new Action(name, description, values, actionOnly);
+        }
+
+        /** 与权限表同样的键：方法 + 空格 + 路径模式，启动核对据它找处理方法（见 {@link ConfigUiOperationCheck}） */
+        String key() {
+            return method + " " + route;
         }
 
         boolean matches(HttpServletRequest request) {
@@ -104,10 +110,20 @@ final class ConfigUiOperationCatalog {
         ENTRIES.add(entry(method, route, name, description, false));
     }
 
+    /** 核心自己登记的条目，不含任何插件的申报 */
+    static List<Entry> coreEntries() {
+        return Collections.unmodifiableList(ENTRIES);
+    }
+
     /** 插件申报的条目：四个参数的写法只记动作，加了 {@code withTarget()} 的与核心条目一样记对象 */
     static List<Entry> pluginEntries(List<ConfigUiOperationProvider> providers) {
         return providers.stream().flatMap(provider -> provider.operations().stream())
-                .map(op -> entry(op.method(), op.route(), op.name(), op.description(), !op.recordsTarget())).toList();
+                .map(ConfigUiOperationCatalog::entry).toList();
+    }
+
+    /** 插件申报的一条转成条目 */
+    static Entry entry(ConfigUiOperationProvider.Operation op) {
+        return entry(op.method(), op.route(), op.name(), op.description(), !op.recordsTarget());
     }
 
     private static Entry entry(String method, String route, String name, String description, boolean actionOnly) {

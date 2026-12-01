@@ -1,9 +1,12 @@
 package org.frostnova.nova.console;
 
+import org.frostnova.nova.core.config.ui.ConfigUiOperationCheck;
 import org.frostnova.nova.core.config.ui.ConfigUiPermissionCheck;
 import org.frostnova.nova.core.config.ui.ConfigUiPermissions;
+import org.frostnova.nova.core.plugin.console.ConfigUiOperationProvider;
 import org.frostnova.nova.core.plugin.console.ConfigUiPermissionProvider;
 import org.junit.jupiter.api.Test;
+import org.mockito.Answers;
 import org.springframework.boot.autoconfigure.AutoConfiguration;
 import org.springframework.boot.context.annotation.ImportCandidates;
 import org.springframework.beans.factory.support.DefaultListableBeanFactory;
@@ -14,6 +17,7 @@ import org.springframework.util.ClassUtils;
 import org.springframework.context.annotation.ClassPathScanningCandidateComponentProvider;
 import org.springframework.core.type.filter.AnnotationTypeFilter;
 import org.springframework.core.type.filter.AssignableTypeFilter;
+import org.springframework.core.type.filter.TypeFilter;
 import org.springframework.stereotype.Controller;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 import org.springframework.web.servlet.mvc.method.annotation.RequestMappingHandlerMapping;
@@ -34,35 +38,74 @@ class ConsolePluginPermissionsTest {
         assertTrue(installedProviders(ConsolePluginPermissions.class).contains(ConsolePluginPermissions.class));
     }
 
-    // 官方插件申报自己的接口，却被启动核对误判成申报了别人的：整个程序起不来。
-    // 本模块的测试类路径上有全部官方插件；在打包之前跑是各模块的类目录，单跑本模块时是各插件装好的 jar
+    // 官方插件申报自己的接口与操作，却被启动核对误判成申报了别人的：整个程序起不来。拿掉其中任意一个插件也一样不许误判。
+    // 本模块的测试类路径上有核心与全部官方插件；在打包之前跑是各模块的类目录，在打包之后跑是各模块打好的 jar
     @Test void officialPluginDeclarationsMisjudgedAsAnotherPluginsEndpoints() throws Exception {
         String testClasses = location(ConsolePluginPermissionsTest.class);
-        var declared = new ClassPathScanningCandidateComponentProvider(false);
-        declared.addIncludeFilter(new AssignableTypeFilter(ConfigUiPermissionProvider.class));
-        var providers = new ArrayList<ConfigUiPermissionProvider>();
-        var origins = new TreeSet<String>();
-        for (var bean : declared.findCandidateComponents("org.frostnova.nova")) {
-            Class<?> type = Class.forName(bean.getBeanClassName());
-            if (location(type).equals(testClasses)) continue;
-            providers.add((ConfigUiPermissionProvider) type.getDeclaredConstructor().newInstance());
-            origins.add(location(type));
+        String core = location(ConfigUiPermissions.class);
+        var permissionProviders = new ArrayList<ConfigUiPermissionProvider>();
+        var permissionOrigins = new TreeSet<String>();
+        for (Class<?> type : scan(new AssignableTypeFilter(ConfigUiPermissionProvider.class), testClasses)) {
+            permissionProviders.add((ConfigUiPermissionProvider) type.getDeclaredConstructor().newInstance());
+            permissionOrigins.add(location(type));
         }
-        assertTrue(providers.size() >= 7 && origins.size() == providers.size(), "每个官方插件一个申报类：" + providers);
-        var scanner = new ClassPathScanningCandidateComponentProvider(false);
-        scanner.addIncludeFilter(new AnnotationTypeFilter(Controller.class));
+        assertTrue(permissionProviders.size() >= 7 && permissionOrigins.size() == permissionProviders.size(),
+                "每个官方插件一个申报类：" + permissionProviders);
+        // 操作申报有的就是控制器本身，不建出它的依赖：只调它的 operations()
+        var operationProviders = new ArrayList<ConfigUiOperationProvider>();
+        for (Class<?> type : scan(new AssignableTypeFilter(ConfigUiOperationProvider.class), testClasses))
+            operationProviders.add((ConfigUiOperationProvider) mock(type, Answers.CALLS_REAL_METHODS));
+        assertTrue(operationProviders.size() >= 7, "官方插件的操作申报类：" + operationProviders);
         var controllers = new ArrayList<Object>();
-        for (var bean : scanner.findCandidateComponents("org.frostnova.nova")) {
-            Class<?> type = Class.forName(bean.getBeanClassName());
-            if (!location(type).equals(testClasses)) controllers.add(mock(type));
+        for (Class<?> type : scan(new AnnotationTypeFilter(Controller.class), testClasses)) controllers.add(mock(type));
+        var plugins = new TreeSet<String>();
+        for (Object bean : controllers) plugins.add(location(bean.getClass()));
+        plugins.addAll(permissionOrigins);
+        plugins.remove(core);
+        assertTrue(plugins.size() >= 7, "官方插件：" + plugins);
+
+        var all = checks(controllers, permissionProviders, operationProviders);
+        assertEquals(List.of(), all.failures());
+        assertEquals(List.of(), all.warnings());
+        int operations = operationProviders.stream().mapToInt(provider -> provider.operations().size()).sum();
+        System.out.println("official plugins: " + plugins.size() + "; permission declarations: "
+                + ConfigUiPermissions.merge(permissionProviders).declarations().size() + " (core " + ConfigUiPermissions.coreEntries().size()
+                + "); operation declarations: " + operations + " from " + operationProviders.size() + " providers; failures "
+                + all.failures().size() + ", warnings " + all.warnings().size() + "; plugins at " + plugins);
+
+        for (String removed : plugins) {
+            var without = checks(controllers.stream().filter(bean -> !location(bean.getClass()).equals(removed)).toList(),
+                    permissionProviders.stream().filter(provider -> !location(provider.getClass()).equals(removed)).toList(),
+                    operationProviders.stream().filter(provider -> !location(provider.getClass()).equals(removed)).toList());
+            assertEquals(List.of(), without.failures(), "拿掉 " + removed);
+            assertEquals(List.of(), without.warnings(), "拿掉 " + removed);
         }
+    }
+
+    /** 两道启动核对的结果合在一起：权限的在前，操作记录的在后 */
+    private static ConfigUiPermissionCheck.Findings checks(List<Object> controllers, List<ConfigUiPermissionProvider> permissions,
+                                                          List<ConfigUiOperationProvider> operations) {
         var mapping = MockMvcBuilders.standaloneSetup(controllers.toArray()).build().getDispatcherServlet()
                 .getWebApplicationContext().getBean(RequestMappingHandlerMapping.class);
-        var permissions = ConfigUiPermissions.merge(providers);
-        var findings = ConfigUiPermissionCheck.check(permissions, mapping.getHandlerMethods());
-        assertEquals(List.of(), findings.failures());
-        assertEquals(List.of(), findings.warnings());
-        System.out.println("plugin declarations: " + permissions.declarations().size() + " from " + origins);
+        var permission = ConfigUiPermissionCheck.check(ConfigUiPermissions.merge(permissions), mapping.getHandlerMethods());
+        var operation = ConfigUiOperationCheck.check(operations, mapping.getHandlerMethods());
+        var warnings = new ArrayList<>(permission.warnings());
+        warnings.addAll(operation.warnings());
+        var failures = new ArrayList<>(permission.failures());
+        failures.addAll(operation.failures());
+        return new ConfigUiPermissionCheck.Findings(warnings, failures);
+    }
+
+    /** 类路径上 org.frostnova.nova 之下合条件的类，本模块测试类目录里的除外 */
+    private static List<Class<?>> scan(TypeFilter filter, String testClasses) throws ClassNotFoundException {
+        var scanner = new ClassPathScanningCandidateComponentProvider(false);
+        scanner.addIncludeFilter(filter);
+        var result = new ArrayList<Class<?>>();
+        for (var bean : scanner.findCandidateComponents("org.frostnova.nova")) {
+            Class<?> type = Class.forName(bean.getBeanClassName());
+            if (!location(type).equals(testClasses)) result.add(type);
+        }
+        return result;
     }
 
     /**

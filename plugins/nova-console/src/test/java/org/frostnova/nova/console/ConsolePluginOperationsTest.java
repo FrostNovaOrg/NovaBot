@@ -68,22 +68,7 @@ class ConsolePluginOperationsTest {
         "live-report/bilibili/123/send-latest,LIVE_REPORT_SEND,发送直播报告"
     })
     void recordsEachOperation(String route, String action, String description) throws Exception {
-        var properties = new NovaCoreProperties();
-        properties.getLive().setLiveDataPath(directory.resolve("live.json").toString());
-        var permissions = ConfigUiPermissions.merge(List.of(new ConsolePluginPermissions()));
-        var mvc = MockMvcBuilders.standaloneSetup(new Endpoints())
-                .setControllerAdvice(new ConfigUiOperationAdvice(permissions))
-                .addFilters(new ConfigUiOperationFilter(new ConfigUiOperationStore(properties),
-                        List.of(new ConsolePluginOperations()))).build();
-        mvc.perform(post("/config/api/" + route).requestAttr(ConfigUiAccess.ACCOUNT, ConfigUiAccount.local(Instant.EPOCH))
-                        .contentType(MediaType.APPLICATION_JSON).content("{\"platform\":\"bilibili\",\"uid\":123,\"type\":1,\"num\":456}"))
-                .andExpect(status().isOk());
-        List<JSONObject> rows = new ArrayList<>();
-        try (var files = Files.list(directory.resolve("console-audit"))) {
-            for (Path file : files.toList()) for (String line : Files.readAllLines(file)) rows.add(JSONObject.parseObject(line));
-        }
-        assertEquals(1, rows.size(), "一次操作只能写一行");
-        JSONObject row = rows.get(0);
+        JSONObject row = record(route, "{\"platform\":\"bilibili\",\"uid\":123,\"type\":1,\"num\":456}");
         assertEquals(action, row.getString("action"));
         assertEquals(description, row.getString("description"));
         assertEquals("local-admin", row.getJSONObject("actor").getString("id"));
@@ -93,6 +78,34 @@ class ConsolePluginOperationsTest {
         assertTrue(target.getJSONArray("streamers").contains(JSONObject.of("platform", "bilibili", "uid", "123")), target.toJSONString());
         assertTrue(target.getJSONArray("channels").contains(JSONObject.of("platform", "bilibili", "type", "1", "num", "456")), target.toJSONString());
         assertFalse(row.toJSONString().contains("secret-response-value"));
+    }
+
+    @Test @DisplayName("保存默认模板后，操作记录里看不出保存的是哪个模板：请求体里的模板类名记作操作对象")
+    void templateSaveRecordsWhichTemplate() throws Exception {
+        JSONObject row = record("templates", "{\"className\":\"org.example.LiveHandler\",\"params\":{\"title\":\"开播了\"}}");
+        assertEquals("TEMPLATE_SAVE", row.getString("action"));
+        assertEquals("org.example.LiveHandler", row.getJSONObject("target").getString("template"), row.toJSONString());
+        assertFalse(row.toJSONString().contains("开播了"), "模板正文不进操作记录");
+    }
+
+    /** 以本机管理员发一次请求，取操作记录里这次写下的那一行 */
+    private JSONObject record(String route, String body) throws Exception {
+        var properties = new NovaCoreProperties();
+        properties.getLive().setLiveDataPath(directory.resolve("live.json").toString());
+        var permissions = ConfigUiPermissions.merge(List.of(new ConsolePluginPermissions()));
+        var mvc = MockMvcBuilders.standaloneSetup(new Endpoints())
+                .setControllerAdvice(new ConfigUiOperationAdvice(permissions))
+                .addFilters(new ConfigUiOperationFilter(new ConfigUiOperationStore(properties),
+                        List.of(new ConsolePluginOperations()))).build();
+        mvc.perform(post("/config/api/" + route).requestAttr(ConfigUiAccess.ACCOUNT, ConfigUiAccount.local(Instant.EPOCH))
+                        .contentType(MediaType.APPLICATION_JSON).content(body))
+                .andExpect(status().isOk());
+        List<JSONObject> rows = new ArrayList<>();
+        try (var files = Files.list(directory.resolve("console-audit"))) {
+            for (Path file : files.toList()) for (String line : Files.readAllLines(file)) rows.add(JSONObject.parseObject(line));
+        }
+        assertEquals(1, rows.size(), "一次操作只能写一行");
+        return rows.get(0);
     }
 
     // 插件装上了，它的操作申报却没被装进运行环境：推送开关、通道命令、订阅、周报试发全记成笼统的「控制台操作」

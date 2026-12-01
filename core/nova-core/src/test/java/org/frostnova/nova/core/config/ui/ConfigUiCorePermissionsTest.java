@@ -33,6 +33,19 @@ class ConfigUiCorePermissionsTest {
         System.out.println("Core config handlers: " + keys.size() + "; core table: " + ConfigUiPermissions.coreEntries().size());
     }
 
+    // 核心操作目录的一条与控制器的映射写法对不上：启动核对按字面找不到它的处理方法，核不了它是不是核心自己的接口
+    @Test void coreOperationCatalogEntryWithoutCoreEndpointIsReported() throws Exception {
+        var mapping = coreHandlerMapping();
+        var keys = ConfigUiPermissionCheck.handlers(mapping.getHandlerMethods()).keySet();
+        var unmatched = ConfigUiOperationCatalog.coreEntries().stream().map(ConfigUiOperationCatalog.Entry::key)
+                .filter(key -> !keys.contains(key)).toList();
+        assertEquals(List.of(), unmatched, "核心操作目录里这些条目在核心的接口里没有字面相同的");
+        var findings = ConfigUiOperationCheck.check(List.of(), mapping.getHandlerMethods());
+        assertEquals(List.of(), findings.failures());
+        assertEquals(List.of(), findings.warnings());
+        System.out.println("Core operation catalog: " + ConfigUiOperationCatalog.coreEntries().size());
+    }
+
     private static RequestMappingHandlerMapping coreHandlerMapping() throws Exception {
         // 只认核心两个模块的主码：测试里临时写的控制器不算核心的接口
         var own = List.of(location(ConfigUiPermissions.class), location(org.frostnova.nova.core.enums.LivePlatform.class));
