@@ -24,7 +24,7 @@ public interface PushTargetStore {
      * @param platform 会话所在的平台
      * @param type 群或好友
      * @param num 群号或好友号
-     * @param streamerPlatform 主播所在的平台，为 null 时不按平台筛
+     * @param streamerPlatform 主播所在的平台，仅在 {@code uid} 和平台均非 {@code null} 时用于筛选
      * @param uid 主播的号，为 null 时不按主播筛
      * @param change 修改方式，入参是一个通道的 JSON 对象，每个命中的通道调一次
      * @return 命中的通道数（含改后内容没变的）；为 0 时这个会话没有可改的通道

@@ -1,1 +1,1 @@
-插件扩展接口已统一移至 `org.frostnova.nova.core.plugin` 下，此项不兼容变更要求第三方插件按[插件接口位置对照表](https://github.com/FrostNovaOrg/NovaBot/blob/main/docs/plugin-interface-locations.md)更新 import 并重新编译。
+扩展接口、配置注解、数据源类型和核心服务类已换包，第三方插件需按 `docs/plugin-interface-locations.md` 的对照表更新引用并重新编译。插件可引用 `core.plugin`、`core.model`、`core.enums`、`core.event` 及其子包和 `core.exception`，其余核心实现不保证兼容。

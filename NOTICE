@@ -149,3 +149,8 @@ AGPL-3.0 授予的是代码上的权利。「NovaBot」名称与本项目标识�
     https://github.com/weisJ/jsvg
     仅供智能助手的手绘示意转成 PNG。jar 在 plugins-lib 中原样分发，
     版权声明与许可全文见该 jar 的 META-INF/LICENSE。
+
+  ASM Commons 9.7（OW2，BSD-3-Clause）
+    https://asm.ow2.io/
+    供核心在启动时读取插件类文件以检查兼容性。jar 在 lib 中原样分发，
+    版权声明与许可全文见 https://asm.ow2.io/license.html。
