@@ -71,8 +71,8 @@ class BilibiliLiveRoomServiceTest {
     }
 
     @Test
-    @DisplayName("推送配置里的直播间超过上限时只连接靠前的 10 间, 被截掉的点名写进日志")
-    void syncShouldConnectAtMostTenRooms() {
+    @DisplayName("推送配置里的直播间超过上限时只连接靠前的 16 间, 被截掉的点名写进日志")
+    void syncShouldConnectAtMostSixteenRooms() {
         ch.qos.logback.classic.Logger logger =
                 (ch.qos.logback.classic.Logger) org.slf4j.LoggerFactory.getLogger(BilibiliLiveRoomService.class);
         ch.qos.logback.core.read.ListAppender<ch.qos.logback.classic.spi.ILoggingEvent> appender =
@@ -85,26 +85,26 @@ class BilibiliLiveRoomServiceTest {
             BilibiliLiveRoomService service = service(scheduler);
 
             AbstractDataSource dataSource = mock(AbstractDataSource.class);
-            when(dataSource.getUsers(anyString())).thenReturn(users(1, 11));
+            when(dataSource.getUsers(anyString())).thenReturn(users(1, 17));
 
             service.sync(dataSource);
 
-            // 上限写死 10 而不是引用常量：这里要钉住的正是「上限是 10」这条产品结论
+            // 直接核对产品规定的 16 间上限。
             List<Runnable> queued = queuedConnects(scheduler);
-            assertEquals(10, queued.size(), "超出上限的直播间不该被排进建连队列");
+            assertEquals(16, queued.size(), "超出上限的直播间不该被排进建连队列");
 
             queued.forEach(Runnable::run);
 
-            assertEquals(10, service.getManagedRoomCount(), "纳入连接管理的直播间数不得超过上限");
-            assertTrue(service.getStatus(1011L).isEmpty(), "排在第 11 位的直播间不应被接管");
+            assertEquals(16, service.getManagedRoomCount(), "纳入连接管理的直播间数不得超过上限");
+            assertTrue(service.getStatus(1017L).isEmpty(), "排在第 17 位的直播间不应被接管");
 
             // 「配了却没连上」若不在日志里记录，只会表现为某个直播间从此没有任何事件，
             // 而界面上一切正常——这种缺口是查不出来的
             String warn = warnContaining(appender, "上限");
             assertNotNull(warn, "被截掉的直播间必须点名，实际日志: " + appender.list);
-            assertTrue(warn.contains("10 位"), "日志要说清上限是多少: " + warn);
-            assertTrue(warn.contains("房间号: 1011"), "日志要带上被截掉的房间号: " + warn);
-            assertTrue(warn.contains("UID: 11"), "日志要带上被截掉的 uid: " + warn);
+            assertTrue(warn.contains("16 位"), "日志要说清上限是多少: " + warn);
+            assertTrue(warn.contains("房间号: 1017"), "日志要带上被截掉的房间号: " + warn);
+            assertTrue(warn.contains("UID: 17"), "日志要带上被截掉的 uid: " + warn);
         } finally {
             logger.detachAppender(appender);
         }
@@ -112,7 +112,7 @@ class BilibiliLiveRoomServiceTest {
 
     /**
      * 抓的故障：热重载整批换了主播，上一批还压在闸门里的建连任务先放行，把名额占满，
-     * 新名单上的十位一位都连不上，要等下一次重载。
+     * 新名单上的主播全都连不上，要等下一次重载。
      */
     @Test
     @DisplayName("热重载整批换人时以新名单为准, 已在管理中的直播间重连不受影响")
@@ -121,27 +121,27 @@ class BilibiliLiveRoomServiceTest {
         BilibiliLiveRoomService service = service(scheduler);
 
         AbstractDataSource first = mock(AbstractDataSource.class);
-        when(first.getUsers(anyString())).thenReturn(users(1, 10));
+        when(first.getUsers(anyString())).thenReturn(users(1, 16));
         service.sync(first);
 
         AbstractDataSource second = mock(AbstractDataSource.class);
-        when(second.getUsers(anyString())).thenReturn(users(11, 10));
+        when(second.getUsers(anyString())).thenReturn(users(17, 16));
         service.sync(second);
 
         List<Runnable> queued = queuedConnects(scheduler);
-        assertEquals(20, queued.size(), "两次同步各排十间，单次都未超限，都应排进队列");
+        assertEquals(32, queued.size(), "两批直播间都应排进队列");
 
         queued.forEach(Runnable::run);
 
-        assertEquals(10, service.getManagedRoomCount());
+        assertEquals(16, service.getManagedRoomCount());
         assertTrue(service.getStatus(1001L).isEmpty(), "已从名单里换掉的直播间不应被接管");
-        assertTrue(service.getStatus(1011L).isPresent(), "新名单上的直播间应被接管");
+        assertTrue(service.getStatus(1017L).isPresent(), "新名单上的直播间应被接管");
 
         // 已在管理中的房间放行，满员时它再走一遍建连不该被上限挡下
-        queued.get(10).run();
+        queued.get(16).run();
 
-        assertTrue(service.getStatus(1011L).isPresent(), "已在管理中的直播间不该被上限挡下");
-        assertEquals(10, service.getManagedRoomCount(), "不应改变管理中的直播间数");
+        assertTrue(service.getStatus(1017L).isPresent(), "已在管理中的直播间不该被上限挡下");
+        assertEquals(16, service.getManagedRoomCount(), "不应改变管理中的直播间数");
     }
 
     /**
@@ -184,19 +184,19 @@ class BilibiliLiveRoomServiceTest {
         BilibiliLiveRoomService service = service(scheduler);
 
         AbstractDataSource first = mock(AbstractDataSource.class);
-        when(first.getUsers(anyString())).thenReturn(users(1, 10));
+        when(first.getUsers(anyString())).thenReturn(users(1, 16));
         service.sync(first);
 
-        // 删掉 uid 1，加上 uid 11
+        // 删掉 uid 1，加上 uid 17
         AbstractDataSource later = mock(AbstractDataSource.class);
-        when(later.getUsers(anyString())).thenReturn(users(2, 10));
+        when(later.getUsers(anyString())).thenReturn(users(2, 16));
         service.sync(later);
 
         runQueued(scheduler);
 
-        assertTrue(service.getStatus(1011L).isPresent(), "新加的那位应被接管，不该被已删那位的旧任务占掉名额");
+        assertTrue(service.getStatus(1017L).isPresent(), "新加的那位应被接管，不该被已删那位的旧任务占掉名额");
         assertTrue(service.getStatus(1001L).isEmpty(), "已删的那位不应被接管");
-        assertEquals(10, service.getManagedRoomCount());
+        assertEquals(16, service.getManagedRoomCount());
     }
 
     @Test
@@ -389,28 +389,28 @@ class BilibiliLiveRoomServiceTest {
     void resolvedPendingStartupRoomAtCapacityIsNotStartupWaveLater() throws Exception {
         TaskScheduler scheduler = mock(TaskScheduler.class);
         BilibiliLiveRoomService service = service(scheduler);
-        List<PushUser> users = users(1, 11);
-        PushUser pending = users.get(10);
+        List<PushUser> users = users(1, 17);
+        PushUser pending = users.get(16);
         pending.setRoomId(null);
         AbstractDataSource dataSource = mock(AbstractDataSource.class);
         when(dataSource.getUsers(anyString())).thenReturn(users);
         service.sync(dataSource);
         runQueued(scheduler);
-        assertEquals(10, service.getManagedRoomCount(), "其余十位应已占满名额");
+        assertEquals(16, service.getManagedRoomCount(), "其余主播应已占满名额");
 
-        pending.setRoomId(1011L);
+        pending.setRoomId(1017L);
         int queuedBeforeResolution = queuedConnects(scheduler).size();
         service.sync(dataSource);
         assertEquals(queuedBeforeResolution, queuedConnects(scheduler).size(),
                 "名额满时不应为刚补全房间号的主播排队建连");
-        assertTrue(service.getStatus(1011L).isEmpty(), "名额满时不应接管第十一位主播");
+        assertTrue(service.getStatus(1017L).isEmpty(), "名额满时不应接管第 17 位主播");
 
-        when(dataSource.getUsers(anyString())).thenReturn(users.subList(1, 11));
+        when(dataSource.getUsers(anyString())).thenReturn(users.subList(1, 17));
         service.sync(dataSource);
         runQueued(scheduler);
 
-        assertEquals(10, service.getManagedRoomCount(), "腾出名额后应接管第十一位主播");
-        assertFalse(startupWaveOf(service, 1011L),
+        assertEquals(16, service.getManagedRoomCount(), "腾出名额后应接管第 17 位主播");
+        assertFalse(startupWaveOf(service, 1017L),
                 "名额满而没连的时间，不应算成程序停机未采集");
     }
 

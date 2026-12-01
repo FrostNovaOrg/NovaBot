@@ -9,7 +9,7 @@ public final class MonitorLimit {
     /**
      * 同时监控的主播数上限
      */
-    public static final int MAX_STREAMERS = 10;
+    public static final int MAX_STREAMERS = 16;
 
     private MonitorLimit() {
     }

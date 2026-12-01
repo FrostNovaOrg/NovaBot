@@ -265,7 +265,7 @@ class AbstractDataSourceTest {
     }
 
     @Test
-    @DisplayName("一次添加超过上限的主播时只收下靠前的 10 位, 其余点名拒收")
+    @DisplayName("一次添加超过上限的主播时只收下靠前的 16 位, 其余点名拒收")
     void shouldRejectStreamersBeyondLimit() {
         ch.qos.logback.classic.Logger logger =
                 (ch.qos.logback.classic.Logger) org.slf4j.LoggerFactory.getLogger(AbstractDataSource.class);
@@ -276,17 +276,16 @@ class AbstractDataSourceTest {
 
         try {
             List<PushUser> many = new ArrayList<>();
-            for (long uid = 1; uid <= 11; uid++) {
+            for (long uid = 1; uid <= 17; uid++) {
                 many.add(user(uid, true));
             }
 
             dataSource.add(many);
 
-            // 上限写死 10 而不是引用常量：这里要钉住的正是「上限是 10」这条产品结论，
-            // 引用常量的话跟着常量一起改，等于什么都没钉住
-            assertEquals(10, dataSource.getAllUsers().size(), "同时监控的主播数不得超过上限");
-            assertTrue(dataSource.getUser(PLATFORM, 10L).isPresent(), "上限之内的应按传入顺序悉数收下");
-            assertTrue(dataSource.getUser(PLATFORM, 11L).isEmpty(), "超出上限的第 11 位应被拒收");
+            // 直接核对产品规定的 16 位上限。
+            assertEquals(16, dataSource.getAllUsers().size(), "同时监控的主播数不得超过上限");
+            assertTrue(dataSource.getUser(PLATFORM, 16L).isPresent(), "上限之内的应按传入顺序悉数收下");
+            assertTrue(dataSource.getUser(PLATFORM, 17L).isEmpty(), "超出上限的第 17 位应被拒收");
 
             String warn = appender.list.stream()
                     .filter(event -> event.getLevel() == ch.qos.logback.classic.Level.WARN)
@@ -297,8 +296,8 @@ class AbstractDataSourceTest {
 
             // 悄悄少监控一位主播是最难查的一种故障：界面上看不出，推送只是「没有」而已
             assertNotNull(warn, "被拒收的主播必须在日志里记录，实际日志: " + appender.list);
-            assertTrue(warn.contains("10"), "日志要说清上限是多少: " + warn);
-            assertTrue(warn.contains("11"), "日志要点名是谁被拒收: " + warn);
+            assertTrue(warn.contains("16 位"), "日志要说清上限是多少: " + warn);
+            assertTrue(warn.contains("UID: 17,"), "日志要点名是谁被拒收: " + warn);
         } finally {
             logger.detachAppender(appender);
         }
@@ -307,17 +306,17 @@ class AbstractDataSourceTest {
     @Test
     @DisplayName("已达上限后再添加应被拒收, 且不得抛出异常")
     void shouldRejectWhenAlreadyAtLimit() {
-        List<PushUser> ten = new ArrayList<>();
-        for (long uid = 1; uid <= 10; uid++) {
-            ten.add(user(uid, true));
+        List<PushUser> full = new ArrayList<>();
+        for (long uid = 1; uid <= 16; uid++) {
+            full.add(user(uid, true));
         }
-        dataSource.add(ten);
+        dataSource.add(full);
 
         // 启动时加载的推送配置若超员就抛异常，整个进程都起不来，
         // 而使用者看到的只是「机器人没上线」——这比少监控一位主播难查得多
         assertDoesNotThrow(() -> dataSource.add(user(99L, true)), "超员只能拒收，不能把进程打死");
 
-        assertEquals(10, dataSource.getAllUsers().size(), "拒收之后总数仍应停在上限上");
+        assertEquals(16, dataSource.getAllUsers().size(), "拒收之后总数仍应停在上限上");
         assertTrue(dataSource.getUser(PLATFORM, 99L).isEmpty(), "超出上限的主播不应进入数据源");
     }
 
@@ -326,11 +325,11 @@ class AbstractDataSourceTest {
     void shouldSwapStreamerWhenAtLimit() {
         // 使用者故障：监控满了的用户在配置里停用一位、加上新的一位，保存后新主播没被加载，
         // 旧的也撤了，只剩少一位在监控，日志里还写「超出上限」，重启以后才正常
-        List<PushUser> ten = new ArrayList<>();
-        for (long uid = 1; uid <= 10; uid++) {
-            ten.add(user(uid, true));
+        List<PushUser> full = new ArrayList<>();
+        for (long uid = 1; uid <= 16; uid++) {
+            full.add(user(uid, true));
         }
-        dataSource.add(ten);
+        dataSource.add(full);
 
         ch.qos.logback.classic.Logger logger =
                 (ch.qos.logback.classic.Logger) org.slf4j.LoggerFactory.getLogger(AbstractDataSource.class);
@@ -340,10 +339,10 @@ class AbstractDataSourceTest {
         logger.addAppender(appender);
 
         try {
-            dataSource.update(new ArrayList<>(List.of(user(3L, false), user(11L, true))));
+            dataSource.update(new ArrayList<>(List.of(user(3L, false), user(17L, true))));
 
-            assertEquals(10, dataSource.getAllUsers().size(), "换人之后应正好满额");
-            assertTrue(dataSource.getUser(PLATFORM, 11L).isPresent(), "新加的那位应被加载");
+            assertEquals(16, dataSource.getAllUsers().size(), "换人之后应正好满额");
+            assertTrue(dataSource.getUser(PLATFORM, 17L).isPresent(), "新加的那位应被加载");
             assertTrue(dataSource.getUser(PLATFORM, 3L).isEmpty(), "停用的那位应被撤掉");
 
             List<String> overLimit = appender.list.stream()
@@ -367,19 +366,19 @@ class AbstractDataSourceTest {
         assertTrue(dataSource.getUser(PLATFORM, 2L).isEmpty(), "停用的那位应被撤掉");
         assertTrue(dataSource.getUser(PLATFORM, 4L).isPresent(), "新加的应被加载");
         assertTrue(dataSource.getUser(PLATFORM, 5L).isPresent(), "新加的应被加载");
-        assertEquals(6, dataSource.remainingCapacity());
+        assertEquals(12, dataSource.remainingCapacity());
     }
 
     @Test
     @DisplayName("剩余名额应随已监控的主播数递减到零")
     void shouldReportRemainingCapacity() {
-        assertEquals(10, dataSource.remainingCapacity(), "空数据源应有满额的名额");
+        assertEquals(16, dataSource.remainingCapacity(), "空数据源应有满额的名额");
 
         dataSource.add(user(1L, true));
-        assertEquals(9, dataSource.remainingCapacity(), "收下一位后名额应少一个");
+        assertEquals(15, dataSource.remainingCapacity(), "收下一位后名额应少一个");
 
         List<PushUser> rest = new ArrayList<>();
-        for (long uid = 2; uid <= 10; uid++) {
+        for (long uid = 2; uid <= 16; uid++) {
             rest.add(user(uid, true));
         }
         dataSource.add(rest);

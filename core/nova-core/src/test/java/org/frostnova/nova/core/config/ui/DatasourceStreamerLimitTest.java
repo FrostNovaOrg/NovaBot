@@ -73,9 +73,9 @@ class DatasourceStreamerLimitTest {
     }
 
     @Test
-    @DisplayName("提交超过 10 位启用的主播应以 400 回绝, 并说明上限与本次提交数")
-    void shouldRejectMoreThanTenEnabledStreamers() {
-        ResponseEntity<JSONObject> response = save(datasource(11, 0));
+    @DisplayName("提交超过 16 位启用的主播应以 400 回绝, 并说明上限与本次提交数")
+    void shouldRejectMoreThanSixteenEnabledStreamers() {
+        ResponseEntity<JSONObject> response = save(datasource(17, 0));
 
         assertEquals(400, response.getStatusCode().value(), "超员属于提交内容的问题，应当以 400 回绝而不是照单收下");
 
@@ -84,15 +84,15 @@ class DatasourceStreamerLimitTest {
         assertEquals(false, body.getBooleanValue("success"));
 
         String message = body.getString("message");
-        assertTrue(message.contains("10 位"), "必须说清上限是多少: " + message);
-        assertTrue(message.contains("11 位"), "必须说清这次提交了多少位，使用者才知道该删几个: " + message);
+        assertTrue(message.contains("16 位"), "必须说清上限是多少: " + message);
+        assertTrue(message.contains("17 位"), "必须说清这次提交了多少位，使用者才知道该删几个: " + message);
     }
 
     @Test
-    @DisplayName("停用的主播不计入上限, 10 位启用加 2 位停用应保存成功")
+    @DisplayName("停用的主播不计入上限, 16 位启用加 2 位停用应保存成功")
     void shouldCountOnlyEnabledStreamers() {
         // 停用的条目只是留在配置里备查，运行期并不会被监控，计入上限等于凭空缩小可用名额
-        ResponseEntity<JSONObject> response = save(datasource(10, 2));
+        ResponseEntity<JSONObject> response = save(datasource(16, 2));
 
         assertEquals(200, response.getStatusCode().value(), "未超员的提交应当正常保存");
         assertNotNull(response.getBody());
@@ -102,7 +102,7 @@ class DatasourceStreamerLimitTest {
     @Test
     @DisplayName("运行状态应带上主播数上限, 供界面显示「已用 / 上限」")
     void statusShouldCarryStreamerLimit() {
-        assertEquals(10, controller.status().getIntValue("streamerLimit"), "界面上的上限得由后端给，不能各写一份");
+        assertEquals(16, controller.status().getIntValue("streamerLimit"), "界面上的上限得由后端给，不能各写一份");
     }
 
     /**
