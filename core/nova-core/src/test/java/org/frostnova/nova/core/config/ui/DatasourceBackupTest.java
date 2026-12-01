@@ -70,7 +70,7 @@ class DatasourceBackupTest {
 
     private NovaCoreProperties properties;
 
-    private ConfigUiController controller;
+    private ConfigUiDatasourceController controller;
 
     private TimelineStore timeline;
 
@@ -118,7 +118,7 @@ class DatasourceBackupTest {
                 .templateDefaults(new PushTemplateDefaults(properties))
                 .alertService(mock(AlertService.class))
                 .backupClock(clock)
-                .build();
+                .buildDatasource();
     }
 
     @Test

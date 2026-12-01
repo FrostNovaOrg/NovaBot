@@ -57,6 +57,7 @@ class ChannelSettingsIntegrationTest {
     CommandDispatcher dispatcher;
     NovaMessageSender sender;
     ConfigUiController config;
+    ConfigUiDatasourceController datasource;
     List<Message> replies;
 
     @BeforeEach @SuppressWarnings("unchecked") void setup() throws Exception {
@@ -118,10 +119,11 @@ class ChannelSettingsIntegrationTest {
                     public Instant instant() { time = time.plusSeconds(5); return time; }
                 });
         when(provider.getIfAvailable()).thenReturn(dispatcher);
-        config = ConfigUiControllerFixture.builder(props)
+        var fixture = ConfigUiControllerFixture.builder(props)
                 .dataSource(source)
-                .validator(validator)
-                .build();
+                .validator(validator);
+        config = fixture.build();
+        datasource = fixture.buildDatasource();
     }
 
     // 多人管理时，每次保存、删除、静音、删订阅和签发口令都要查得到操作者，且不能泄露凭据。
@@ -145,9 +147,9 @@ class ChannelSettingsIntegrationTest {
         var logs = new ch.qos.logback.core.read.ListAppender<ch.qos.logback.classic.spi.ILoggingEvent>();
         logs.start(); logger.addAppender(logs);
         try {
-            var loaded = config.datasourceUser("bilibili", "10001");
+            var loaded = datasource.datasourceUser("bilibili", "10001");
             loaded.getJSONObject("user").put("enabled", false);
-            assertTrue(config.saveDatasourceUser("bilibili", "10001", JSONObject.of("user", loaded.get("user"),
+            assertTrue(datasource.saveDatasourceUser("bilibili", "10001", JSONObject.of("user", loaded.get("user"),
                     "version", loaded.get("version"))).getBody().getBooleanValue("success"));
             assertAudit(logs, actor, "bilibili:10001", "存了");
             logs.list.clear();
@@ -162,8 +164,8 @@ class ChannelSettingsIntegrationTest {
             assertAudit(logs, actor, "qq", "订阅");
             assertAudit(logs, actor, "10001", "订阅");
             logs.list.clear();
-            loaded = config.datasourceUser("bilibili", "10001");
-            assertTrue(config.deleteDatasourceUser("bilibili", "10001", JSONObject.of("version", loaded.get("version")))
+            loaded = datasource.datasourceUser("bilibili", "10001");
+            assertTrue(datasource.deleteDatasourceUser("bilibili", "10001", JSONObject.of("version", loaded.get("version")))
                     .getBody().getBooleanValue("success"));
             assertAudit(logs, actor, "bilibili:10001", "删了");
             assertFalse(logs.list.stream().anyMatch(e -> e.getFormattedMessage().contains("access-secret")));
@@ -239,9 +241,9 @@ class ChannelSettingsIntegrationTest {
         logs.start(); logger.addAppender(logs);
         try {
             String content = Files.readString(file);
-            assertTrue(config.saveDatasource(JSONObject.of("content", content)).getBody().getBooleanValue("success"));
+            assertTrue(datasource.saveDatasource(JSONObject.of("content", content)).getBody().getBooleanValue("success"));
             assertAudit(logs, "本地管理员", "整份", "覆盖");
-            assertTrue(config.addDatasourceUser(JSONObject.of("user", JSONObject.of("platform", "bilibili", "uid", 10003,
+            assertTrue(datasource.addDatasourceUser(JSONObject.of("user", JSONObject.of("platform", "bilibili", "uid", 10003,
                     "targets", new JSONArray()))).getBody().getBooleanValue("success"));
             assertAudit(logs, "本地管理员", "bilibili:10003", "加了");
             var controller = runtime();
@@ -469,16 +471,16 @@ class ChannelSettingsIntegrationTest {
 
     @Test @DisplayName("按主播保存冲突区分已删除和仍在盘上，向导删后重加有据可依")
     void conflictReportsWhetherStreamerIsMissing() throws Exception {
-        var loaded = config.datasourceUser("bilibili", "10001");
+        var loaded = datasource.datasourceUser("bilibili", "10001");
         var raw = JSONArray.parseArray(Files.readString(file));
         raw.getJSONObject(0).put("enabled", false);
         Files.writeString(file, raw.toJSONString());
         var body = JSONObject.of("user", loaded.getJSONObject("user"), "version", loaded.getString("version"));
-        var present = config.saveDatasourceUser("bilibili", "10001", body);
+        var present = datasource.saveDatasourceUser("bilibili", "10001", body);
         assertEquals(409, present.getStatusCode().value());
         assertEquals(Boolean.FALSE, present.getBody().getBoolean("missing"));
         raw.remove(0); Files.writeString(file, raw.toJSONString());
-        var missing = config.saveDatasourceUser("bilibili", "10001", body);
+        var missing = datasource.saveDatasourceUser("bilibili", "10001", body);
         assertEquals(409, missing.getStatusCode().value());
         assertTrue(missing.getBody().getBooleanValue("missing"));
     }
@@ -486,9 +488,9 @@ class ChannelSettingsIntegrationTest {
     @Test @DisplayName("关自动重载时控制台保存仍立即生效，成功提示不让用户重启")
     void saveWithoutFileWatcherStillTakesEffect() {
         props.getDatasource().setJsonAutoReload(false);
-        var loaded = config.datasourceUser("bilibili", "10001");
+        var loaded = datasource.datasourceUser("bilibili", "10001");
         loaded.getJSONObject("user").getJSONArray("targets").getJSONObject(0).put("revenueVisible", true);
-        var saved = config.saveDatasourceUser("bilibili", "10001", JSONObject.of("user", loaded.getJSONObject("user"),
+        var saved = datasource.saveDatasourceUser("bilibili", "10001", JSONObject.of("user", loaded.getJSONObject("user"),
                 "version", loaded.getString("version")));
         assertTrue(saved.getBody().getBooleanValue("success"));
         assertTrue(saved.getBody().getString("message").contains("已生效"));
@@ -498,13 +500,13 @@ class ChannelSettingsIntegrationTest {
     @Test @DisplayName("直接保存隐藏金额且开启问数的通道会被拒绝，原设置不变")
     void datasourceCannotSaveAssistantWithHiddenRevenue() throws Exception {
         String before = Files.readString(file);
-        var loaded = config.datasourceUser("bilibili", "10001");
+        var loaded = datasource.datasourceUser("bilibili", "10001");
         var user = loaded.getJSONObject("user");
         var target = user.getJSONArray("targets").getJSONObject(0);
         target.put("revenueVisible", false);
         target.put("assistantEnabled", true);
 
-        var response = config.saveDatasourceUser("bilibili", "10001", JSONObject.of("user", user,
+        var response = datasource.saveDatasourceUser("bilibili", "10001", JSONObject.of("user", user,
                 "version", loaded.getString("version")));
 
         assertEquals(400, response.getStatusCode().value());
@@ -513,7 +515,7 @@ class ChannelSettingsIntegrationTest {
 
         var wholeFile = JSONArray.parseArray(before);
         wholeFile.set(0, user);
-        var full = config.saveDatasource(JSONObject.of("content", wholeFile.toJSONString()));
+        var full = datasource.saveDatasource(JSONObject.of("content", wholeFile.toJSONString()));
         assertEquals(400, full.getStatusCode().value());
         assertTrue(full.getBody().getJSONArray("issues").toString().contains("先把这个通道的金额设为可见"));
         assertEquals(before, Files.readString(file));
@@ -521,13 +523,13 @@ class ChannelSettingsIntegrationTest {
 
     @Test @DisplayName("直接保存默认显示的好友问数成功，显式隐藏后拒绝保持开启")
     void datasourceUsesEffectiveFriendRevenue() throws Exception {
-        var loaded = config.datasourceUser("bilibili", "10001");
+        var loaded = datasource.datasourceUser("bilibili", "10001");
         var user = loaded.getJSONObject("user");
         var target = user.getJSONArray("targets").getJSONObject(0);
         target.put("type", PushTargetType.FRIEND.getCode());
         target.put("assistantEnabled", true);
         var body = JSONObject.of("user", user, "version", loaded.getString("version"));
-        var saved = config.saveDatasourceUser("bilibili", "10001", body);
+        var saved = datasource.saveDatasourceUser("bilibili", "10001", body);
         assertTrue(saved.getBody().getBooleanValue("success"));
         assertTrue(revenue.isVisible(target(0)));
         assertTrue(target(0).getAssistantEnabled());
@@ -535,7 +537,7 @@ class ChannelSettingsIntegrationTest {
         String before = Files.readString(file);
         target.put("revenueVisible", false);
         body.put("version", saved.getBody().getString("version"));
-        assertEquals(400, config.saveDatasourceUser("bilibili", "10001", body).getStatusCode().value());
+        assertEquals(400, datasource.saveDatasourceUser("bilibili", "10001", body).getStatusCode().value());
         assertEquals(before, Files.readString(file));
     }
 
@@ -652,16 +654,16 @@ class ChannelSettingsIntegrationTest {
 
     @Test @DisplayName("控制台只保存甲的金额；保存前 QQ 改过命令时旧页面收到冲突")
     void consoleSaveUsesChannelFieldsAndDetectsQqChanges() {
-        var loaded = config.datasourceUser("bilibili", "10001");
+        var loaded = datasource.datasourceUser("bilibili", "10001");
         var a = loaded.getJSONObject("user");
         a.getJSONArray("targets").getJSONObject(0).put("revenueVisible", true);
-        var saved = config.saveDatasourceUser("bilibili", "10001", JSONObject.of("user", a, "version", loaded.getString("version")));
+        var saved = datasource.saveDatasourceUser("bilibili", "10001", JSONObject.of("user", a, "version", loaded.getString("version")));
         assertTrue(saved.getBody().getBooleanValue("success"));
         assertTrue(revenue.isVisible(target(0)));
         assertFalse(revenue.isVisible(target(1)));
         String version = saved.getBody().getString("version");
         dispatch("禁用命令 直播报告 甲");
-        var conflict = config.saveDatasourceUser("bilibili", "10001", JSONObject.of("user", a, "version", version));
+        var conflict = datasource.saveDatasourceUser("bilibili", "10001", JSONObject.of("user", a, "version", version));
         assertEquals(409, conflict.getStatusCode().value());
         assertTrue(conflict.getBody().getString("message").contains("重新载入"));
     }

@@ -42,6 +42,8 @@ class DatasourceStreamerLimitTest {
 
     private ConfigUiController controller;
 
+    private ConfigUiDatasourceController datasourceController;
+
     @BeforeEach
     void setUp() {
         properties = new NovaCoreProperties();
@@ -61,12 +63,13 @@ class DatasourceStreamerLimitTest {
         ObjectProvider<HealthProbe> healthProbes = mock(ObjectProvider.class);
         when(healthProbes.orderedStream()).thenReturn(Stream.empty());
 
-        controller = ConfigUiControllerFixture.builder(properties)
+        var fixture = ConfigUiControllerFixture.builder(properties)
                 .dataSource(dataSource)
                 .healthProbes(healthProbes)
                 .validator(validator)
-                .senderService(senderService)
-                .build();
+                .senderService(senderService);
+        controller = fixture.build();
+        datasourceController = fixture.buildDatasource();
     }
 
     @Test
@@ -108,7 +111,7 @@ class DatasourceStreamerLimitTest {
      * @return 保存结果
      */
     private ResponseEntity<JSONObject> save(String content) {
-        return controller.saveDatasource(new JSONObject().fluentPut("content", content));
+        return datasourceController.saveDatasource(new JSONObject().fluentPut("content", content));
     }
 
     /**

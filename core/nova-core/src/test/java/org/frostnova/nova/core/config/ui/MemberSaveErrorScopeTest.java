@@ -46,7 +46,7 @@ class MemberSaveErrorScopeTest {
 
     @TempDir Path dir;
     private Path datasource;
-    private ConfigUiController controller;
+    private ConfigUiDatasourceController controller;
     private MockMvc mvc;
 
     @BeforeEach void setUp() {
@@ -63,7 +63,7 @@ class MemberSaveErrorScopeTest {
                 .validator(new ConfigurationValidator(handlers))
                 .senderService(senders)
                 .handlerService(handlers)
-                .build();
+                .buildDatasource();
         var platforms = mock(DataSourceServiceRegistry.class);
         when(platforms.platforms()).thenReturn(List.of("bilibili"));
         mvc = MockMvcBuilders.standaloneSetup(controller)
