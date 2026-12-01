@@ -5,9 +5,14 @@ import jakarta.servlet.http.HttpServletRequest;
 import java.util.*;
 import java.util.regex.Pattern;
 
-/** 固定动作名与路由对应；从不把原始 URL 或查询串当作说明写盘。 */
+/**
+ * 固定动作名与路由对应；从不把原始 URL 或查询串当作说明写盘。
+ * <p>
+ * 这里只登记核心自己的接口；插件的接口由插件经 {@link ConfigUiOperationProvider} 申报，先于这张表匹配。
+ */
 final class ConfigUiOperationCatalog {
-    static final String REGISTERED_ACTION = "nova.console.audit.registered-action";
+    /** 这次请求命中的插件申报（{@link Entry}） */
+    static final String REGISTERED_ENTRY = "nova.console.audit.registered-entry";
 
     record Action(String name, String description, Map<String, String> variables, boolean actionOnly) {
         Action(String name, String description, Map<String, String> variables) {
@@ -18,6 +23,27 @@ final class ConfigUiOperationCatalog {
                  String description, boolean actionOnly) {
         Action action(Map<String, String> values) {
             return new Action(name, description, values, actionOnly);
+        }
+
+        boolean matches(HttpServletRequest request) {
+            return method.equals(request.getMethod())
+                    && (route.equals(ConfigUiPermissions.pattern(request)) || pattern.matcher(path(request)).matches());
+        }
+
+        /** 路径变量：MVC 已选中这条路由时取它解析好的值，否则按路径本身截；只记动作的一条不取 */
+        Action resolve(HttpServletRequest request) {
+            if (actionOnly) return action(Map.of());
+            Map<String, String> values = new LinkedHashMap<>();
+            if (route.equals(ConfigUiPermissions.pattern(request))) {
+                Object bound = request.getAttribute(org.springframework.web.servlet.HandlerMapping.URI_TEMPLATE_VARIABLES_ATTRIBUTE);
+                if (bound instanceof Map<?, ?> resolved) for (String name : variables)
+                    if (resolved.get(name) instanceof String value) values.put(name, value);
+                return action(values);
+            }
+            var match = pattern.matcher(path(request));
+            if (match.matches())
+                for (int i = 0; i < variables.size(); i++) values.put(variables.get(i), match.group(i + 1));
+            return action(values);
         }
     }
     private static final List<Entry> ENTRIES = new ArrayList<>();
@@ -31,22 +57,7 @@ final class ConfigUiOperationCatalog {
         add("POST", "datasource/users", "STREAMER_ADD", "添加主播");
         add("POST", "datasource/users/{platform}/{uid}", "STREAMER_SAVE", "保存主播与推送通道");
         add("POST", "datasource/users/{platform}/{uid}/delete", "STREAMER_DELETE", "删除主播");
-        add("POST", "push/toggle", "PUSH_TOGGLE", "暂停或恢复全局推送");
-        add("POST", "templates", "TEMPLATE_SAVE", "保存默认模板");
-        add("POST", "state/command", "COMMAND_SAVE", "调整通道命令");
-        add("POST", "state/commands", "COMMANDS_SAVE", "批量调整通道命令");
-        add("POST", "state/revenue", "REVENUE_SAVE", "调整通道金额可见性");
-        add("POST", "state/quiet", "QUIET_SAVE", "调整通道静音时段");
         add("POST", "state/copy-to-official-group", "PUSH_TARGET_MIGRATE", "把推送目标换成官方机器人");
-        add("POST", "state/subscription", "SUBSCRIPTION_REMOVE", "移除或清空订阅");
-        add("POST", "state/binding", "BINDING_SAVE", "调整通道主播绑定");
-        add("POST", "streamers/{platform}/{uid}/assistant/ask", "ASSISTANT_ASK", "使用主播智能助手");
-        add("POST", "weekly-report/{platform}/{uid}/trial", "WEEKLY_REPORT_SEND", "发送运营周报");
-        add("POST", "weekly-report/{platform}/{uid}/preview", "WEEKLY_REPORT_PREVIEW", "生成运营周报预览");
-        add("POST", "live-report/{platform}/{uid}/send-latest", "LIVE_REPORT_SEND", "发送直播报告");
-        add("POST", "napcat/credential", "NAPCAT_CREDENTIAL", "换取机器人管理凭据");
-        add("POST", "report/palettes/default", "PALETTE_SAVE", "保存报告默认配色");
-        add("POST", "report/preview", "REPORT_PREVIEW", "生成报告预览");
         add("POST", "alert/test", "ALERT_TEST", "试发告警");
         add("POST", "accounts/{id}/enable", "ACCOUNT_ENABLE", "启用成员");
         add("POST", "accounts/{id}/disable", "ACCOUNT_DISABLE", "停用成员");
@@ -82,7 +93,6 @@ final class ConfigUiOperationCatalog {
         add("POST", "setup/rerun", "SETUP_RERUN", "重开设置引导");
         add("POST", "setup/rerun/consumed", "SETUP_RERUN_CONSUME", "确认重开设置引导");
         add("POST", "bot/targets/refresh", "TARGETS_REFRESH", "刷新机器人会话");
-        add("POST", "streamer/lookup", "STREAMER_LOOKUP", "查询主播");
         add("POST", "assistant/key", "ASSISTANT_KEY_SAVE", "保存智能助手密钥");
         add("DELETE", "assistant/key", "ASSISTANT_KEY_DELETE", "清除智能助手密钥");
         add("POST", "assistant/test", "ASSISTANT_TEST", "测试智能助手连接");
@@ -94,9 +104,10 @@ final class ConfigUiOperationCatalog {
         ENTRIES.add(entry(method, route, name, description, false));
     }
 
+    /** 插件申报的条目：四个参数的写法只记动作，加了 {@code withTarget()} 的与核心条目一样记对象 */
     static List<Entry> pluginEntries(List<ConfigUiOperationProvider> providers) {
         return providers.stream().flatMap(provider -> provider.operations().stream())
-                .map(op -> entry(op.method(), op.route(), op.name(), op.description(), true)).toList();
+                .map(op -> entry(op.method(), op.route(), op.name(), op.description(), !op.recordsTarget())).toList();
     }
 
     private static Entry entry(String method, String route, String name, String description, boolean actionOnly) {
@@ -114,31 +125,24 @@ final class ConfigUiOperationCatalog {
     }
 
     static Action action(HttpServletRequest request) {
-        if (request.getAttribute(REGISTERED_ACTION) instanceof Action action) return action;
+        if (request.getAttribute(REGISTERED_ENTRY) instanceof Entry registered) return registered.resolve(request);
         var builtIn = find(request, ENTRIES);
         return builtIn != null ? builtIn : new Action("CONSOLE_OPERATION", "执行控制台操作", Map.of());
     }
 
-    static Action find(HttpServletRequest request, List<Entry> entries) {
-        String path = request.getRequestURI().substring(request.getContextPath().length());
-        for (Entry entry : entries) {
-            if (!entry.method.equals(request.getMethod())) continue;
-            if (entry.route.equals(ConfigUiPermissions.pattern(request))) {
-                if (entry.actionOnly) return entry.action(Map.of());
-                Map<String, String> variables = new LinkedHashMap<>();
-                Object bound = request.getAttribute(org.springframework.web.servlet.HandlerMapping.URI_TEMPLATE_VARIABLES_ATTRIBUTE);
-                if (bound instanceof Map<?, ?> values) for (String name : entry.variables)
-                    if (values.get(name) instanceof String value) variables.put(name, value);
-                return entry.action(variables);
-            }
-            var match = entry.pattern.matcher(path);
-            if (!match.matches()) continue;
-            if (entry.actionOnly) return entry.action(Map.of());
-            Map<String, String> variables = new LinkedHashMap<>();
-            for (int i = 0; i < entry.variables.size(); i++) variables.put(entry.variables.get(i), match.group(i + 1));
-            return entry.action(variables);
-        }
+    /** 按先后取第一条认得这次请求的 */
+    static Entry match(HttpServletRequest request, List<Entry> entries) {
+        for (Entry entry : entries) if (entry.matches(request)) return entry;
         return null;
+    }
+
+    static Action find(HttpServletRequest request, List<Entry> entries) {
+        Entry entry = match(request, entries);
+        return entry == null ? null : entry.resolve(request);
+    }
+
+    private static String path(HttpServletRequest request) {
+        return request.getRequestURI().substring(request.getContextPath().length());
     }
 
     static boolean operation(HttpServletRequest request) {

@@ -323,16 +323,12 @@ class ConfigUiOperationAuditTest {
                 "type", 1, "num", 101, "officialNum", officialNum).toJSONString();
     }
 
+    // 插件的接口（推送页、运行状态、周报、NapCat 凭据、报告配色等）由各插件自己申报，在各插件模块的测试里查
     @DisplayName("事后查不到是谁改了设置或推送通道：每类操作各写一行并保留身份与对象")
     @ParameterizedTest @CsvSource({
         "values,SETTINGS_SAVE", "setup/bot,BOT_SAVE", "login/logout,PLATFORM_LOGOUT",
         "test-message,MESSAGE_TEST", "datasource,DATASOURCE_SAVE", "datasource/users,STREAMER_ADD",
-        "push/toggle,PUSH_TOGGLE", "templates,TEMPLATE_SAVE", "state/command,COMMAND_SAVE",
-        "state/commands,COMMANDS_SAVE", "state/revenue,REVENUE_SAVE", "state/quiet,QUIET_SAVE",
-        "state/subscription,SUBSCRIPTION_REMOVE", "state/binding,BINDING_SAVE",
-        "streamers/bilibili/123/assistant/ask,ASSISTANT_ASK",
-        "weekly-report/bilibili/123/trial,WEEKLY_REPORT_SEND", "live-report/bilibili/123/send-latest,LIVE_REPORT_SEND",
-        "napcat/credential,NAPCAT_CREDENTIAL", "report/palettes/default,PALETTE_SAVE", "alert/test,ALERT_TEST",
+        "alert/test,ALERT_TEST",
         "accounts/member-8/enable,ACCOUNT_ENABLE", "accounts/member-8/disable,ACCOUNT_DISABLE",
         "accounts/member-8/role,ACCOUNT_ROLE", "accounts/member-8/streamers,ACCOUNT_STREAMERS",
         "auth/login,LOGIN", "auth/logout,LOGOUT"
@@ -378,7 +374,7 @@ class ConfigUiOperationAuditTest {
 
     @Test @DisplayName("权限不够被拒却查不到：拒绝也落一行并说明原因")
     void recordsPermissionDenial() throws Exception {
-        mvc.perform(post("/config/api/push/toggle").requestAttr(ConfigUiAccess.ACCOUNT, MEMBER)
+        mvc.perform(post("/config/api/test-message").requestAttr(ConfigUiAccess.ACCOUNT, MEMBER)
                 .contentType(MediaType.APPLICATION_JSON).content("{}"))
                 .andExpect(status().isForbidden());
         var row = rows().get(0);
@@ -388,7 +384,7 @@ class ConfigUiOperationAuditTest {
 
     @Test @DisplayName("接口返回失败却被记成成功：识别 HTTP 200 中的拒绝结果且不保存响应内容")
     void recordsBusinessDenial() throws Exception {
-        mvc.perform(post("/config/api/push/toggle").requestAttr(ConfigUiAccess.ACCOUNT, ConfigUiAccount.local(Instant.EPOCH))
+        mvc.perform(post("/config/api/test-message").requestAttr(ConfigUiAccess.ACCOUNT, ConfigUiAccount.local(Instant.EPOCH))
                 .contentType(MediaType.APPLICATION_JSON).content("{\"refuse\":true}"))
                 .andExpect(status().isOk());
         assertEquals("REJECTED", rows().get(0).getString("result"));
@@ -398,7 +394,7 @@ class ConfigUiOperationAuditTest {
     @Test @DisplayName("写盘失败拖垮操作：记录目录不可写时仍返回成功")
     void writeFailureDoesNotFailOperation() throws Exception {
         Files.writeString(directory.resolve("console-audit"), "blocked");
-        mvc.perform(post("/config/api/push/toggle").requestAttr(ConfigUiAccess.ACCOUNT, ConfigUiAccount.local(Instant.EPOCH))
+        mvc.perform(post("/config/api/test-message").requestAttr(ConfigUiAccess.ACCOUNT, ConfigUiAccount.local(Instant.EPOCH))
                 .contentType(MediaType.APPLICATION_JSON).content("{}"))
                 .andExpect(status().isOk()).andExpect(jsonPath("$.success").value(true));
     }

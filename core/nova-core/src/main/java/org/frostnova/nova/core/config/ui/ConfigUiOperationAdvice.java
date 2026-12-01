@@ -2,6 +2,9 @@ package org.frostnova.nova.core.config.ui;
 
 import com.alibaba.fastjson2.*;
 import jakarta.servlet.http.HttpServletRequest;
+import org.frostnova.nova.core.plugin.console.Subject;
+import org.springframework.beans.factory.ObjectProvider;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.core.MethodParameter;
 import org.springframework.core.Ordered;
 import org.springframework.core.annotation.Order;
@@ -12,11 +15,31 @@ import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.servlet.mvc.method.annotation.*;
 import java.lang.reflect.Type;
 import java.util.*;
+import java.util.function.Supplier;
 
 /** 仅投影对象身份；请求正文、设置值、错误回包都不进入操作记录。 */
 @RestControllerAdvice
 @Order(Ordered.HIGHEST_PRECEDENCE)
 public class ConfigUiOperationAdvice extends RequestBodyAdviceAdapter implements ResponseBodyAdvice<Object> {
+    /** 认出请求体是不是订阅名单用：与权限核查读同一张表 */
+    private final Supplier<ConfigUiPermissions> permissions;
+
+    /** 只认核心那一张权限表，不含任何插件的申报 */
+    public ConfigUiOperationAdvice() {
+        this(ConfigUiPermissions.core());
+    }
+
+    /** @param permissions 核心与各插件申报合成后的权限表 */
+    public ConfigUiOperationAdvice(ConfigUiPermissions permissions) {
+        this.permissions = () -> permissions;
+    }
+
+    /** 控制台没开时没有合成的权限表，按核心那一张认 */
+    @Autowired
+    public ConfigUiOperationAdvice(ObjectProvider<ConfigUiPermissions> permissions) {
+        this.permissions = () -> permissions.getIfAvailable(ConfigUiPermissions::core);
+    }
+
     @Override
     public boolean supports(MethodParameter parameter, Type type, Class<? extends HttpMessageConverter<?>> converter) {
         return true;
@@ -37,21 +60,16 @@ public class ConfigUiOperationAdvice extends RequestBodyAdviceAdapter implements
                 target.put("keys", values.keySet().stream().filter(String.class::isInstance)
                         .map(String.class::cast).map(ConfigUiAudit::safe).sorted().toList());
             } else {
-                if (action.equals("SUBSCRIPTION_REMOVE")) {
-                    Map<Object, Object> session = new LinkedHashMap<>(values);
-                    session.put("type", 1);
-                    identify(target, session);
-                    if ("live".equals(values.get("type")) || "dynamic".equals(values.get("type"))) target.put("subscriptionType", values.get("type"));
-                    String userUid = decimal(values.get("userUid"));
-                    if (userUid != null) target.put("userUid", userUid);
-                } else identify(target, values);
+                if (permissions.get().rule(request).subject() == Subject.SUBSCRIPTION) subscription(target, values);
+                else identify(target, values);
                 List<String> commands = new ArrayList<>();
                 String command = commandName(values.get("command"));
                 if (command != null) commands.add(command);
                 if (values.get("commands") instanceof Collection<?> names)
                     for (Object name : names) { String item = commandName(name); if (item != null) commands.add(item); }
                 if (!commands.isEmpty()) target.put("commands", commands);
-                if (action.equals("TEMPLATE_SAVE") && values.get("className") instanceof String name
+                // 请求体里的 className 是推送处理器的类名，即这次操作针对的那一类通知
+                if (values.get("className") instanceof String name
                         && name.matches("[a-zA-Z0-9_.$]+")) target.put("template", ConfigUiAudit.safe(name));
                 if (action.equals("ACCOUNT_STREAMERS") && values.get("streamers") instanceof Collection<?> streamers)
                     for (Object streamer : streamers) {
@@ -87,6 +105,21 @@ public class ConfigUiOperationAdvice extends RequestBodyAdviceAdapter implements
             String channel = identifier(request.getParameter("channel"));
             if (channel != null) target.put("alertChannel", channel);
         }
+    }
+
+    /**
+     * 订阅名单的请求体（权限申报里主播取法为 {@link Subject#SUBSCRIPTION} 的接口）
+     * <p>
+     * 与权限核查认的是同一种形状：{@code platform} 与 {@code num} 是群（「@我」订阅只在群里办），
+     * {@code type} 是名单种类而不是通道种类，{@code userUid} 是订阅者。
+     */
+    private static void subscription(JSONObject target, Map<?, ?> values) {
+        Map<Object, Object> session = new LinkedHashMap<>(values);
+        session.put("type", 1);
+        identify(target, session);
+        if ("live".equals(values.get("type")) || "dynamic".equals(values.get("type"))) target.put("subscriptionType", values.get("type"));
+        String userUid = decimal(values.get("userUid"));
+        if (userUid != null) target.put("userUid", userUid);
     }
 
     static void identify(JSONObject target, Map<?, ?> values) {

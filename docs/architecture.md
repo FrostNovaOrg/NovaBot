@@ -402,6 +402,7 @@ META-INF/spring-configuration-metadata.json
 | 消息出口 | `service/NovaSenderService` 登记的 `model/Sender` | `OneBotController`（onebot-adapter） | 推送平台向核心登记出口，核心按名字投递 |
 | REST 接口 | 无专用接口：`@RestController` 照常写，仍需 `@NovaComponent` | `BilibiliReportLayoutController`（nova-report）、`OneBotTargetController`（onebot-adapter） | 插件 jar 里的控制器与核心的合在同一个 Web 服务里 |
 | 控制台接口访问档 | `plugin/console/ConfigUiPermissionProvider` | 每个有控制台接口的插件一个，如 `ConsolePluginPermissions`（nova-console）、`ReportConsolePermissions`（nova-report） | 给自己 `/config` 下的接口申报成员能用到哪一步，见下文 |
+| 控制台操作记录 | `plugin/console/ConfigUiOperationProvider` | `ConsolePluginOperations`（nova-console）、`ReportConsoleOperations`（nova-report）、`NapCatConsoleOperations`（onebot-adapter） | 给自己 `/config/api` 下的写操作申报在操作记录里记成什么动作、要不要记对象，见下文 |
 
 `config-ui-pages/<script>` 对 `setup_step` 槽须 `export function render(host, ctx)`（把这一步画进 host）与 `export async function done(ctx)` → boolean（这一步成立了没有）；`ctx`＝`{status, login, api, pickTargets}`（`api` 即初始设置页现用的请求函数，`pickTargets(keys)` 把这一步选中的推送目标交回向导，供小结那几行用）。四个可选导出：
 
@@ -420,6 +421,8 @@ META-INF/spring-configuration-metadata.json
 - `ADMIN`：只给管理员。
 
 没申报的接口一律只给管理员；管理员不受这张表限制，未登录一律 401。**只能申报自己的接口**：启动时核对处理每条路径的控制器与申报类是否出自同一个 jar（从目录运行时是同一个类目录），给核心或别的插件的接口申报、两处申报同一条，都会让启动失败并写明是哪一条。往推送通道发东西的接口，在按路径取主播的 `STREAMER` 申报后加 `.toOwnChannelOnly()`：核心再核查询参数 `pushPlatform`、`type`、`num` 指的是这位主播已保存的通道，不是的回 403「只能发送到这位主播自己的通道」；这个标记加在别的申报上同样启动失败。细节见该接口的文档注释。
+
+**控制台操作记录**：插件在 `/config/api` 下的写操作，实现 `ConfigUiOperationProvider` 并用 `@NovaComponent` 注册，按「方法 + 路由」逐条申报动作名与一句说明。四个参数的 `Operation` 只记动作与结果；加上 `.withTarget()` 的，还像核心自己的操作那样记下对象：路径变量、查询参数与 JSON 请求体里的主播（`platform`/`uid`、`streamerPlatform`/`streamerUid`）与推送通道（`pushPlatform` 或 `platform`、`type`、`num`），请求体里的 `targets`、`user`、命令名与 `className`。接口的权限申报说主播在订阅名单请求体里（`SUBSCRIPTION`）的，请求体按订阅名单读（`platform` 与 `num` 是群，`type` 是名单种类）。取法只有核心这一套，插件不能另写；插件的申报先于核心的条目匹配，同一路由几处申报时先装上的生效。没申报的写操作记成笼统的「执行控制台操作」，看不出是哪一项。
 
 这张表不改变第 1 节定下的依赖方向：核心只保管清单上的接口，不认识任何一个具体平台。
 

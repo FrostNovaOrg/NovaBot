@@ -33,17 +33,17 @@ public class ConfigUiOperationFilter extends OncePerRequestFilter {
         var target = new JSONObject();
         request.setAttribute(TARGET, target);
         if (api) {
-            var action = ConfigUiOperationCatalog.find(request, pluginEntries);
-            if (action != null) request.setAttribute(ConfigUiOperationCatalog.REGISTERED_ACTION, action);
+            var entry = ConfigUiOperationCatalog.match(request, pluginEntries);
+            if (entry != null) request.setAttribute(ConfigUiOperationCatalog.REGISTERED_ENTRY, entry);
         }
         boolean failed = true;
         try {
             chain.doFilter(request, response);
             failed = false;
         } finally {
-            if (request.getAttribute(ConfigUiOperationCatalog.REGISTERED_ACTION) == null && api) {
-                var action = ConfigUiOperationCatalog.find(request, pluginEntries);
-                if (action != null) request.setAttribute(ConfigUiOperationCatalog.REGISTERED_ACTION, action);
+            if (request.getAttribute(ConfigUiOperationCatalog.REGISTERED_ENTRY) == null && api) {
+                var entry = ConfigUiOperationCatalog.match(request, pluginEntries);
+                if (entry != null) request.setAttribute(ConfigUiOperationCatalog.REGISTERED_ENTRY, entry);
             }
             var selected = request.getAttribute(ACTION) instanceof ConfigUiOperationCatalog.Action explicit
                     ? explicit : ConfigUiOperationCatalog.action(request);
