@@ -83,6 +83,8 @@ class ConsoleAccountsTest extends OidcTestSupport {
                         new ConfigUiAccountController(accounts, auth, client, platforms,
                                 new org.frostnova.nova.core.api.NovaApiTokenStore(state)),
                         new ConfigUiOidcController(client, auth, accounts, properties), values(files),
+                        ConfigUiControllerFixture.builder(properties).templateDefaults(new PushTemplateDefaults(properties))
+                                .buildDatasource(),
                         ConfigUiControllerFixture.builder(properties).fileService(files).buildBotConnection())
                 .addInterceptors(interceptor)
                 .addFilters(filter).build();

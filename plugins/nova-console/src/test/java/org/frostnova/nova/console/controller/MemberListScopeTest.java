@@ -55,6 +55,7 @@ class MemberListScopeTest {
     AbstractDataSource source;
     DataSourceServiceRegistry platforms;
     ConfigUiController config;
+    ConfigUiDatasourceController datasource;
     RuntimeStateController runtime;
     StreamerController streamers;
     AtAllQuotaController quota;
@@ -98,15 +99,16 @@ class MemberListScopeTest {
         dependencies.put(NovaSenderService.class, senders);
         ObjectProvider<BuildProperties> builds = mock(ObjectProvider.class);
         dependencies.put(ObjectProvider.class, builds);
-        config = ConfigUiControllerFixture.builder(props)
+        var fixture = ConfigUiControllerFixture.builder(props)
                 .dataSource(source)
                 .timeline(timeline)
                 .pushGate(gate)
                 .validator(validator)
                 .liveDataService(live)
                 .senderService(senders)
-                .buildProperties(builds)
-                .build();
+                .buildProperties(builds);
+        config = fixture.build();
+        datasource = fixture.buildDatasource();
         runtime = create(RuntimeStateController.class);
         streamers = create(StreamerController.class);
         dependencies.put(AtAllQuotaService.class, new AtAllQuotaService(props));
@@ -149,7 +151,7 @@ class MemberListScopeTest {
     JSONObject response(String endpoint) {
         return switch (endpoint) {
             case "status" -> config.status();
-            case "datasource/users" -> config.datasourceUsers();
+            case "datasource/users" -> datasource.datasourceUsers();
             case "streamers" -> streamers.streamers();
             case "state" -> runtime.state();
             case "timeline" -> new TimelineController(timeline).timeline(null, false, null, null, null, null, null, 1, null);
@@ -345,7 +347,7 @@ class MemberListScopeTest {
         assertEquals(A, config.status().getJSONArray("users").getJSONObject(0).getLongValue("uid"));
         assertEquals(disableUser ? List.of() : List.of(A), config.status().getJSONArray("live").stream()
                 .map(item -> ((JSONObject)item).getLongValue("uid")).toList());
-        assertEquals(A, config.datasourceUsers().getJSONArray("users").getJSONObject(0).getLongValue("uid"));
+        assertEquals(A, datasource.datasourceUsers().getJSONArray("users").getJSONObject(0).getLongValue("uid"));
         assertEquals(A, streamers.streamers().getJSONArray("streamers").getJSONObject(0).getLongValue("uid"));
         assertEquals(1, quota.quota().getJSONArray("sessions").size());
     }
@@ -414,7 +416,7 @@ class MemberListScopeTest {
         Files.writeString(file, users.toJSONString());
         when(source.getAllUsers()).thenReturn(List.of(a, user(B, "Other B", SHARED, OTHER)));
         recorder.recordSuccess("qq", "群 " + SHARED, "A push", 1, a.getTargets().get(0));
-        var mvc = MockMvcBuilders.standaloneSetup(config, runtime, streamers, quota, push, new TimelineController(timeline))
+        var mvc = MockMvcBuilders.standaloneSetup(config, datasource, runtime, streamers, quota, push, new TimelineController(timeline))
                 .addInterceptors(new ConfigUiApiInterceptor(mock(ConfigUiAuthService.class), props, platforms,
                         ConfigUiPermissions.merge(List.of(new ConsolePluginPermissions())))).build();
         var legacy = assigned("bilibili:01");
@@ -514,13 +516,13 @@ class MemberListScopeTest {
         when(lookup.lookup(eq("qq"), any(), eq(89999L), eq(member))).thenReturn(new PushTargetLookup.Result(true, "Target", null));
         @SuppressWarnings("unchecked") ObjectProvider<PushTargetLookup> lookups = mock(ObjectProvider.class);
         when(lookups.orderedStream()).thenAnswer(i -> java.util.stream.Stream.of(lookup));
-        ReflectionTestUtils.setField(config, "targetLookups", lookups);
-        var mvc = MockMvcBuilders.standaloneSetup(config)
+        ReflectionTestUtils.setField(datasource, "targetLookups", lookups);
+        var mvc = MockMvcBuilders.standaloneSetup(datasource)
                 .addInterceptors(new ConfigUiApiInterceptor(mock(ConfigUiAuthService.class), props, platforms,
                         ConfigUiPermissions.merge(List.of(new ConsolePluginPermissions())))).build();
         use(member);
         for (int type : List.of(1, 0)) {
-            var loaded = config.datasourceUser("bilibili", String.valueOf(A));
+            var loaded = datasource.datasourceUser("bilibili", String.valueOf(A));
             loaded.getJSONObject("user").getJSONArray("targets").add(JSONObject.of("platform", "qq", "type", type, "num", 89999, "messages", new JSONArray()));
             mvc.perform(post("/config/api/datasource/users/bilibili/" + A)
                     .requestAttr(ConfigUiAccess.ACCOUNT, member).contentType("application/json")
@@ -547,13 +549,13 @@ class MemberListScopeTest {
         Files.writeString(file, users.toJSONString());
         String before = Files.readString(file);
 
-        var loaded = config.datasourceUser("bilibili", String.valueOf(A));
+        var loaded = datasource.datasourceUser("bilibili", String.valueOf(A));
         var replacement = loaded.getJSONObject("user");
         var replacementTargets = replacement.getJSONArray("targets");
         replacement.put("enabled", false);
         replacementTargets.getJSONObject(0).put("assistantEnabled", false);
         replacementTargets.getJSONObject(1).put("assistantEnabled", true);
-        var mvc = MockMvcBuilders.standaloneSetup(config)
+        var mvc = MockMvcBuilders.standaloneSetup(datasource)
                 .addInterceptors(new ConfigUiApiInterceptor(mock(ConfigUiAuthService.class), props, platforms,
                         ConfigUiPermissions.merge(List.of(new ConsolePluginPermissions())))).build();
         mvc.perform(post("/config/api/datasource/users/bilibili/" + A)
@@ -573,10 +575,10 @@ class MemberListScopeTest {
         users.getJSONObject(0).getJSONArray("targets").getJSONObject(0).put("assistantEnabled", true);
         Files.writeString(file, users.toJSONString());
 
-        var loaded = config.datasourceUser("bilibili", String.valueOf(A));
+        var loaded = datasource.datasourceUser("bilibili", String.valueOf(A));
         var replacement = loaded.getJSONObject("user");
         replacement.getJSONArray("targets").getJSONObject(0).put("assistantEnabled", false);
-        var mvc = MockMvcBuilders.standaloneSetup(config)
+        var mvc = MockMvcBuilders.standaloneSetup(datasource)
                 .addInterceptors(new ConfigUiApiInterceptor(mock(ConfigUiAuthService.class), props, platforms,
                         ConfigUiPermissions.merge(List.of(new ConsolePluginPermissions())))).build();
         mvc.perform(post("/config/api/datasource/users/bilibili/" + A)
@@ -597,14 +599,14 @@ class MemberListScopeTest {
         var lookup = new org.frostnova.nova.adapter.onebot.service.OneBotTargetLookup(directory);
         @SuppressWarnings("unchecked") ObjectProvider<PushTargetLookup> lookups = mock(ObjectProvider.class);
         when(lookups.orderedStream()).thenAnswer(i -> java.util.stream.Stream.of(lookup));
-        ReflectionTestUtils.setField(config, "targetLookups", lookups);
-        var mvc = MockMvcBuilders.standaloneSetup(config)
+        ReflectionTestUtils.setField(datasource, "targetLookups", lookups);
+        var mvc = MockMvcBuilders.standaloneSetup(datasource)
                 .addInterceptors(new ConfigUiApiInterceptor(mock(ConfigUiAuthService.class), props, platforms,
                         ConfigUiPermissions.merge(List.of(new ConsolePluginPermissions())))).build();
         // 89999 挂在成员名下另一位主播上，机器人却已经不在那个群：加到 A 上时照旧问推送平台、照旧拒绝
         var member = withSecondStreamer(89999);
         use(member);
-        var loaded = config.datasourceUser("bilibili", String.valueOf(A));
+        var loaded = datasource.datasourceUser("bilibili", String.valueOf(A));
         var replacement = loaded.getJSONObject("user");
         replacement.getJSONArray("targets").add(JSONObject.of("platform", "qq", "type", 1, "num", 89999, "messages", new JSONArray()));
         String before = Files.readString(file);
@@ -618,13 +620,13 @@ class MemberListScopeTest {
         verify(directory).snapshot("qq", true);
         assertTrue(lookup.lookup("qq", PushTargetType.GROUP, 89998, member).message().contains("刚查过"));
         verify(directory, times(1)).snapshot("qq", true);
-        loaded = config.datasourceUser("bilibili", String.valueOf(A));
+        loaded = datasource.datasourceUser("bilibili", String.valueOf(A));
         loaded.getJSONObject("user").put("enabled", false);
-        assertTrue(config.saveDatasourceUser("bilibili", String.valueOf(A), JSONObject.of("user", loaded.get("user"), "version", loaded.get("version"))).getBody().getBooleanValue("success"));
+        assertTrue(datasource.saveDatasourceUser("bilibili", String.valueOf(A), JSONObject.of("user", loaded.get("user"), "version", loaded.get("version"))).getBody().getBooleanValue("success"));
         verify(directory, times(1)).snapshot("qq", true);
         use(ConfigUiAccount.local(Instant.EPOCH));
-        loaded = config.datasourceUser("bilibili", String.valueOf(A));
+        loaded = datasource.datasourceUser("bilibili", String.valueOf(A));
         loaded.getJSONObject("user").getJSONArray("targets").add(JSONObject.of("platform", "qq", "type", 1, "num", 89999, "messages", new JSONArray()));
-        assertTrue(config.saveDatasourceUser("bilibili", String.valueOf(A), JSONObject.of("user", loaded.get("user"), "version", loaded.get("version"))).getBody().getBooleanValue("success"));
+        assertTrue(datasource.saveDatasourceUser("bilibili", String.valueOf(A), JSONObject.of("user", loaded.get("user"), "version", loaded.get("version"))).getBody().getBooleanValue("success"));
     }
 }

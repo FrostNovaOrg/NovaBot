@@ -6,7 +6,8 @@ import org.frostnova.nova.core.config.NovaCoreProperties;
 import org.frostnova.nova.core.config.ui.ConfigUiAccess;
 import org.frostnova.nova.core.config.ui.ConfigUiApiInterceptor;
 import org.frostnova.nova.core.config.ui.ConfigUiConfiguredUsers;
-import org.frostnova.nova.core.config.ui.ConfigUiController;
+import org.frostnova.nova.core.config.ui.ConfigUiControllerFixture;
+import org.frostnova.nova.core.config.ui.ConfigUiDatasourceController;
 import org.frostnova.nova.core.config.ui.ConfigUiPermissions;
 import org.frostnova.nova.core.config.ui.ConfigUiPushTargetsController;
 import org.frostnova.nova.core.config.ui.ConfigurationValidator;
@@ -29,11 +30,7 @@ import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.Instant;
-import java.util.Arrays;
-import java.util.Comparator;
-import java.util.HashMap;
 import java.util.List;
-import java.util.Map;
 import java.util.stream.Stream;
 
 import static org.junit.jupiter.api.Assertions.*;
@@ -113,16 +110,11 @@ class OutboxMemberScopeTest {
         return JSONObject.of("platform", "outbox", "type", 1, "num", num, "enabled", true, "messages", new JSONArray());
     }
 
-    private ConfigUiController controller() throws Exception {
-        Map<Class<?>, Object> dependencies = new HashMap<>();
-        dependencies.put(NovaCoreProperties.class, properties);
-        dependencies.put(AbstractDataSource.class, dataSource);
-        dependencies.put(DataSourceServiceRegistry.class, platforms);
-        dependencies.put(ConfigurationValidator.class, new ConfigurationValidator(mock(NovaEventHandlerService.class)));
-        var constructor = Arrays.stream(ConfigUiController.class.getConstructors())
-                .min(Comparator.comparingInt(java.lang.reflect.Constructor::getParameterCount)).orElseThrow();
-        return (ConfigUiController) constructor.newInstance(Arrays.stream(constructor.getParameterTypes())
-                .map(type -> dependencies.computeIfAbsent(type, key -> mock(type))).toArray());
+    private ConfigUiDatasourceController controller() {
+        return ConfigUiControllerFixture.builder(properties)
+                .dataSource(dataSource)
+                .validator(new ConfigurationValidator(mock(NovaEventHandlerService.class)))
+                .buildDatasource();
     }
 
     private JSONArray list(ConfigUiAccount who) throws Exception {

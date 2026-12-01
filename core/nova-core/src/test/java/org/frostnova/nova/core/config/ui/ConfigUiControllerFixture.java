@@ -224,11 +224,8 @@ public final class ConfigUiControllerFixture {
                 properties,
                 dataSource,
                 healthProbes,
-                validator,
                 senderService,
                 messageSender,
-                handlerService,
-                mock(DataSourceServiceRegistry.class),
                 levelResolver,
                 labelResolver,
                 effectResolver,
@@ -241,14 +238,25 @@ public final class ConfigUiControllerFixture {
                 liveDataService,
                 timeline,
                 authService,
-                templateDefaults,
                 updateCheck,
                 groupContributors,
                 emptyProvider(ConsoleVocabulary.class),
                 aliasContributors,
                 alertService,
-                backupClock,
                 new StreamerNames(new LiveSessionArchive(properties)));
+    }
+
+    public ConfigUiDatasourceController buildDatasource() {
+        return new ConfigUiDatasourceController(
+                properties,
+                dataSource,
+                validator,
+                senderService,
+                handlerService,
+                mock(DataSourceServiceRegistry.class),
+                timeline,
+                templateDefaults,
+                backupClock);
     }
 
     public ConfigUiAccountLoginController buildAccountLogin() {

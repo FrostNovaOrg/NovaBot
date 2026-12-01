@@ -8,7 +8,7 @@ import org.frostnova.nova.core.config.NovaCoreProperties;
 import org.frostnova.nova.core.config.ui.ConfigUiAccess;
 import org.frostnova.nova.core.config.ui.ConfigUiApiInterceptor;
 import org.frostnova.nova.core.config.ui.ConfigUiConfiguredUsers;
-import org.frostnova.nova.core.config.ui.ConfigUiController;
+import org.frostnova.nova.core.config.ui.ConfigUiDatasourceController;
 import org.frostnova.nova.core.config.ui.ConfigUiControllerFixture;
 import org.frostnova.nova.core.config.ui.ConfigUiPushTargetsController;
 import org.frostnova.nova.core.config.ui.ConfigurationValidator;
@@ -108,8 +108,8 @@ class MemberPushTargetScopeTest {
         when(platforms.platforms()).thenReturn(List.of("bilibili"));
         var source = mock(AbstractDataSource.class);
         when(source.getAllUsers()).thenReturn(List.of());
-        ConfigUiController config = ConfigUiControllerFixture.builder(properties).dataSource(source)
-                .validator(new ConfigurationValidator(mock(NovaEventHandlerService.class))).build();
+        ConfigUiDatasourceController config = ConfigUiControllerFixture.builder(properties).dataSource(source)
+                .validator(new ConfigurationValidator(mock(NovaEventHandlerService.class))).buildDatasource();
         @SuppressWarnings("unchecked") ObjectProvider<PushTargetLookup> lookups = mock(ObjectProvider.class);
         when(lookups.orderedStream()).thenAnswer(call -> Stream.of(bot));
         ReflectionTestUtils.setField(config, "targetLookups", lookups);

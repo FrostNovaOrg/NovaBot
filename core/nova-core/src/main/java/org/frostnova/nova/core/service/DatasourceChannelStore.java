@@ -7,7 +7,7 @@ import org.frostnova.nova.core.config.ui.ConfigUiAudit;
 import org.frostnova.nova.core.config.ui.ConfigUiOperationAdvice;
 import com.alibaba.fastjson2.JSONObject;
 import org.frostnova.nova.core.config.NovaCoreProperties;
-import org.frostnova.nova.core.config.ui.ConfigUiController;
+import org.frostnova.nova.core.config.ui.ConfigUiDatasourceController;
 import org.frostnova.nova.core.config.ui.ConfigurationValidator;
 import org.frostnova.nova.core.config.ui.TimestampedFileBackup;
 import org.frostnova.nova.core.datasource.AbstractDataSource;
@@ -63,9 +63,9 @@ public class DatasourceChannelStore {
                 if (content.startsWith("\uFEFF")) content = content.substring(1);
                 JSONArray users = JSONArray.parseArray(content.isBlank() ? "[]" : content);
                 if (users == null) throw new IllegalArgumentException("推送配置应为数组");
-                String before = ConfigUiController.formatDatasource(users, 0);
+                String before = ConfigUiDatasourceController.formatDatasource(users, 0);
                 change.accept(users);
-                String after = ConfigUiController.formatDatasource(users, 0);
+                String after = ConfigUiDatasourceController.formatDatasource(users, 0);
                 if (before.equals(after)) return false;
                 JSONArray previous = JSONArray.parseArray(before);
                 var issues = migration ? validateMigratedSettings(previous, JSONArray.parseArray(after))

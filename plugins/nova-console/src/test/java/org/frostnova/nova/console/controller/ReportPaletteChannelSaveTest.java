@@ -52,7 +52,7 @@ class ReportPaletteChannelSaveTest {
                     .dataSource(source)
                     .validator(validator)
                     .templateDefaults(new PushTemplateDefaults(properties))
-                    .build();
+                    .buildDatasource();
             var mvc = MockMvcBuilders.standaloneSetup(controller).build();
             String path = "/config/api/datasource/users/bilibili/1";
             for (String id : Arrays.asList("night", "warm", null)) {
