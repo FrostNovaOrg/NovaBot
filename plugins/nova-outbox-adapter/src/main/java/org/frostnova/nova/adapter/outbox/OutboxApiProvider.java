@@ -48,7 +48,7 @@ public class OutboxApiProvider implements NovaApiProvider {
     }
 
     @Override public List<NovaApiScope> scopes() {
-        return List.of(new NovaApiScope(READ, "读取外发箱", "查看外发会话、可见的通知和图片"),
+        return List.of(new NovaApiScope(READ, "读取外发箱", "查看可见主播用到的外发会话、可见的通知和图片"),
                 new NovaApiScope(DELIVER, "投递外发通知", "认领可见的通知并报告发送结果"));
     }
 
@@ -59,7 +59,8 @@ public class OutboxApiProvider implements NovaApiProvider {
                 NovaApiRoute.get("messages/{id}/images/{index}", READ, item(this::image)),
                 NovaApiRoute.post("messages/{id}/claim", DELIVER, item(this::claim)),
                 NovaApiRoute.post("messages/{id}/receipt", DELIVER, item(this::receipt)),
-                NovaApiRoute.get("conversations", READ, request -> NovaApiPage.last(conversations.list().stream()
+                NovaApiRoute.get("conversations", READ, request -> NovaApiPage.last(conversations
+                        .list(request.caller().admin(), visible(request)).stream()
                         .map(c -> Map.of("id", c.id(), "name", c.name(), "remark", c.remark(), "enabled", c.enabled()))
                         .toList())));
     }

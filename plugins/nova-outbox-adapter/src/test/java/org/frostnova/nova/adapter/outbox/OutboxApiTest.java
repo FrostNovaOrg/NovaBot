@@ -87,8 +87,9 @@ class OutboxApiTest {
     private String device;
     private MockMvc mvc;
 
-    @BeforeEach void start() {
+    @BeforeEach void start() throws Exception {
         properties.getLive().setLiveDataPath(directory.resolve("live.json").toString());
+        properties.getDatasource().setJsonPath(directory.resolve("datasource.json").toString());
         var servlet = new MockServletContext();
         servlet.setContextPath(CONTEXT);
         context.registerBean(ServletContext.class, () -> servlet);
@@ -102,6 +103,7 @@ class OutboxApiTest {
         service = context.getBean(OutboxService.class);
         conversations = context.getBean(OutboxConversations.class);
         conversation = conversations.create("早班", "日间通知", 0, 0).id();
+        attach(OWNER, conversation);
         var state = new NovaStateStore(properties);
         accounts = new ConfigUiAccountStore(state);
         tokens = new NovaApiTokenStore(state);
@@ -120,6 +122,31 @@ class OutboxApiTest {
                 registry, new NovaApiThrottle(), () -> List.of("live", "other"), List::of);
         mvc = MockMvcBuilders.standaloneSetup()
                 .addFilters(new SecurityHeadersFilter(List.of("/nova")), filter).build();
+    }
+
+    /** 推送配置里再给这位主播挂上这几个外发会话（主播不在配置里时新加一位） */
+    private void attach(Streamer streamer, long... outbox) throws Exception {
+        var file = Path.of(properties.getDatasource().getJsonPath());
+        var users = Files.exists(file) ? com.alibaba.fastjson2.JSONArray.parseArray(Files.readString(file))
+                : new com.alibaba.fastjson2.JSONArray();
+        var user = users.stream().map(JSONObject.class::cast)
+                .filter(row -> streamer.platform().equals(row.getString("platform")) && streamer.uid().equals(row.getLong("uid")))
+                .findFirst().orElseGet(() -> {
+                    var row = JSONObject.of("platform", streamer.platform(), "uid", streamer.uid(),
+                            "uname", streamer.name(), "enabled", true, "targets", new com.alibaba.fastjson2.JSONArray());
+                    users.add(row);
+                    return row;
+                });
+        for (long num : outbox) {
+            user.getJSONArray("targets").add(JSONObject.of("platform", "outbox", "type", 1, "num", num, "enabled", true));
+        }
+        Files.writeString(file, users.toJSONString());
+    }
+
+    private List<Long> listedConversations(String token) throws Exception {
+        var page = data(call(token, get(API + "conversations")));
+        assertNull(page.get("next"));
+        return page.getJSONArray("items").stream().map(row -> ((JSONObject) row).getLong("id")).toList();
     }
 
     private String issue(String account, String... scopes) {
@@ -463,9 +490,12 @@ class OutboxApiTest {
         var record = put(OWNER, "{at=all}开播{image_base64=" + Base64.getEncoder().encodeToString(image)
                 + "}{image_url=https://media.example.org/p.png}");
         conversations.disable(conversation);
+        attach(OTHER, conversations.create("远山的群", "远山的备注", 0, 0).id());
         var directoryPage = data(read("conversations"));
         assertTrue(directoryPage.containsKey("next"));
         assertNull(directoryPage.get("next"));
+        assertEquals(1, directoryPage.getJSONArray("items").size(), "成员的令牌只读到自己主播用到的会话");
+        assertFalse(directoryPage.toJSONString().contains("远山"), directoryPage.toJSONString());
         var destination = directoryPage.getJSONArray("items").getJSONObject(0);
         assertEquals(conversation, destination.getLongValue("id"));
         assertEquals("早班", destination.getString("name"));
@@ -572,6 +602,46 @@ class OutboxApiTest {
         device = issue(ConfigUiAccount.LOCAL_ID, READ);
         assertEquals(unassigned.id(), data(read("messages?status=PENDING")).getJSONArray("items").getJSONObject(0).getLongValue("id"));
         assertEquals(hidden.id(), data(read("messages/" + hidden.id())).getLongValue("id"));
+    }
+
+    @Test @DisplayName("成员用自己签的令牌读到了别人主播的外发会话")
+    void memberTokenReadsOtherStreamersConversations() throws Exception {
+        var second = new Streamer("live", 202L, "二号");
+        long stopped = conversations.create("青山的旧群", "", 0, 0).id();
+        long onSecond = conversations.create("二号的群", "二号的备注", 0, 0).id();
+        long theirs = conversations.create("远山的私密群", "远山的备注", 0, 0).id();
+        long unassigned = conversations.create("没分出去的群", "没分出去的备注", 0, 0).id();
+        conversations.disable(stopped);
+        attach(OWNER, stopped);
+        attach(second, onSecond);
+        // 号码同为 101、平台不同的主播不是这位成员的
+        attach(OTHER, theirs);
+        accounts.streamers(member.id(), List.of("live:101", "live:202"));
+        String admin = issue(ConfigUiAccount.LOCAL_ID, READ);
+        var all = List.of(conversation, stopped, onSecond, theirs, unassigned);
+        assertEquals(all, listedConversations(admin));
+
+        String own = issue(member.id(), READ);
+        assertEquals(List.of(conversation, stopped, onSecond), listedConversations(own));
+        String body = call(own, get(API + "conversations")).getContentAsString();
+        assertFalse(body.contains("远山") || body.contains("没分出去"), body);
+        assertTrue(body.contains("日间通知") && body.contains("二号的备注"), body);
+
+        // 管理员把二号从成员名下移走：下一次请求起就不再算数
+        accounts.streamers(member.id(), List.of("live:101"));
+        assertEquals(List.of(conversation, stopped), listedConversations(own));
+        accounts.streamers(member.id(), List.of());
+        assertEquals(List.of(), listedConversations(own));
+        assertEquals(all, listedConversations(admin));
+
+        // 管理员的令牌在主播配置读不出来时照旧拿全表；成员的一个也分不到
+        accounts.streamers(member.id(), List.of("live:101", "live:202"));
+        Files.writeString(Path.of(properties.getDatasource().getJsonPath()), "不是 JSON");
+        assertEquals(all, listedConversations(admin));
+        assertEquals(List.of(), listedConversations(own));
+
+        error(call(issue(member.id(), DELIVER), get(API + "conversations")), 403, "insufficient_scope");
+        error(mvc.perform(get(API + "conversations").contextPath(CONTEXT)).andReturn().getResponse(), 401, "unauthenticated");
     }
 
     @Test @DisplayName("只读令牌把通知标成已发，或令牌能执行控制台的管理动作")
