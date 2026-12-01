@@ -1147,6 +1147,144 @@ else
 fi
 
 # ============================================================
+# 格12：插件主码与核心扩展点只引用开放的核心类型
+#
+# 插件、模板沿用格10 的模块清单，核心侧只查两个核心模块的 core/plugin。
+# 逐行查全限定名，注释、字符串和静态 import 同样计入，成员和内嵌类型归到外层类。
+# 插件按模块、核心扩展点按文件基名使用例外；内部通配 import 不设例外。
+# ============================================================
+
+G12_EXCEPTIONS="tools/plugin-internal-imports.txt"
+G12_FILES="$WORK/g12files"
+: > "$G12_FILES"
+g12_mods=0
+while IFS= read -r mod; do
+    [ -d "$mod/src/main/java" ] || continue
+    g12_mods=$((g12_mods + 1))
+    find "$mod/src/main/java" -type f -name '*.java' | LC_ALL=C sort >> "$G12_FILES"
+done < "$G10_PLUGIN_MODS"
+
+for mod in $ALLOWED_CORE_MODULES; do
+    g12_api="$mod/src/main/java/org/frostnova/nova/core/plugin"
+    [ -d "$g12_api" ] || continue
+    find "$g12_api" -type f -name '*.java' | LC_ALL=C sort >> "$G12_FILES"
+done
+
+g12_files=$(count_lines "$G12_FILES")
+g12_exceptions=$(awk 'NF && $1 !~ /^#/ { count++ } END { print count+0 }' "$G12_EXCEPTIONS" 2>/dev/null)
+g12_read="受查文件${g12_files}个 例外${g12_exceptions:-0}条"
+
+if [ "$g12_mods" -eq 0 ]; then
+    echo "格12 红 射程为空 一个插件模块也枚举不到 $g12_read"
+    RED=1
+elif [ ! -f "$G12_EXCEPTIONS" ]; then
+    echo "格12 红 命中1 缺少例外清单 $G12_EXCEPTIONS $g12_read"
+    RED=1
+else
+    G12_HITS="$WORK/g12hits"
+    if ! awk -v sources="$G10_TREE" -v exceptions="$G12_EXCEPTIONS" '
+        BEGIN {
+            prefix = "org.frostnova.nova.core."
+            source_root = "/src/main/java/org/frostnova/nova/core/"
+        }
+
+        function is_open(pkg) {
+            return pkg ~ /^(plugin|model|enums|event)([.]|$)/ || pkg == "exception"
+        }
+
+        function package_of(type) {
+            sub(/[.]?[^.]+$/, "", type)
+            return type
+        }
+
+        # 优先用工作树里的源文件确定外层类。源文件不在工作树时，按 Java 类名惯例识别。
+        function outer_type(name,    candidate) {
+            candidate = name
+            while (candidate != "") {
+                if (candidate in types) return candidate
+                candidate = package_of(candidate)
+            }
+            if (match(name, /^([a-z_$][A-Za-z0-9_$]*[.])*[A-Z][A-Za-z0-9_$]*/))
+                return substr(name, 1, RLENGTH)
+            return ""
+        }
+
+        function scan(file, scope,    status, line, number, in_import, rest, name, type, pkg, key) {
+            while ((status = (getline line < file)) > 0) {
+                number++
+                if (line ~ /(^|;)[[:space:]]*import([[:space:]]|$)/) in_import = 1
+                rest = line
+                while (match(rest, /(^|[^[:alnum:]_$.])org[.]frostnova[.]nova[.]core[.][A-Za-z_$][A-Za-z0-9_$]*([.][A-Za-z_$][A-Za-z0-9_$]*)*([.][*])?/)) {
+                    name = substr(rest, RSTART, RLENGTH)
+                    rest = substr(rest, RSTART + RLENGTH)
+                    name = substr(name, index(name, prefix) + length(prefix))
+                    if (in_import && name ~ /[.][*]$/) {
+                        pkg = package_of(name)
+                        type = outer_type(pkg)
+                        if (!is_open(type == "" ? pkg : package_of(type)))
+                            print file ":" number "(->" prefix name ")"
+                        continue
+                    }
+                    type = outer_type(name)
+                    if (type == "" || is_open(package_of(type))) continue
+                    key = scope " " prefix type
+                    if (key in allowed) used[key] = 1
+                    else print file ":" number "(->" prefix type ")"
+                }
+                if (index(line, ";")) in_import = 0
+            }
+            if (status < 0) print "无法读取(" file ")"
+            close(file)
+        }
+
+        FILENAME == sources {
+            start = index($0, source_root)
+            if (start) {
+                name = substr($0, start + length(source_root))
+                sub(/[.]java$/, "", name)
+                gsub("/", ".", name)
+                types[name] = 1
+            }
+            next
+        }
+        FILENAME == exceptions {
+            if (NF && $1 !~ /^#/) {
+                if ($0 in allowed) print "重复例外(" $0 ")"
+                else entries[++count] = $0
+                allowed[$0] = 1
+            }
+            next
+        }
+        {
+            split($0, path, "/")
+            if (path[1] == "core") {
+                base = $0
+                sub(/^.*\//, "", base)
+                sub(/[.]java$/, "", base)
+                scope = "plugin " base
+            } else {
+                scope = substr($0, 1, index($0, "/src/main/java/") - 1)
+                sub(/^.*\//, "", scope)
+            }
+            scan($0, scope)
+        }
+        END {
+            for (i = 1; i <= count; i++)
+                if (!(entries[i] in used)) print "未使用例外(" entries[i] ")"
+        }
+    ' "$G10_TREE" "$G12_EXCEPTIONS" "$G12_FILES" > "$G12_HITS"; then
+        echo "无法扫描核心类型引用" >> "$G12_HITS"
+    fi
+    g12_n=$(count_lines "$G12_HITS")
+    if [ "$g12_n" -eq 0 ]; then
+        echo "格12 绿 命中0 插件与扩展点未新增核心内部引用 $g12_read"
+    else
+        echo "格12 红 命中${g12_n} $(paste -sd ' ' "$G12_HITS") $g12_read"
+        RED=1
+    fi
+fi
+
+# ============================================================
 # 格11：核心界面目录在、且里面有件
 #
 # 与格1 的分工写在格1 那一段里：格1 问「目录在不在、平台名清单空不空」，
