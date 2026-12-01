@@ -46,7 +46,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
 class MemberListScopeTest {
-    static final long A = 71001, B = 72002, SHARED = 81001, OTHER = 82002;
+    static final long A = 71001, B = 72002, C = 73003, SHARED = 81001, OTHER = 82002;
     static final ConfigUiAccount MEMBER = new ConfigUiAccount("member-a", ConfigUiAccount.Role.MEMBER,
             ConfigUiAccount.Status.ENABLED, "Member A", null, null, null, List.of("bilibili:" + A), Instant.EPOCH, null, true);
     @TempDir Path dir;
@@ -495,27 +495,39 @@ class MemberListScopeTest {
         }
     }
 
-    // 机器人已有的群和好友可以新增，校验不能把成员加通道一律挡住。
+    /** 让成员名下多一位停用的主播 C，它的通道里有这几个 qq 群与好友；回的账号与 MEMBER 同一个 id */
+    ConfigUiAccount withSecondStreamer(long... nums) throws Exception {
+        var users = JSONArray.parseArray(Files.readString(file));
+        var targets = new JSONArray();
+        for (long num : nums) for (int type : List.of(1, 0)) targets.add(JSONObject.of("platform", "qq", "type", type, "num", num));
+        users.add(JSONObject.of("platform", "bilibili", "uid", C, "uname", "Owner C", "enabled", false, "targets", targets));
+        Files.writeString(file, users.toJSONString());
+        return new ConfigUiAccount(MEMBER.id(), ConfigUiAccount.Role.MEMBER, ConfigUiAccount.Status.ENABLED, "Member A",
+                null, null, null, List.of("bilibili:" + A, "bilibili:" + C), Instant.EPOCH, null, true);
+    }
+
+    // 成员名下另一位主播已有的群和好友可以加到这位主播上，校验不能把成员加通道一律挡住；加的时候照旧问推送平台。
     @Test void memberCanAddVerifiedGroupAndFriend() throws Exception {
+        var member = withSecondStreamer(89999);
         var lookup = mock(PushTargetLookup.class);
         when(lookup.supports("qq")).thenReturn(true);
-        when(lookup.lookup(eq("qq"), any(), eq(89999L), eq(MEMBER))).thenReturn(new PushTargetLookup.Result(true, "Target", null));
+        when(lookup.lookup(eq("qq"), any(), eq(89999L), eq(member))).thenReturn(new PushTargetLookup.Result(true, "Target", null));
         @SuppressWarnings("unchecked") ObjectProvider<PushTargetLookup> lookups = mock(ObjectProvider.class);
         when(lookups.orderedStream()).thenAnswer(i -> java.util.stream.Stream.of(lookup));
         ReflectionTestUtils.setField(config, "targetLookups", lookups);
         var mvc = MockMvcBuilders.standaloneSetup(config)
                 .addInterceptors(new ConfigUiApiInterceptor(mock(ConfigUiAuthService.class), props, platforms)).build();
-        use(MEMBER);
+        use(member);
         for (int type : List.of(1, 0)) {
             var loaded = config.datasourceUser("bilibili", String.valueOf(A));
             loaded.getJSONObject("user").getJSONArray("targets").add(JSONObject.of("platform", "qq", "type", type, "num", 89999, "messages", new JSONArray()));
             mvc.perform(post("/config/api/datasource/users/bilibili/" + A)
-                    .requestAttr(ConfigUiAccess.ACCOUNT, MEMBER).contentType("application/json")
+                    .requestAttr(ConfigUiAccess.ACCOUNT, member).contentType("application/json")
                     .content(JSONObject.of("user", loaded.get("user"), "version", loaded.get("version")).toJSONString()))
                     .andExpect(status().isOk()).andExpect(jsonPath("$.success").value(true));
         }
-        verify(lookup).lookup("qq", PushTargetType.GROUP, 89999L, MEMBER);
-        verify(lookup).lookup("qq", PushTargetType.FRIEND, 89999L, MEMBER);
+        verify(lookup).lookup("qq", PushTargetType.GROUP, 89999L, member);
+        verify(lookup).lookup("qq", PushTargetType.FRIEND, 89999L, member);
     }
 
     // 成员新加机器人不在的群时应拒绝并保留文件，已退群的旧通道不阻止保存。
@@ -585,19 +597,22 @@ class MemberListScopeTest {
         ReflectionTestUtils.setField(config, "targetLookups", lookups);
         var mvc = MockMvcBuilders.standaloneSetup(config)
                 .addInterceptors(new ConfigUiApiInterceptor(mock(ConfigUiAuthService.class), props, platforms)).build();
-        use(MEMBER);
+        // 89999 挂在成员名下另一位主播上，机器人却已经不在那个群：加到 A 上时照旧问推送平台、照旧拒绝
+        var member = withSecondStreamer(89999);
+        use(member);
         var loaded = config.datasourceUser("bilibili", String.valueOf(A));
         var replacement = loaded.getJSONObject("user");
         replacement.getJSONArray("targets").add(JSONObject.of("platform", "qq", "type", 1, "num", 89999, "messages", new JSONArray()));
         String before = Files.readString(file);
         mvc.perform(post("/config/api/datasource/users/bilibili/" + A)
-                .requestAttr(ConfigUiAccess.ACCOUNT, MEMBER).contentType("application/json")
+                .requestAttr(ConfigUiAccess.ACCOUNT, member).contentType("application/json")
                 .content(JSONObject.of("user", replacement, "version", loaded.get("version")).toJSONString()))
                 .andExpect(status().isBadRequest())
-                .andExpect(jsonPath("$.message").value(org.hamcrest.Matchers.containsString("89999")));
+                .andExpect(jsonPath("$.message").value(org.hamcrest.Matchers.allOf(
+                        org.hamcrest.Matchers.containsString("89999"), org.hamcrest.Matchers.containsString("机器人不在这个群"))));
         assertEquals(before, Files.readString(file));
         verify(directory).snapshot("qq", true);
-        assertTrue(lookup.lookup("qq", PushTargetType.GROUP, 89998, MEMBER).message().contains("刚查过"));
+        assertTrue(lookup.lookup("qq", PushTargetType.GROUP, 89998, member).message().contains("刚查过"));
         verify(directory, times(1)).snapshot("qq", true);
         loaded = config.datasourceUser("bilibili", String.valueOf(A));
         loaded.getJSONObject("user").put("enabled", false);

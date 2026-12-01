@@ -103,7 +103,8 @@ class QqBotDirectoryTest {
                     context.getBean(QqBotCredentials.class).save(APP_ID, "fixture-secret");
                     var directory = context.getBean(QqBotDirectory.class);
                     var mvc = MockMvcBuilders.standaloneSetup(new ConfigUiPushTargetsController(
-                            directories, lookups, mock(AbstractDataSource.class))).build();
+                            directories, lookups, mock(AbstractDataSource.class),
+                            new org.frostnova.nova.core.config.ui.ConfigUiConfiguredUsers(new NovaCoreProperties()))).build();
                     long number = directory.groupJoined(GROUP_A, JOINED);
                     try {
                         assertTrue(infoRequested.await(10, TimeUnit.SECONDS));

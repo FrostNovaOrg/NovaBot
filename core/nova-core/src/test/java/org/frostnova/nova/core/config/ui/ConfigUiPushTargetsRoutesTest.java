@@ -1,6 +1,7 @@
 package org.frostnova.nova.core.config.ui;
 
 import org.frostnova.nova.core.plugin.console.PushTargetDirectory;
+import org.frostnova.nova.core.config.NovaCoreProperties;
 import org.frostnova.nova.core.datasource.AbstractDataSource;
 import org.junit.jupiter.api.Test;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
@@ -131,6 +132,7 @@ class ConfigUiPushTargetsRoutesTest {
         var context = new AnnotationConfigApplicationContext();
         TestPropertyValues.of(properties).applyTo(context);
         context.registerBean(AbstractDataSource.class, () -> mock(AbstractDataSource.class));
+        context.registerBean(ConfigUiConfiguredUsers.class, () -> new ConfigUiConfiguredUsers(new NovaCoreProperties()));
         context.register(ConfigUiPushTargetsController.class);
         return context;
     }

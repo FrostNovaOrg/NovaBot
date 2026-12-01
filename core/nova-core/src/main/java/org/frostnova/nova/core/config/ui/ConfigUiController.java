@@ -1832,7 +1832,7 @@ public class ConfigUiController {
                     return ResponseEntity.badRequest().body(datasourceError("主播的平台与 uid 不可更改"));
                 }
                 if ("save".equals(action) && ConfigUiAccess.memberAccount() != null) {
-                    String issue = validateMemberTargets(current, replacement);
+                    String issue = validateMemberTargets(users, current, replacement);
                     if (issue != null) return ResponseEntity.badRequest().body(datasourceError(issue));
                 }
                 if ("save".equals(action)) {
@@ -1863,10 +1863,19 @@ public class ConfigUiController {
         }
     }
 
-    private String validateMemberTargets(JSONObject current, JSONObject replacement) {
+    /**
+     * 成员保存一位主播时核新加的通道
+     * <p>
+     * 这位主播原先没有的通道（改了平台、类型或号码的也算新加）必须已经在成员名下某位主播上用着，
+     * 不是的整次拒绝，不问推送平台；是的再照旧问推送平台机器人在不在那个群、有没有这位好友。
+     * @param users 保存前的推送配置，用来现算成员自己的通道
+     * @return 拒绝的说明；可以保存时为 {@code null}
+     */
+    private String validateMemberTargets(JSONArray users, JSONObject current, JSONObject replacement) {
         JSONArray oldTargets = current.getJSONArray("targets");
         JSONArray targets = replacement.getJSONArray("targets");
         if (targets == null) return null;
+        ConfigUiMemberTargets own = null;
         for (int index = 0; index < targets.size(); index++) {
             JSONObject target = targets.getJSONObject(index);
             JSONObject previous = oldTargets == null ? null : oldTargets.stream().map(item -> (JSONObject) item).filter(old ->
@@ -1883,10 +1892,10 @@ public class ConfigUiController {
             PushTargetType type = code == null ? null : PushTargetType.of(code);
             if (platform == null || num == null || type == null || type == PushTargetType.UNKNOWN)
                 return "请填写完整的推送平台、会话类型与号码";
+            if (own == null) own = ConfigUiMemberTargets.of(users);
+            if (!own.contains(platform, type, num)) return "会话 " + num + "：" + ConfigUiMemberTargets.REFUSAL;
             var lookup = targetLookups.orderedStream().filter(item -> item.supports(platform)).findFirst();
             if (lookup.isEmpty()) return "无法核实会话 " + num + "，请联系管理员检查推送平台";
-            String refusal = lookup.get().memberAddRefusal(platform, type, num, ConfigUiAccess.memberAccount());
-            if (refusal != null) return "会话 " + num + "：" + refusal;
             var found = lookup.get().lookup(platform, type, num, ConfigUiAccess.memberAccount());
             if (!found.found()) return "会话 " + num + "：" + found.message();
         }

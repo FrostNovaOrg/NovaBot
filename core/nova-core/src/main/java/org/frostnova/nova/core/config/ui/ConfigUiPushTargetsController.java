@@ -1,5 +1,6 @@
 package org.frostnova.nova.core.config.ui;
 
+import org.frostnova.nova.core.plugin.console.ConfigUiAccount;
 import org.frostnova.nova.core.plugin.console.ConsolePaths;
 import org.frostnova.nova.core.plugin.console.PushTargetDirectory;
 import org.frostnova.nova.core.plugin.console.PushTargetLookup;
@@ -47,11 +48,15 @@ public class ConfigUiPushTargetsController {
 
     private final AbstractDataSource dataSource;
 
+    private final ConfigUiConfiguredUsers configured;
+
+    /** @param configured 已保存的推送配置，成员查号时用来现算他自己的通道 */
     public ConfigUiPushTargetsController(List<PushTargetDirectory> directories, List<PushTargetLookup> lookups,
-                                         AbstractDataSource dataSource) {
+                                         AbstractDataSource dataSource, ConfigUiConfiguredUsers configured) {
         this.directories = directories;
         this.lookups = lookups;
         this.dataSource = dataSource;
+        this.configured = configured;
     }
 
     /**
@@ -125,6 +130,12 @@ public class ConfigUiPushTargetsController {
         return result;
     }
 
+    /**
+     * 按完整号码查一个会话
+     * <p>
+     * 管理员照推送平台的回答回。成员只查得到自己名下主播上已有的通道，见 {@link ConfigUiMemberTargets}；
+     * 别的号一律回「没查到」与同一句话，推送平台不会被问到，也就不占它的限频。
+     */
     @GetMapping(LOOKUP_PATH)
     public ResponseEntity<JSONObject> lookup(@RequestParam String platform, @RequestParam String type,
                                              @RequestParam String num, @RequestParam(required = false) String q) {
@@ -136,8 +147,13 @@ public class ConfigUiPushTargetsController {
                     "message", "请填写推送平台、group 或 friend 类型与完整号码，不支持关键字"));
         }
 
-        PushTargetLookup.Result found = lookups.stream().filter(lookup -> lookup.supports(platform)).findFirst()
-                .map(lookup -> lookup.lookup(platform, targetType, number, ConfigUiAccess.memberAccount()))
+        // 成员查的不是自己主播上已有的号：不问推送平台，几种情形一个回应，分不出机器人在不在、号码存不存在
+        ConfigUiAccount member = ConfigUiAccess.memberAccount();
+        PushTargetLookup.Result found = member != null
+                && !ConfigUiMemberTargets.of(configured.raw()).contains(platform, targetType, number)
+                ? new PushTargetLookup.Result(false, null, ConfigUiMemberTargets.REFUSAL)
+                : lookups.stream().filter(lookup -> lookup.supports(platform)).findFirst()
+                .map(lookup -> lookup.lookup(platform, targetType, number, member))
                 .orElseGet(() -> new PushTargetLookup.Result(false, null, "推送平台不可用"));
         JSONObject result = JSONObject.of("success", true, "found", found.found(),
                 "platform", platform, "type", type, "num", number);

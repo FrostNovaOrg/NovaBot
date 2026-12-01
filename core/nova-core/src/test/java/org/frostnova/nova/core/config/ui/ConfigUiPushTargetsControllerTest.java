@@ -53,7 +53,8 @@ class ConfigUiPushTargetsControllerTest {
     void setUp() {
         directory = mock(PushTargetDirectory.class);
         dataSource = mock(AbstractDataSource.class);
-        controller = new ConfigUiPushTargetsController(List.of(directory), List.of(), dataSource);
+        controller = new ConfigUiPushTargetsController(List.of(directory), List.of(), dataSource,
+                new ConfigUiConfiguredUsers(new org.frostnova.nova.core.config.NovaCoreProperties()));
 
         when(dataSource.getAllUsers()).thenReturn(List.of());
         when(directory.snapshots(false)).thenReturn(List.of(snapshot(SENDER, FETCHED_AT, false)));

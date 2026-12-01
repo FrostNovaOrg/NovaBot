@@ -1780,7 +1780,8 @@ function renderChannelLevel(host, user, target) {
     if (!await ask({title: '移除该通道？',
       body: '不再向 ' + name + ' 推送「' + streamerName(user) + '」'
         + '。这条通道的通道设置（金额可见、问数开关、静音时段、报告图配色和命令开关）将一并删除'
-        + (group ? '，「@我」订阅名单保留' : '') + '；其他主播的推送不受影响。'})) return;
+        + (group ? '，「@我」订阅名单保留' : '') + '；其他主播的推送不受影响。'
+        + (isMember() ? '移除后如果名下没有别的主播在用它，要再加回来需要联系管理员。' : '')})) return;
     user.targets.splice(user.targets.indexOf(target), 1);
     markDirty();
     location.hash = '#/push/' + user.uid;
@@ -2815,6 +2816,9 @@ async function switchToOfficialGroup(user, target, group) {
   say('切换失败：' + result.error.message + '。' + progress[result.stage], 'err');
 }
 
+/** 成员加通道的规矩：只能用名下主播上已有的群、好友或外发会话 */
+const MEMBER_TARGET_SCOPE = '这里只能添加已经在你名下主播上用着的群、好友或外发会话。要加新的，请联系管理员。';
+
 function lookupTarget(platform, type, num) {
   return api('/bot/targets/lookup?' + new URLSearchParams({platform, type, num: String(num)}));
 }
@@ -2835,6 +2839,8 @@ async function pickMemberTarget(opts) {
   ].filter(Boolean))];
   const numberLabel = term('bot.target.group', '群号') + phrase('bot.target.user', v => '或 ' + v, '或用户号');
   openDrawer(opts.title, '填写完整的' + numberLabel + '，查到后再添加。', body => {
+    // 查到不是自己的号时服务端回的是同一句话，界面照它显示，不另说机器人在不在
+    body.appendChild(el('p', 'hint member-target-scope')).textContent = MEMBER_TARGET_SCOPE;
     const form = el('div', 'dwform');
     body.appendChild(form);
     const sender = platformNames.length > 1 ? el('select') : null;
