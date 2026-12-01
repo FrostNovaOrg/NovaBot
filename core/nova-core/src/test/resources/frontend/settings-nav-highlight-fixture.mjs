@@ -139,6 +139,7 @@ function linkStub(id) {
   return {
     tag: 'a',
     attrs: {'data-grp-link': id},
+    setAttribute(key, value) { this.attrs[key] = value; },
     classList: {
       toggle(name, force) {
         if (force) set.add(name); else set.delete(name);
@@ -351,9 +352,9 @@ try {
 }
 const watchCurrentGroup = loadFn(src, 'function watchCurrentGroup(',
   ['stopWatchingGroups', 'document', 'window', 'IntersectionObserver', 'ResizeObserver',
-    'requestAnimationFrame', 'currentGroupId', 'headerHeight', 'pageHeight', 'syncSideHeight'],
+    'requestAnimationFrame', 'currentGroupId', 'headerHeight', 'pageHeight', 'syncSideHeight', '$'],
   [stopWatchingGroups, fakeDocument, fakeWindow, IntersectionObserver, ResizeObserver,
-    requestAnimationFrame, currentGroupId, headerHeight, pageHeight, syncSideHeight]);
+    requestAnimationFrame, currentGroupId, headerHeight, pageHeight, syncSideHeight, fake$]);
 
 /** 左边导航此刻亮着哪一组 */
 function highlight() {
@@ -421,15 +422,15 @@ eq(teardown, true, '拆页时观察器断得干净');
 const nav = new MiniNode('nav');
 const el = (tag, className) => Object.assign(new MiniNode(tag), {className});
 const buildNav = loadFn(src, 'function buildNav(',
-  ['$', 'document', 'el', 'buildNavLink', 'ADVANCED_EYE', 'toggleAdvanced'], [
-    () => nav, {querySelector: selector => selector === '[data-grp="members"]'}, el, group => {
+  ['$', 'el', 'buildNavLink'], [
+    () => nav, el, group => {
       const button = el('button', 'pill');
       button.setAttribute('data-grp-link', group.group);
       return button;
-    }, '', () => {},
+    },
   ]);
-buildNav([{group: 'g1', title: '常用'}], [{group: 'g2', title: '高级组'}]);
-const regularEntries = nav.children.slice(0, nav.children.findIndex(node => node.id === 'adv-nav'));
+buildNav([{group: 'g1', title: '常用'}], [{group: 'g2', title: '工程组'}], true, false);
+const regularEntries = nav.children.slice(0, nav.children.findIndex(node => node.tagName === 'hr'));
 const tokens = regularEntries.at(-1);
 eq({afterMembers: regularEntries.at(-2)?.getAttribute('data-grp-link') === 'members',
   tag: tokens?.tagName, text: tokens?.textContent, href: tokens?.getAttribute('href'),

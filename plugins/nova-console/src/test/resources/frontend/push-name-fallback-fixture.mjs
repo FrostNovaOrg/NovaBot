@@ -282,7 +282,7 @@ async function consolePage(hash, slowPlatforms = false, missingNames = false) {
   };
   for (const key of ['say', 'renderGeneral', 'focusCard', 'renderStatus', 'renderConfigPath',
     'refreshHome', 'fillBotForms', 'applyConnectionVocab', 'markDirty', 'notePlatformsArrived',
-    'stopFollow', 'stopSetupPolling', 'stopWatchingGroups', 'syncLogView',
+    'stopFollow', 'stopSetupPolling', 'leaveSettings', 'syncLogView',
     'refreshLinks', 'loadTargets', 'loadLog', 'openSetup']) scope[key] = noop;
   scope.say = (message, level) => { if (level === 'err') throw new Error(message); };
   const hostFns = ['function holdPageHeight(', 'function callPage(', 'function refreshPages(', 'function parseHash(',

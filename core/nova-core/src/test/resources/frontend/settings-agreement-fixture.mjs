@@ -14,6 +14,7 @@
  * 量的是源码树里那一份，不是构建产物里的副本。
  */
 
+import {MiniNode} from './layout-dom.mjs';
 import {existsSync, readFileSync, readdirSync, statSync} from 'node:fs';
 import {dirname, join} from 'node:path';
 import {fileURLToPath} from 'node:url';
@@ -262,9 +263,15 @@ await section('协议三键归卡片', async () => {
     eq(cardFields.includes(key), true, key + ' 已被这张卡吃掉');
   }
 
-  const settings = read('settings.js');
-  eq(settings.includes('AUTH_CARD_FIELDS.has(field.name)) continue'), true,
-    '设置页仍按 AUTH_CARD_FIELDS 把这几项从普通行里摘走');
+  const ordinary = [];
+  const el = tag => Object.assign(new MiniNode(tag), {dataset: {}});
+  const env = {AUTH_GROUP: 'auth', ALERT_GROUP: 'alert', AUTH_CARD_FIELDS: new Set(cardFields),
+    el, authCards: () => el('div'), agreementDangerZone: () => el('div'),
+    buildRow: field => { ordinary.push(field.name); return el('div'); }};
+  const build = new Function(...Object.keys(env), bracedFrom(read('settings.js'), 'function buildGroup(')
+    + '\nreturn buildGroup;')(...Object.values(env));
+  build({group: 'auth', fields: [...wanted, 'example'].map(name => ({name}))});
+  eq(ordinary, ['example'], '登录与安全只为卡片以外的设置项创建普通行');
 
   // 分母现算：这三个键确实在配置面上（否则「摘走」摘的是空气），
   // 而「登录与安全」组的普通行数应恰好因此少三行

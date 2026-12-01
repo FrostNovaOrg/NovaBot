@@ -1,12 +1,4 @@
-/**
- * 设置页：按「要办的事」分的八组、常用与高级、搜索与筛选、危险项围栏、保存与放弃
- *
- * 这一页此前是按配置键的前缀自动分组的，二十余组，组名叫「核心 · 网络线程」这类东西。
- * 那是照程序结构摆的：使用者要办一件事（「让它别在半夜发消息」），得先猜这件事
- * 在代码里归哪个类管。现在组由服务端那张表给（见 ConfigurationGroups），
- * 每一项按服务端标的级别分进常用或高级：高级默认收着，由组目录最底下的「高级选项」显示；
- * 需要重启的项旁边留出生效提醒，行内只留一句短说明，整段说明在问号里。
- */
+/** 设置页按服务端分组展示字段，在当前页面内保留选择和「更多设置」的开合。 */
 
 import {ask} from './confirm.js';
 import {$, api, el, esc, markDirty as recordDirty, reloadChangeSources, saveTarget, say, switchControl} from './core.js';
@@ -16,7 +8,7 @@ import {alertCards, cardFields, filterCards, openCards} from './settings-alert.j
 import {agreementDangerZone, authCards, AUTH_CARD_FIELDS, filterAuthCards} from './settings-auth.js';
 import {assistantCards, confirmAssistantEnable, filterAssistantCards} from './settings-assistant.js';
 import {filterMembers, memberGroup} from './settings-members.js';
-import {CLEAR, advancedShown, arrangeGroups, canonicalValue, currentGroupId, defaultText, defaultValue, effectOf,
+import {CLEAR, canonicalValue, currentGroupId, defaultText, defaultValue, effectOf,
   isChanged, isDangerous, dangerOf, isVisible, secretDraft, timeOfDay, timeOfDayValue}
   from './settings-model.js';
 import {store} from './store.js';
@@ -31,27 +23,16 @@ const ALERT_GROUP = 'alert';
 /** 登录与安全那一组的标识，它要额外接四张卡 */
 const AUTH_GROUP = 'auth';
 
-/**
- * 高级那一块的开合
- *
- * 默认收起。advancedChosen：使用者点了目录底下的「高级选项」，或从别处点名跳进了高级里的一组；
- * advancedDismissed：使用者在某一次搜索上亲手收起过——记的是那一次搜索本身，换了搜索词就作废，
- * 否则搜到了高级里的项、却因为上一次收起过而一直收着，与没搜到长得一样。
- * 重画（保存、放弃）不动这两样：改到一半的人不该因为一次保存就被收回去。
- */
-let advancedChosen = false;
-let advancedDismissed = null;
+let selectedGroup = '';
+const expandedGroups = new Set();
 
-/** 这一次画出来的两半，计数与开合要用 */
-let arranged = {common: [], advanced: []};
+export function leaveSettings() {
+  stopWatchingGroups();
+  selectedGroup = '';
+  expandedGroups.clear();
+}
 
-/**
- * 各组标题上的「改过 n 项」：与默认值不同的行数，一项没有就整块不显示
- *
- * 数字由这里数、不是样式数：收起的组里行是 display:none，样式计数器数不着，
- * 而那正是最需要这块牌子的时候（手机上一组只剩组名）。行改一次记一次账，
- * 每次记账都过 markDirty，因此挂在那条路上就不用改建行的接口。
- */
+/** 各组标题统计偏离默认值的行，包含收在「更多设置」里的行。 */
 function recountChanged() {
   for (const group of document.querySelectorAll('.setgrp')) {
     const badge = group.querySelector('.grp-changed');
@@ -87,7 +68,7 @@ let groupResize = null;
 /**
  * 拆掉组目录的滚动观察器
  */
-export function stopWatchingGroups() {
+function stopWatchingGroups() {
   if (groupWatcher) {
     groupWatcher.disconnect();
     groupWatcher = null;
@@ -110,59 +91,33 @@ export function stopWatchingGroups() {
   }
 }
 
-/**
- * 滚到设置页上的某一组
- *
- * 组目录与首页那条「告警有死角」待办走的是同一条路。
- * 点了条目却因为筛选而看不见那一组，比什么都不发生更费解，因此先把 hide 揭掉。
- * 目标若在收起的高级里，先把高级摆出来再量再滚——收着的时候它没有高度，滚到位也看不见。
- * 从别处点名跳来（open 为真）时，那一组里的卡一并展开：首页说「告警有死角，去配」，
- * 落到一排收着的卡上，看起来像点了没反应。组目录点过去只滚，不动卡的开合。
- * 落点让出吸在视口顶上的那几块：窄屏上顶栏与组目录都吸顶，不让出的话滚到位的
- * 组标题正好被它们盖住，看起来像「点了没反应」；宽屏上没有吸顶元素，落点不偏。
- * 让出多少与「哪一组算当前」共用 headerHeight 量出来的那一个数：两处各算各的，
- * 窄屏上点某一组会亮上一组，或滚到位的组标题正好被盖住。
- * 从别的页点名跳来（fresh 为真）时，先把上一回留下的搜索词与「只看改过」清掉、按无筛选重筛一遍：
- * 先搜过 quiet 再回首页点「去配」，旧搜索还挂着的话，目标那一组的行、卡和整块高级照旧被筛掉，
- * 只揭掉组的 hide 落到的是一片空白。保存、放弃后的重画也会按地址栏再走一遍这里，那时不清：
- * 正在搜着的人不该因为点了一下保存就丢了搜索词。
- * @param id 组标识，与 schema 里的 group 一致；高级里拆出来的那半组带 -advanced，整块高级传 adv
- * @param open 从别处点名跳来时为真：展开那一组里的卡
- * @param fresh 从别的页点名跳来（地址栏换了）时为真：先清掉搜索与「只看改过」
- */
-export function focusGroup(id, open, fresh) {
+/** 点名跳转时清掉旧筛选。目录在筛选期间只滚动，保留进入筛选前的选择。 */
+export function focusGroup(id, openCardsInGroup, fresh) {
   if (!id) return;
   if (fresh) clearFilters();
-  const adv = $('#adv-groups');
-  const target = id === 'adv' ? adv : document.querySelector('[data-grp="' + id + '"]');
-  if (target) {
-    if (adv && adv.contains(target) && adv.classList.contains('hide')) showAdvanced();
-    target.classList.remove('hide');
-    if (open) {
-      // 窄屏上各组默认收着（见 app.css）：点名跳来时先把它放开，
-      // 否则滚到位也只看见一个组名，看起来像点了没反应
-      target.dataset.fold = '0';
-      openCards(target);
-    }
-    const above = headerHeight();
-    const top = window.scrollY + target.getBoundingClientRect().top - above;
-    window.scrollTo(0, Math.max(0, top));
+  const oldLink = id.endsWith('-advanced');
+  const groupId = oldLink ? id.slice(0, -'-advanced'.length) : id;
+  const target = !oldLink || store.schema.some(group => group.group === groupId)
+    ? document.querySelector('.setgrp[data-grp="' + groupId + '"]') : null;
+  if (!target) {
+    selectedGroup = store.schema[0]?.group || '';
+    filterSettings();
+    window.scrollTo(0, 0);
+    return;
   }
+  if (!$('#set-search').value.trim() && !$('#only-changed').checked) {
+    selectedGroup = target.dataset.grp;
+    if (oldLink) expandedGroups.add(selectedGroup);
+    filterSettings();
+    if (openCardsInGroup) openCards(target);
+  }
+  const top = window.scrollY + target.getBoundingClientRect().top - headerHeight();
+  window.scrollTo(0, Math.max(0, top));
 }
 
-/**
- * 清掉搜索词与「只看改过」，按无筛选重筛一遍
- *
- * 只改框里的值不会触发它们的监听，因此这里自己筛：不筛的话框是空的，行却还按旧搜索藏着。
- */
-function clearFilters() {
-  const nav = $('#grp-nav');
-  if (nav && nav.dataset) nav.dataset.solo = '';
-  const search = $('#set-search');
-  const onlyChanged = $('#only-changed');
-  if (search) search.value = '';
-  if (onlyChanged) onlyChanged.checked = false;
-  filterSettings();
+export function clearFilters() {
+  $('#set-search').value = '';
+  $('#only-changed').checked = false;
 }
 
 /**
@@ -700,9 +655,6 @@ function buildRow(field, groupAllRestart) {
 function buildThemeGroup() {
   const box = el('div', 'group setgrp');
   box.dataset.grp = 'ui';
-  // 这一组不是配置项：底下没有 .setitem，搜索／只看改过那两道筛也量不到它。
-  // 不标 data-ui 的话，「一组里一项不剩就收起」会把它连标题一起藏掉。
-  box.dataset.ui = '1';
 
   const title = el('h2');
   const name = el('span');
@@ -811,30 +763,21 @@ subscribePalette(markPaletteChoice);
 function buildGroup(group) {
   const box = el('div', 'group setgrp');
   box.dataset.grp = group.group;
-  // 从常用组里拆出来的「某组 · 高级」：哪几项由卡片摆，按原来那一组认
-  const base = group.base || group.group;
-
   const body = el('div', 'grp-body');
-
   const title = el('h2');
-  // 组名即折页钮：窄屏上各组默认收着，只留组名与「改过 n 项」（见 app.css），
-  // 点名字才摊开。收放记在 data-fold 上，搜到这一组时 filterSettings 先放开、筛完再复原
-  const toggle = el('button', 'grp-head');
-  toggle.type = 'button';
   const name = el('span');
   name.textContent = group.title;
-  toggle.appendChild(name);
+  title.appendChild(name);
   // 整组都要重启的组，牌子挂在组标题上，行里不再逐行标。混着的组（推送、告警）逐行标保留
   if (group.allRestart) {
     const pill = el('span', 'pill warn');
     pill.textContent = '本组设置修改后均需重启生效';
-    toggle.appendChild(pill);
+    title.appendChild(pill);
   }
   // 「改过 n 项」的字由 markDirty 那条路数出来（见 recountChanged），
   // 一项没改过就空着，样式把空牌子藏掉
   const changed = el('span', 'grp-changed');
-  toggle.appendChild(changed);
-  title.appendChild(toggle);
+  title.appendChild(changed);
   box.appendChild(title);
 
   if (group.description) {
@@ -843,27 +786,37 @@ function buildGroup(group) {
     body.appendChild(desc);
   }
 
-  for (const field of group.fields) {
-    // 告警那几项由三张卡自己摆，不再在这里出一遍
-    if (base === ALERT_GROUP && cardFields().has(field.name)) continue;
-    // 口令、二次验证开关与它的密钥同理：这三项改的时候各有一道门要过
-    // （旧口令、现在的验证码、先绑定），摊成普通行的话那三道门就只剩「填格子按保存」
-    if (base === AUTH_GROUP && AUTH_CARD_FIELDS.has(field.name)) continue;
-    body.appendChild(buildRow(field, group.allRestart));
+  let cards;
+  const cardKeys = group.group === ALERT_GROUP ? cardFields() : group.group === AUTH_GROUP ? AUTH_CARD_FIELDS : null;
+  if (group.group === ALERT_GROUP) cards = alertCards();
+  if (group.group === AUTH_GROUP) cards = authCards();
+  if (group.group === 'assistant') cards = assistantCards(filterSettings);
+  const rows = group.fields.filter(field => !cardKeys?.has(field.name));
+  const fold = !group.advanced && (cards || rows.some(field => field.level !== 'ADVANCED'));
+  const extra = [];
+  for (const field of rows) {
+    if (fold && field.level === 'ADVANCED') extra.push(field);
+    else body.appendChild(buildRow(field, group.allRestart));
   }
-
-  if (group.group === ALERT_GROUP) body.appendChild(alertCards());
-  if (group.group === AUTH_GROUP) body.appendChild(authCards());
-  if (group.group === 'assistant') body.appendChild(assistantCards(filterSettings));
+  if (cards) body.appendChild(cards);
+  if (extra.length) {
+    const more = el('button', 'settings-more');
+    more.type = 'button';
+    more.textContent = '更多设置（' + extra.length + ' 项）';
+    const fields = el('div', 'more-fields');
+    fields.id = 'more-' + group.group;
+    more.setAttribute('aria-controls', fields.id);
+    for (const field of extra) fields.appendChild(buildRow(field, group.allRestart));
+    more.addEventListener('click', () => {
+      if (expandedGroups.has(group.group)) expandedGroups.delete(group.group);
+      else expandedGroups.add(group.group);
+      showMore(box, false);
+    });
+    body.appendChild(more);
+    body.appendChild(fields);
+  }
+  if (group.group === AUTH_GROUP) body.appendChild(agreementDangerZone());
   box.appendChild(body);
-
-  toggle.addEventListener('click', () => {
-    // 收着没有统一记法（窄屏默认收、宽屏默认开，都只写在样式里），
-    // 因此收放按「此刻看不看得见」翻一格，不按 data-fold 自己推
-    const open = getComputedStyle(body).display !== 'none';
-    box.dataset.fold = open ? '1' : '0';
-    toggle.title = open ? '展开本组' : '收起本组';
-  });
   return box;
 }
 
@@ -893,162 +846,69 @@ function buildUngrouped() {
   return box;
 }
 
-/**
- * 组目录一条：常用或高级组都走这里，点一下滚到那一组
- * @param group 一组，来自 /schema
- * @return {HTMLButtonElement}
- */
+function showMore(group, filtering) {
+  const toggle = group.querySelector('.settings-more');
+  if (!toggle) return;
+  const open = filtering || expandedGroups.has(group.dataset.grp);
+  toggle.classList.toggle('hide', filtering);
+  toggle.setAttribute('aria-expanded', String(open));
+  group.querySelector('.more-fields').classList.toggle('hide', !open);
+}
+
 function buildNavLink(group) {
   const pill = el('button', 'pill');
   pill.type = 'button';
   pill.setAttribute('data-grp-link', group.group);
   pill.textContent = group.title;
   pill.addEventListener('click', () => {
-    // 目录点名是「就看这一组」，与搜索那条路不同：一整页几十项里点名要的是
-    // 那一组独占屏幕。再点同一条目就都放出来。筛着东西时不走这条（见 filterSettings），
-    // 免得搜出来的行又被藏回去
-    const nav = $('#grp-nav');
-    if (nav && nav.dataset) {
-      const solo = String(nav.dataset.solo || '');
-      nav.dataset.solo = solo === group.group ? '' : group.group;
+    if (!$('#set-search').value.trim() && !$('#only-changed').checked) {
+      if ($('#page-tabs .on')) {
+        location.hash = '#/settings?card=' + group.group;
+        return;
+      }
+      if (selectedGroup === group.group) return;
     }
-    filterSettings();
     focusGroup(group.group, true);
   });
   return pill;
 }
 
-/**
- * 「高级选项」那颗钮上的眼睛：收着时带一道斜杠，摆出来时斜杠由样式藏掉（见 app.css）。
- * 固定的几笔，不含任何服务端给的字
- */
-const ADVANCED_EYE = '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4"'
-  + ' stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">'
-  + '<path d="M1.5 8S4 3.5 8 3.5 14.5 8 14.5 8 12 12.5 8 12.5 1.5 8 1.5 8z"/><circle cx="8" cy="8" r="2"/>'
-  + '<path class="eye-slash" d="M2.5 2.5l11 11"/></svg>';
-
-/**
- * 组目录：常用一段，有高级则加「高级」分隔再列高级各组，最后一项是「高级选项」开关
- *
- * 高级那一段（分隔与各组）装在 #adv-nav 里，跟着高级区一起收起、一起出现（见 filterSettings）；
- * 搜到高级里的项、从别处点名跳进高级时，两处照样一起出来。常用组里拆出来的「某组 · 高级」
- * 也列在这一段，按组表的先后与整组高级的那几组排在一起。
- * 开关钉在目录最后，开合状态的字与图由 filterSettings 同步。全页只有它一个 #show-advanced：
- * 别处再有一个同 id 的，按 id 取到的是排在前面的那一个，同步的就不是人点的这颗。
- * @param groups 常用组
- * @param advanced 高级组
- */
-function buildNav(groups, advanced) {
-  const nav = $('#grp-nav');
+function buildNav(common, advanced, members, orphans) {
+  const nav = $('#group-links');
   nav.innerHTML = '';
-
-  // 界面组排最上：纯前端偏好，不是这台机器的配置
   nav.appendChild(buildNavLink({group: 'ui', title: '界面'}));
-  for (const group of groups) nav.appendChild(buildNavLink(group));
-  if (document.querySelector('[data-grp="members"]')) {
-    nav.appendChild(buildNavLink({group: 'members', title: '成员'}));
-  }
+  for (const group of common) nav.appendChild(buildNavLink(group));
+  if (members) nav.appendChild(buildNavLink({group: 'members', title: '成员'}));
   const tokens = el('a', 'pill');
   tokens.setAttribute('href', '#/api-tokens');
   tokens.textContent = '访问令牌 →';
   nav.appendChild(tokens);
-
-  if (advanced.length) {
-    const part = el('div', 'grpnav-advanced hide');
-    part.id = 'adv-nav';
-    const sep = el('div', 'sep');
-    sep.textContent = '高级';
-    part.appendChild(sep);
-    for (const group of advanced) part.appendChild(buildNavLink(group));
-    nav.appendChild(part);
-
-    const toggle = el('button', 'settings-advanced-toggle');
-    toggle.type = 'button';
-    toggle.id = 'show-advanced';
-    toggle.setAttribute('aria-controls', 'adv-groups adv-nav');
-    toggle.setAttribute('aria-expanded', 'false');
-    toggle.innerHTML = '<span>高级选项</span>' + ADVANCED_EYE;
-    toggle.addEventListener('click', toggleAdvanced);
-    nav.appendChild(toggle);
-  }
+  nav.appendChild(el('hr', 'sep'));
+  for (const group of advanced) nav.appendChild(buildNavLink(group));
+  if (orphans) nav.appendChild(buildNavLink({group: 'ungrouped', title: '未分组'}));
 }
 
-/**
- * 画整个设置页
- */
-export function renderGeneral() {
+export function renderGeneral(selectDefault = false) {
   closeHelp();
   stopWatchingGroups();
   const box = $('#groups');
   box.innerHTML = '';
-
-  // 常用／高级按服务端给每一项标的级别分，界面上不另记名单（见 arrangeGroups）。
-  // 由卡片摆的项跟着卡留在常用那一组上
-  arranged = arrangeGroups(store.schema, (group, name) =>
-    (group === ALERT_GROUP && cardFields().has(name)) || (group === AUTH_GROUP && AUTH_CARD_FIELDS.has(name)),
-    group => group === ALERT_GROUP || group === AUTH_GROUP || group === 'assistant');
-  const {common, advanced} = arranged;
-
-  // 界面组排最上：纯前端偏好，不是这台机器的配置
+  const common = store.schema.filter(group => !group.advanced);
+  const advanced = store.schema.filter(group => group.advanced);
   box.appendChild(buildThemeGroup());
-
-  const orphans = buildUngrouped();
-  if (orphans) box.appendChild(orphans);
-
   for (const group of common) box.appendChild(buildGroup(group));
   const members = memberGroup(filterSettings);
   if (members) box.appendChild(members);
+  for (const group of advanced) box.appendChild(buildGroup(group));
+  const orphans = buildUngrouped();
+  if (orphans) box.appendChild(orphans);
 
-  // 高级默认收着，由组目录最底下的「高级选项」摆出来。收着就是整块不显示，不是一道折页：
-  // 折页的标题横在页底，人会以为那就是全部
-  if (advanced.length) {
-    const region = el('section', 'settings-advanced hide');
-    region.id = 'adv-groups';
-    region.setAttribute('aria-label', '高级选项');
-    for (const group of advanced) region.appendChild(buildGroup(group));
-    box.appendChild(region);
+  if (selectDefault || !selectedGroup || !document.querySelector('.setgrp[data-grp="' + selectedGroup + '"]')) {
+    selectedGroup = store.schema[0]?.group || '';
   }
-
-  // 危险操作排在整页最底下，跟着「登录与安全」那一组出现（撤回同意本来在那一组的协议行里）
-  if ([...common, ...advanced].some(group => group.group === AUTH_GROUP)) box.appendChild(agreementDangerZone());
-
-  buildNav(common, advanced);
+  buildNav(common, advanced, members, orphans);
   filterSettings();
-  // 行刚建完时 data-changed 已经标好（建行末尾那次 paint），组牌在这里数一遍
   recountChanged();
-}
-
-/**
- * 这一次搜索是哪一次：搜索词加「只看改过」。亲手收起高级时记下它，换了就作废
- * @return {string}
- */
-function filterKey() {
-  return JSON.stringify([String($('#set-search').value).trim(), $('#only-changed').checked]);
-}
-
-/**
- * 把高级摆出来：从别处点名跳进高级里的一组时走这里
- */
-function showAdvanced() {
-  advancedChosen = true;
-  advancedDismissed = null;
-  filterSettings();
-}
-
-/**
- * 组目录最底下那颗「高级选项」：字不变，眼睛与读屏念的名字跟着开合换（见 filterSettings）
- *
- * 搜索把高级自动摆出来的时候，点它是收起：记下这一次搜索，同一次搜索上不再自动摆出来，
- * 改了搜索词再重新算。
- */
-function toggleAdvanced() {
-  const nav = $('#grp-nav');
-  if (nav && nav.dataset) nav.dataset.solo = '';
-  const region = $('#adv-groups');
-  const visible = !!region && !region.classList.contains('hide');
-  advancedChosen = !visible;
-  advancedDismissed = visible ? filterKey() : null;
-  filterSettings();
 }
 
 /**
@@ -1102,39 +962,52 @@ function pageHeight() {
  * 不沿用组进出视口时记下的旧坐标：折页展开、某一组变高、窗口改了大小，位置都会变。
  * 搜索／筛选会改哪些组可见，所以每次先拆掉再挂新的。
  */
-function watchCurrentGroup() {
+function watchCurrentGroup(selected) {
   stopWatchingGroups();
   const sections = [];
   for (const node of document.querySelectorAll('.setgrp[data-grp]')) {
     if (!node.classList.contains('hide')) sections.push(node);
   }
-  if (!sections.length) return;
 
   const mark = () => {
     groupMarkFrame = 0;
-    const scroll = window.scrollY;
-    const groups = [];
-    for (const section of sections) {
-      if (!section.isConnected || section.classList.contains('hide')) continue;
-      const rect = section.getBoundingClientRect();
-      if (!(rect.height > 0)) continue;
-      const top = scroll + rect.top;
-      groups.push({id: section.dataset.grp, top: top, bottom: top + rect.height});
+    let current = selected;
+    if (current === undefined) {
+      const scroll = window.scrollY;
+      const groups = [];
+      for (const section of sections) {
+        if (!section.isConnected || section.classList.contains('hide')) continue;
+        const rect = section.getBoundingClientRect();
+        if (!(rect.height > 0)) continue;
+        const top = scroll + rect.top;
+        groups.push({id: section.dataset.grp, top, bottom: top + rect.height});
+      }
+      current = currentGroupId(groups, scroll, window.innerHeight, headerHeight(), pageHeight());
     }
-    if (!groups.length) return;
-    const current = currentGroupId(groups, scroll, window.innerHeight, headerHeight(), pageHeight());
     for (const link of document.querySelectorAll('#grp-nav [data-grp-link]')) {
-      link.classList.toggle('cur', link.getAttribute('data-grp-link') === current);
+      const on = link.getAttribute('data-grp-link') === current;
+      link.classList.toggle('cur', on);
+      link.setAttribute('aria-current', on ? 'true' : 'false');
+    }
+    const active = $('#grp-nav .cur') || $('#page-tabs .on');
+    const nav = $('#grp-nav');
+    if (active && nav.scrollWidth > nav.clientWidth) {
+      const left = active.offsetLeft;
+      if (left < nav.scrollLeft || left + active.offsetWidth > nav.scrollLeft + nav.clientWidth) {
+        nav.scrollLeft = left - (nav.clientWidth - active.offsetWidth) / 2;
+      }
     }
   };
   const schedule = () => {
     if (!groupMarkFrame) groupMarkFrame = requestAnimationFrame(mark);
   };
 
-  groupWatcher = new IntersectionObserver(() => {
-    schedule();
-  }, {root: null, rootMargin: '0px', threshold: 0});
-  for (const section of sections) groupWatcher.observe(section);
+  if (selected === undefined) {
+    groupWatcher = new IntersectionObserver(schedule);
+    for (const section of sections) groupWatcher.observe(section);
+    groupScroll = schedule;
+    window.addEventListener('scroll', groupScroll, {passive: true});
+  }
 
   const host = document.getElementById('groups');
   if (host && typeof ResizeObserver === 'function') {
@@ -1154,8 +1027,6 @@ function watchCurrentGroup() {
     if (side) groupSizer.observe(side);
   }
 
-  groupScroll = schedule;
-  window.addEventListener('scroll', groupScroll, {passive: true});
   // 窗口改了大小顶栏可能折行变高，先量一次再判高亮
   groupResize = () => {
     syncSideHeight();
@@ -1163,7 +1034,7 @@ function watchCurrentGroup() {
   };
   window.addEventListener('resize', groupResize);
   syncSideHeight();
-  schedule();
+  mark();
 }
 
 /**
@@ -1173,9 +1044,9 @@ function watchCurrentGroup() {
  */
 export function filterSettings() {
   closeHelp();
-  const query = $('#set-search').value;
+  const query = $('#set-search').value.trim().toLowerCase();
   const onlyChanged = $('#only-changed').checked;
-  const filtering = !!String(query).trim() || onlyChanged;
+  const filtering = !!query || onlyChanged;
 
   // 从 DOM 那一侧遍历，按 data-name 反查字段：配置键里带着点号，
   // 拿它去拼选择器要先转义，而少转义一处的表现是那一行永远筛不掉
@@ -1199,74 +1070,39 @@ export function filterSettings() {
   shown += filterAssistantCards(query, onlyChanged);
   filterMembers(query, onlyChanged);
 
-  // 一组里一项都不剩就把整组收起来，否则屏幕上留着一串空标题。
-  // 界面组与自行筛选的组（data-ui）不在这里按配置行数收起。
-  // 收着的组里有命中就先放开（窄屏上各组默认收着，见 app.css）：搜到了却收着，
-  // 与没搜到长得一样。筛完按原来收放复原，不因为搜过一次就把收起全放开了
-  for (const group of document.querySelectorAll('.setgrp:not([data-ui])')) {
-    const any = group.querySelectorAll('.setitem:not(.hide), .alcard:not(.hide)').length;
-    group.classList.toggle('hide', any === 0);
+  const plugin = $('#page-tabs .on');
+  $('#groups').classList.toggle('filtering', filtering);
+  for (const group of document.querySelectorAll('.setgrp')) {
+    const id = group.dataset.grp;
+    let visible = !plugin && (!selectedGroup || id === selectedGroup);
     if (filtering) {
-      if (any > 0) {
-        if (group.dataset.foldWas === undefined) group.dataset.foldWas = group.dataset.fold ?? '';
-        group.dataset.fold = '0';
-      }
-    } else if (group.dataset.foldWas !== undefined) {
-      if (group.dataset.foldWas === '') delete group.dataset.fold;
-      else group.dataset.fold = group.dataset.foldWas;
-      delete group.dataset.foldWas;
+      if (id === 'ui') visible = !!query && group.textContent.toLowerCase().includes(query);
+      else if (id === 'members') visible = !group.classList.contains('hide');
+      else visible = !!group.querySelector('.setitem:not(.hide), .alcard:not(.hide), #auth-cards .hint:not(.hide)');
+    }
+    group.classList.toggle('hide', !visible);
+    showMore(group, filtering);
+  }
+  $('#settings-danger')?.classList.toggle('hide', filtering);
+  $('#page-tabs').classList.toggle('hide', filtering);
+  $('#page-sections').classList.toggle('hide', filtering);
+  if (plugin) {
+    const activeTab = filtering ? 'settings' : plugin.dataset.tab;
+    if (store.tab !== activeTab) {
+      store.tab = activeTab;
+      recordDirty();
     }
   }
-
-  // 目录点名留下的「只看这一组」（见 buildNavLink）。它与 hide 分开记：
-  // 目录里那几条正是换一组的入口，不能跟着一起消失
-  const navBox = $('#grp-nav');
-  const solo = !filtering && navBox && navBox.dataset ? String(navBox.dataset.solo || '') : '';
-  for (const group of document.querySelectorAll('.setgrp')) {
-    group.classList.toggle('solo-hide', !!solo && group.dataset.grp !== solo);
-  }
-
-  const region = $('#adv-groups');
-  const matches = region ? region.querySelectorAll('.setitem:not(.hide), .alcard:not(.hide)').length : 0;
-  if (!filtering) advancedDismissed = null;
-  // 只看某一组时高级区跟着那一组走：那一组在高级里就摆出来，不在就收着
-  const advancedVisible = solo
-    ? !!region && !!region.querySelector('.setgrp[data-grp="' + solo + '"]')
-    : advancedShown({matches, filtering, chosen: advancedChosen,
-      dismissed: filtering && advancedDismissed === filterKey()});
-  if (region) region.classList.toggle('hide', !advancedVisible);
-  // 危险操作不是配置项，筛的时候与只看一组时整块收起，免得页底立着一颗不相干的红按钮
-  const danger = $('#settings-danger');
-  if (danger) danger.classList.toggle('hide', filtering || !!solo);
-  // 目录里高级那一段与高级区同开同合：搜到高级里的项、点名跳进高级时一起出来
-  const advancedNav = $('#adv-nav');
-  if (advancedNav) advancedNav.classList.toggle('hide', !advancedVisible);
-  const toggle = $('#show-advanced');
-  if (toggle) {
-    toggle.setAttribute('aria-expanded', String(advancedVisible));
-    toggle.setAttribute('aria-label', advancedVisible ? '高级选项，已显示；点击隐藏' : '高级选项，已隐藏；点击显示');
-    toggle.title = advancedVisible ? '隐藏高级选项' : '显示高级选项';
-    toggle.classList.toggle('hide', !arranged.advanced.length);
-  }
-
-  // 目录跟着组走：一组被筛没了，左边还留着那条会点进去什么也不发生。
-  // 高级那一段整段的开合在上面跟着高级区走，这里只管段内哪几条被筛没了
-  let advancedLinks = 0;
   for (const link of document.querySelectorAll('#grp-nav [data-grp-link]')) {
-    const id = link.getAttribute('data-grp-link');
-    const group = document.querySelector('.setgrp[data-grp="' + id + '"]');
-    const gone = !group || group.classList.contains('hide');
-    link.classList.toggle('hide', gone);
-    if (!gone && region && region.contains(group)) advancedLinks++;
+    const group = document.querySelector('.setgrp[data-grp="' + link.getAttribute('data-grp-link') + '"]');
+    link.classList.toggle('hide', filtering && (!group || group.classList.contains('hide')));
   }
-  const sep = document.querySelector('#grp-nav .sep');
-  if (sep) sep.classList.toggle('hide', advancedLinks === 0);
-  watchCurrentGroup();
-
-  const count = groups => groups.reduce((n, g) => n + g.fields.length, 0);
-  $('#set-count').textContent = filtering
-    ? '匹配 ' + shown + ' 项' + (matches && !advancedVisible ? '（含已隐藏的高级选项 ' + matches + ' 项）' : '')
-    : '常用 ' + count(arranged.common) + ' 项 · 高级 ' + count(arranged.advanced) + ' 项';
+  $('#group-links .sep')?.classList.toggle('hide', filtering);
+  if ($('#page-settings').classList.contains('on')) {
+    const current = plugin ? '' : selectedGroup;
+    watchCurrentGroup(filtering ? undefined : current);
+  }
+  $('#set-count').textContent = filtering ? '匹配 ' + shown + ' 项' : '共 ' + byName.size + ' 项';
 }
 
 /**

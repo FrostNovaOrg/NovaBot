@@ -102,7 +102,7 @@ const env = {...model, ...assistant, el, $, api, ask, store, switchControl,
 const declarations = ['function valuesOf(', 'function buildControl(', 'function buildRow(',
   'function buildGroup(', 'export function renderGeneral(', 'export async function save(']
   .map(marker => bracedFrom(source('settings.js'), marker).replace(/^export /, '')).join('\n');
-const page = new Function(...Object.keys(env), 'let arranged;\n' + declarations
+const page = new Function(...Object.keys(env), "let selectedGroup = '';\n" + declarations
   + '\nreturn {renderGeneral, save};')(...Object.values(env));
 const loadEnv = {...model, $, api, store, renderGeneral: page.renderGeneral,
   say: env.say, parseHash: () => ({name: 'settings', card: ''}), focusCard: noop,
@@ -117,8 +117,8 @@ page.renderGeneral();
 const key = $('#assistant-key');
 eq(!!key, true, '全部普通项为高级时，管理员仍能找到模型密钥输入框');
 eq(key?.closest('.setgrp')?.dataset.grp, 'assistant', '模型密钥位于常用的智能助手组');
-eq($('#adv-groups')?.contains(key), false, '模型密钥不在收着的高级区');
-eq($('#adv-groups')?.classList.contains('hide'), true, '高级区默认收起');
+eq(key?.closest('.more-fields'), null, '模型密钥卡直接显示');
+eq(!!key?.closest('.setgrp')?.querySelector('.settings-more'), true, '同组的高级普通行可展开');
 
 // 告警和登录与安全即使没有普通行，也沿用同一条按组保留卡片的路径。
 store.schema = ['alert', 'auth'].map(id => ({group: id, title: id, fields: [], advanced: false}));

@@ -429,12 +429,12 @@ class ConsolePagesTest {
     }
 
     /**
-     * 首页卡落位：合法项保留、枚举名与前端常量对齐、分派与「高级」折页各守各的
+     * 首页卡落位：合法项保留、枚举名与前端常量对齐、分派与设置子页的目录入口
      * <p>
      * 四问各自记下，末尾一起红：①红就 return 的话，③④还没跑过，接线断了也看不见。
      */
     @Test
-    @DisplayName("首页卡：合法项保留、slot 字面与接线、高级折页只数设置页")
+    @DisplayName("首页卡：合法项保留、slot 字面与接线、设置目录只列设置子页")
     void homeCardSlotKeepsLegalAndWiresFrontend() throws IOException {
         List<String> red = new ArrayList<>();
         String main = Files.readString(
@@ -472,18 +472,10 @@ class ConsolePagesTest {
         }
 
         try {
-            int adv = main.indexOf("$('#plugin-adv')");
-            assertTrue(adv >= 0, "找不到高级折页显隐");
-            int lineStart = main.lastIndexOf('\n', adv) + 1;
-            int lineEnd = main.indexOf('\n', adv);
-            if (lineEnd < 0) {
-                lineEnd = main.length();
-            }
-            String line = main.substring(lineStart, lineEnd);
-            assertTrue(line.contains("SLOT_SETTINGS"),
-                    "高级折页显隐应只数 SLOT_SETTINGS: " + line);
-            assertTrue(!line.contains("SLOT_HOME_CARD"),
-                    "高级折页显隐不应含 SLOT_HOME_CARD: " + line);
+            int from = indexOfFunction(main, "mountPages");
+            String body = main.substring(from, nextFunction(main, from));
+            assertTrue(body.contains("meta.slot === SLOT_SETTINGS ? mountSettingsPage"),
+                    "只有设置子页应挂在设置目录中");
         } catch (Throwable t) {
             red.add("④ " + t.getMessage());
         }

@@ -15,7 +15,7 @@ import {setAuthState} from './settings-auth.js';
 import {setMemberAuthState} from './settings-members.js';
 import {bindMineMenu, renderPersonalMenu} from './personal-menu.js';
 import {CLEAR, defaultValue} from './settings-model.js';
-import {copyConfigPath, discard, filterSettings, focusGroup, renderConfigPath, renderGeneral, save, stopWatchingGroups, toggleKeyNames}
+import {clearFilters, copyConfigPath, discard, filterSettings, focusGroup, renderConfigPath, renderGeneral, save, leaveSettings, toggleKeyNames}
   from './settings.js';
 import {notePlatformsArrived, openSetup, stopSetupPolling} from './setup.js';
 import {store} from './store.js';
@@ -55,7 +55,7 @@ function applyRoleView() {
     if (!accessiblePages.has(link.dataset.page)) link.remove();
   });
   for (const selector of ['.runbox', '#home-banner', '#home-todo',
-    '.home-connections', '#home-all-events', '#home-probes', '#cfg-path', '#plugin-adv']) {
+    '.home-connections', '#home-all-events', '#home-probes', '#cfg-path']) {
     const node = $(selector);
     if (node) node.style.display = 'none';
   }
@@ -104,13 +104,13 @@ function applySingleStreamerView() {
 /**
  * 落在连接页上的那一档，与服务端下发的 slot 取值一致
  *
- * 写成常量而不是三处各写一个字符串：对不上的表现是插件卡挂到了设置页的折页里，
+ * 写成常量而不是三处各写一个字符串：对不上的表现是插件卡挂到了设置页的目录里，
  * 而两处的代码看起来都对
  */
 const SLOT_LINKS = 'links';
 
 /**
- * 落在设置页「高级」折页里的那一档
+ * 落在设置页目录里的那一档
  */
 const SLOT_SETTINGS = 'settings';
 
@@ -140,7 +140,7 @@ const topPageIds = new Set();
  * 逐个装而不是一次性 Promise.all：入口的先后要与清单一致，
  * 而某一页装不上时也只该影响它自己——其余的页照常可用，那一页上写清为什么空着。
  *
- * 落位由插件自己申报：连接页上的一张卡、设置页「高级」下的一张子页
+ * 落位由插件自己申报：连接页上的一张卡、设置页目录中的一张子页
  * （地址 #/settings/<页标识>）、与内置页并列的一整页（地址 #/<页标识>），
  * 或首页一张卡（不占导航、无独立地址）。
  * 核心不认识任何一个具体平台，也就无从判断某一页该摆在哪儿。
@@ -165,10 +165,6 @@ async function mountPages(attempt) {
   }
   store.pages = list;
 
-  // 一个折进设置页的插件页都没有时整块不显示：一个点开是空的折页，比没有这个折页更费解。
-  // 只数 SETTINGS：顶级页、连接卡与首页卡都不进这个折页，有它们不等于折页里有子页
-  if (list.some(meta => meta.slot === SLOT_SETTINGS)) $('#plugin-adv').style.display = '';
-
   const slot = $('#page-tabs');
   for (const meta of list) {
     if (!attempt.active) return;
@@ -178,7 +174,7 @@ async function mountPages(attempt) {
       : meta.slot === SLOT_TOP ? mountTopPage(meta)
       : meta.slot === SLOT_HOME_CARD ? mountHomeCard(meta)
       : meta.slot === SLOT_SETUP_STEP ? null
-      : mountSettingsPage(meta, slot));
+      : meta.slot === SLOT_SETTINGS ? mountSettingsPage(meta, slot) : null);
     if (!container) continue;
     pageContainers.set(meta.id, container);
 
@@ -227,13 +223,13 @@ function registerPageChangeSource(page) {
 }
 
 /**
- * 建出设置页「高级」下的一张子页与它的入口
+ * 建出设置页目录中的一张子页与它的入口
  * @param meta 页面清单里的一项
  * @param slot 标签条容器
  * @return {HTMLElement} 插件往里渲染的容器
  */
 function mountSettingsPage(meta, slot) {
-  const button = el('button', 'ghost sm');
+  const button = el('button', 'pill');
   button.type = 'button';
   button.dataset.tab = meta.id;
   button.textContent = meta.displayName;
@@ -442,7 +438,7 @@ export async function load(how) {
       ]);
       store.alertChannels = channels.channels || [];
       store.schema = s.groups || [];
-      // 归不了组的那几项单独收着，由设置页摆在最上面一块里，见 store.ungrouped
+      // 归不了组的那几项在设置页单独成组，见 store.ungrouped
       store.ungrouped = s.ungrouped || [];
       // 生效时机摊平成一张表：底部改动条要按键查，而字段表是按分组套着的
       store.effects = {};
@@ -498,7 +494,8 @@ export async function load(how) {
       store.dirty = kept;
       const here = parseHash();
       renderGeneral();
-      focusCard(here.name, here.card);
+      // 保存、放弃时设置分组由 renderGeneral 保留，地址里可能仍是进页时的旧落点。
+      if (here.name !== 'settings' || !how) focusCard(here.name, here.card);
     }
 
     // 各供数方那一份与这一趟并行取：它们要赶在下面 refreshPages 之前进来，
@@ -794,8 +791,8 @@ function applyRoute(withData = true) {
     return;
   }
 
-  // 设置页折页里的插件页只在落到设置页的那一档里找：落在连接页上的那些是卡不是页，
-  // 一起找的话，#/settings/<平台标识> 会打开一张空的折页，而那张卡明明在连接页上。
+  // 设置页目录里的插件页只在落到设置页的那一档里找：落在连接页上的那些是卡不是页，
+  // 一起找的话，#/settings/<平台标识> 会打开一张空的子页，而那张卡明明在连接页上。
   // 顶级页走 #/<id>，高亮与开关靠下面 .page／data-page 那两句，不另写一套
   const plugin = name === 'settings' && sub
     ? pages.find(item => item.meta.id === sub && item.meta.slot === SLOT_SETTINGS) : null;
@@ -816,8 +813,8 @@ function applyRoute(withData = true) {
   // 离开初始设置页就停掉那一页等扫码的轮询：不停的话，使用者点去连接页看一眼，
   // 那一页还在每 3 秒问一次登录状态，而它已经不在屏幕上了
   if (route === 'setup' && name !== 'setup') stopSetupPolling();
-  // 离开设置页就拆掉组目录的滚动观察器：页已经 display:none，再不拆会空算当前组
-  if (route === 'settings' && name !== 'settings') stopWatchingGroups();
+  // 离开设置页时结束这次分组浏览，重进时从默认组开始
+  if (route === 'settings' && name !== 'settings') leaveSettings();
   // 离开顶级插件页时通知它自己收尾巴（报告图临时地址这类）。核心不认识任何一页的内部状态
   if (route && route !== name) {
     const leavingTop = pages.find(item => item.meta.slot === SLOT_TOP && item.meta.id === route);
@@ -839,16 +836,16 @@ function applyRoute(withData = true) {
   });
   document.querySelectorAll('.page').forEach(x => x.classList.toggle('on', x.id === 'page-' + name));
   document.querySelectorAll('.pgpage').forEach(x => x.classList.toggle('on', !!plugin && x.id === plugin.meta.id));
-  document.querySelectorAll('#page-tabs button').forEach(
-    x => x.classList.toggle('on', !!plugin && x.dataset.tab === plugin.meta.id));
+  document.querySelectorAll('#page-tabs button').forEach(button => {
+    const active = !!plugin && button.dataset.tab === plugin.meta.id;
+    button.classList.toggle('on', active);
+    button.setAttribute('aria-current', active ? 'page' : 'false');
+  });
   // 初始设置页是独立版式：这台机器可能还没上锁，「退出登录」无从谈起
   document.documentElement.classList.toggle('chromeless', name === 'setup');
   // 日志页有两半（时间线与工程日志），哪一半该显示由地址栏定，与取不取数据无关——
   // 合进下面那一趟的话，直接打开 #/log/eng 会先闪一下时间线那一半
   if (name === 'log') syncLogView();
-  // 插件页是折起来的，点它的入口进来时要替使用者展开，否则地址对了而屏幕上什么都没变
-  if (plugin) $('#plugin-adv').open = true;
-
   store.tab = plugin ? plugin.meta.id : (topPage ? topPage.meta.id : PAGE_TAB[name]);
 
   // 窄屏上导航是横向滚动的，靠右的项会落在视野外。选中却看不见等于没有选中标记
@@ -860,7 +857,7 @@ function applyRoute(withData = true) {
 
   // 要看哪一块得赶在取数之前记下：真正滚过去是在卡画完之后，
   // 此刻卡上还是上一刻的高度，滚了也白滚
-  focusCard(name, card);
+  if (name !== 'settings') focusCard(name, card);
 
   markDirty();
   if (!withData) return;
@@ -885,12 +882,14 @@ function applyRoute(withData = true) {
     holdPageHeight(topPage.renderTask);
   }
   else if (plugin) {
+    clearFilters();
+    filterSettings();
     api('/status').then(renderStatus); callPage(plugin, 'refresh');
     holdPageHeight(plugin.renderTask);
   }
   // 每次进入都按当下的 store.values 重画一遍：首页那个推送总开关改完不刷新就切过来时，
   // 这一页画的还是启动那一刻的值，而屏幕上看不出它是旧的
-  else if (name === 'settings') { renderGeneral(); focusCard(name, card, true); }
+  else if (name === 'settings') { renderGeneral(!card); focusCard(name, card, true); }
 
   // 点名要看某一块时不回顶：滚到顶再滚下去，屏幕会先跳一下
   if (!card && changingPage) window.scrollTo(0, 0);

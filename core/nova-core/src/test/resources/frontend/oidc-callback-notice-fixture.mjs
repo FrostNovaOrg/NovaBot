@@ -11,7 +11,7 @@ const markup = html.match(/<div\b[^>]*id="oidc-callback-notice"[^>]*>[\s\S]*?<\/
 assert.ok(markup);
 assert.match(markup, /class="notice"/);
 assert.match(markup, /display:\s*none/);
-for (const text of ['设置 → 高级选项 → 登录与安全 · 高级', '统一登录 · 回调地址', '完全一致', '重启']) {
+for (const text of ['设置 → 登录与安全 → 更多设置', '统一登录 · 回调地址', '完全一致', '重启']) {
   assert.ok(markup.includes(text));
   checks++;
 }

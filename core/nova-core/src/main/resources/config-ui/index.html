@@ -169,7 +169,7 @@
   </div>
 
   <div class="notice" id="oidc-callback-notice" style="display:none">
-    统一登录的回调地址还没填：请在「设置 → 高级选项 → 登录与安全 · 高级」里的「统一登录 · 回调地址」填写与账户中心登记的完全一致的完整回调地址，保存后重启。
+    统一登录的回调地址还没填：请在「设置 → 登录与安全 → 更多设置」里的「统一登录 · 回调地址」填写与账户中心登记的完全一致的完整回调地址，保存后重启。
   </div>
 
   <div class="notice" id="session-check-notice" style="display:none">
@@ -435,13 +435,15 @@
         <label class="switch"><input type="checkbox" id="only-changed"><span>仅显示已修改项</span></label>
         <span class="dim" id="set-count"></span>
       </div>
-      <!--
-        组目录：宽屏左侧竖栏，窄屏收回顶上横排。点一下滚到那一组。
-        内容由脚本按服务端给的组表建出；最后一项是「高级选项」开关，也由脚本建。
-      -->
       <div class="setwrap">
-        <div class="grpnav" id="grp-nav"></div>
-        <div id="groups"></div>
+        <nav class="grpnav" id="grp-nav" aria-label="设置分组">
+          <div id="group-links"></div>
+          <div id="page-tabs"></div>
+        </nav>
+        <div class="settings-content">
+          <div id="groups"></div>
+          <div id="page-sections"></div>
+        </div>
       </div>
 
       <!--
@@ -466,18 +468,6 @@
       <p class="cfgpath" id="about-line"></p>
     </div>
 
-    <!--
-      各直播平台的页由插件在运行时注册，因此整块由脚本按注册清单建出——
-      装了哪些平台是运行期才知道的事，写死在这份文件里的话，没装的那个也照样立着入口。
-      一个插件页都没有时整块不显示，见 mountPages。
-    -->
-    <details class="adv" id="plugin-adv" style="display:none">
-      <summary>高级：插件带来的页</summary>
-      <div class="inner">
-        <div class="backups" id="page-tabs"></div>
-        <div id="page-sections"></div>
-      </div>
-    </details>
   </section>
 
   <!--

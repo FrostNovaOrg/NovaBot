@@ -58,7 +58,7 @@ public final class OidcClient {
     private static final int MAX_LOGOUT_IDS = 4096;
     private static final Set<String> LOCAL_HOSTS = Set.of("127.0.0.1", "::1", "[::1]", "localhost");
     private static final String CALLBACK_REQUIRED = "统一登录的回调地址（novabot.core.config-ui.oidc.redirect-uri）还没填："
-            + "现在只有用 localhost、127.0.0.1 或 ::1 打开控制台时才能用统一登录。请在「设置 → 高级选项 → 登录与安全 · 高级」"
+            + "现在只有用 localhost、127.0.0.1 或 ::1 打开控制台时才能用统一登录。请在「设置 → 登录与安全 → 更多设置」"
             + "里的「统一登录 · 回调地址」填写与账户中心登记的完全一致的完整回调地址，保存后重启。";
     private final String issuer;
     private final String clientId;

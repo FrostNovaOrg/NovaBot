@@ -16,7 +16,6 @@ export function memberGroup(onRendered) {
   if (store.role === 'MEMBER') return null;
   const box = el('section', 'group setgrp members-group');
   box.dataset.grp = 'members';
-  box.dataset.ui = 'members';
   renderMembers(box, memberAuth, onRendered);
   return box;
 }

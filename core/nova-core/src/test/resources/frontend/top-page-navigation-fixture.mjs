@@ -10,7 +10,7 @@ const slice = (from, to) => js.slice(js.indexOf(from), js.indexOf(to));
 const setup = `export default function ({store, api, $, el, document, location, window, clearIssuedApiToken}) {
   const noop = () => {};
   const holdPageHeight = noop, markDirty = noop, focusCard = noop, syncLogView = noop;
-  const stopFollow = noop, stopWatchingGroups = noop;
+  const stopFollow = noop, leaveSettings = noop;
   const registerPageChangeSource = noop, callPage = noop, shouldOpenSetup = () => false;
   const homeStatus = null, homeLogin = null;
   ${slice('const pages = [];', 'async function mountPages(')}

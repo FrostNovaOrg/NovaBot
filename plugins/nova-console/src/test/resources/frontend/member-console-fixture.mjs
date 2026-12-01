@@ -185,7 +185,7 @@ const stubs = {
   'links.js': ['focusStation','loadTargets','mountLinkCard','refreshLinks','sendTestMessage'],
   'log.js': ['loadLog','stopFollow','syncLogView'],
   'settings-auth.js': ['setAuthState'],
-  'settings.js': ['copyConfigPath','discard','filterSettings','focusGroup','renderConfigPath','renderGeneral','save','stopWatchingGroups','toggleKeyNames'],
+  'settings.js': ['clearFilters','copyConfigPath','discard','filterSettings','focusGroup','renderConfigPath','renderGeneral','save','leaveSettings','toggleKeyNames'],
   'setup.js': ['notePlatformsArrived','openSetup','stopSetupPolling'],
   'outbox.js': ['render','refresh'], 'push.js': ['render','refresh'], 'advanced.js': ['render','refresh'], 'history.js': ['render','refresh'],
 };

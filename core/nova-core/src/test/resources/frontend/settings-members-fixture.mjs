@@ -90,7 +90,7 @@ function row(s, id) { const n = walk(s.box).find(n => n.dataset.accountId === id
 function settingsFilter(s) {
   const link = new Node();
   link.getAttribute = () => 'members';
-  const controls = {...s.controls, '#set-count': new Node()};
+  const controls = {...s.controls, '#set-count': new Node(), '#groups': new Node(), '#page-settings': new Node(), '#page-tabs': new Node(), '#page-sections': new Node()};
   const document = {
     querySelectorAll: selector => selector === '#grp-nav [data-grp-link]' ? [link] : [],
     querySelector: selector => selector.startsWith('.setgrp[') ? s.box : null,
@@ -98,10 +98,10 @@ function settingsFilter(s) {
   const source = read('settings.js');
   const body = source.slice(source.indexOf('export function filterSettings()'), source.indexOf('\n/**', source.indexOf('export function filterSettings()'))).replace('export ', '');
   const filter = new Function('$', 'document', 'store', 'closeHelp', 'filterCards', 'filterAuthCards', 'filterAssistantCards',
-    'filterMembers', 'advancedShown', 'filterKey', 'watchCurrentGroup', 'arranged',
-    'let advancedDismissed = null, advancedChosen = false;\n' + body + '\nreturn filterSettings;')(
+    'filterMembers', 'watchCurrentGroup',
+    "let selectedGroup = 'members';\n" + body + '\nreturn filterSettings;')(
       key => controls[key] || null, document, {schema: [], ungrouped: []}, () => {}, () => 0, () => 0, () => 0,
-      s.filterMembers, () => false, () => '', () => {}, {common: [], advanced: []});
+      s.filterMembers, () => {});
   return {filter, link};
 }
 
