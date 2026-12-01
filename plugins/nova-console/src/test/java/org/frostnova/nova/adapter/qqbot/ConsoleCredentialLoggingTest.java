@@ -12,6 +12,7 @@ import org.frostnova.nova.core.config.NovaCoreProperties;
 import org.frostnova.nova.core.config.ui.ConfigUiAccess;
 import org.frostnova.nova.core.config.ui.ConfigUiAuthController;
 import org.frostnova.nova.core.config.ui.ConfigUiController;
+import org.frostnova.nova.core.config.ui.ConfigUiControllerFixture;
 import org.frostnova.nova.core.config.ui.ConfigUiOidcController;
 import org.frostnova.nova.core.config.ui.ConfigUiPasskeyController;
 import org.frostnova.nova.core.config.ui.ConsoleCredentialLogAdvice;
@@ -88,7 +89,8 @@ class ConsoleCredentialLoggingTest {
                 new ConfigUiAuthController(auth, null, properties),
                 new ConfigUiPasskeyController(passkeys, properties, auth),
                 new ConfigUiOidcController(mock(OidcClient.class), auth, null, properties),
-                config).setControllerAdvice(new ConsoleCredentialLogAdvice(metadata)).build();
+                config, ConfigUiControllerFixture.builder(properties).buildBotConnection())
+                .setControllerAdvice(new ConsoleCredentialLogAdvice(metadata)).build();
         mvc.getDispatcherServlet().setEnableLoggingRequestDetails(true);
 
         try (var logging = new AnnotationConfigApplicationContext(ConsoleCredentialLogFilter.class)) {

@@ -100,7 +100,6 @@ class MemberListScopeTest {
         dependencies.put(ObjectProvider.class, builds);
         config = ConfigUiControllerFixture.builder(props)
                 .dataSource(source)
-                .activityRecorder(recorder)
                 .timeline(timeline)
                 .pushGate(gate)
                 .validator(validator)

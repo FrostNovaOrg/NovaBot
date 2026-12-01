@@ -32,7 +32,7 @@ class LoginEndpointsPerAccountTest {
 
     private FakeAccount extra;
 
-    private ConfigUiController controller;
+    private ConfigUiAccountLoginController controller;
 
     /**
      * 两个账号排在接口清单里的先后。缺省另一个账号在前：按平台名取第一个的写法正好取到它
@@ -52,7 +52,7 @@ class LoginEndpointsPerAccountTest {
         NovaCoreProperties properties = new NovaCoreProperties();
         controller = ConfigUiControllerFixture.builder(properties)
                 .loginProviders(providers)
-                .build();
+                .buildAccountLogin();
     }
 
     @Test

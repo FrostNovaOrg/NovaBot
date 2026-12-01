@@ -145,13 +145,13 @@ class BotConnectionSaveTest {
     }
 
     @SuppressWarnings("unchecked")
-    private ConfigUiController controller(ConfigurationFileService files, BotConnectionTester tester) {
+    private ConfigUiBotConnectionController controller(ConfigurationFileService files, BotConnectionTester tester) {
         return controller(files, tester, true);
     }
 
     @SuppressWarnings("unchecked")
-    private ConfigUiController controller(ConfigurationFileService files, BotConnectionTester tester,
-                                          boolean withList) {
+    private ConfigUiBotConnectionController controller(ConfigurationFileService files, BotConnectionTester tester,
+                                                       boolean withList) {
         NovaCoreProperties properties = new NovaCoreProperties();
 
         ObjectProvider<BotConnectionTester> testers = mock(ObjectProvider.class);
@@ -160,9 +160,8 @@ class BotConnectionSaveTest {
         return ConfigUiControllerFixture.builder(properties)
                 .fileService(files)
                 .connectionTesters(testers)
-                .templateDefaults(new org.frostnova.nova.core.service.PushTemplateDefaults(properties))
                 .botConnections(connections(withList))
-                .build();
+                .buildBotConnection();
     }
 
     private ObjectProvider<BotConnectionContributor> connections(boolean withList) {

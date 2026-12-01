@@ -14,7 +14,7 @@ import org.frostnova.nova.adapter.onebot.security.PushApiTokenStore;
 import org.frostnova.nova.core.plugin.health.AlertChannel;
 import org.frostnova.nova.core.alert.AlertService;
 import org.frostnova.nova.core.config.NovaCoreProperties;
-import org.frostnova.nova.core.config.ui.ConfigUiController;
+import org.frostnova.nova.core.config.ui.ConfigUiTestMessageController;
 import org.frostnova.nova.core.enums.PushTargetType;
 import org.frostnova.nova.core.health.PushActivityRecorder;
 import org.frostnova.nova.core.model.Message;
@@ -143,8 +143,7 @@ class PlatformChannelSwitchTest {
         messages.send(Message.create(NAPCAT, PushTargetType.FRIEND, 12345L, "命令回复").get(0));
         assertEquals(0, messages.getPendingCount());
         assertEquals(TimelineEventType.PUSH_PAUSED, timeline.get(1).type());
-        var console = mock(ConfigUiController.class, CALLS_REAL_METHODS);
-        ReflectionTestUtils.setField(console, "messageSender", messages);
+        var console = new ConfigUiTestMessageController(messages);
         var response = console.testMessage(JSONObject.of("platform", NAPCAT, "type", PushTargetType.GROUP.getCode(), "num", 12345));
         assertFalse(response.getBooleanValue("success"));
         assertEquals("NapCat 机器人已停用", response.getString("message"));

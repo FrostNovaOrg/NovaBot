@@ -851,11 +851,8 @@ class QqBotConsoleControllerTest {
                             new org.frostnova.nova.core.config.ui.ConfigUiConfiguredUsers(properties)));
                     controllers.add(new ConfigUiSetupController(new NovaStateStore(properties)));
                     controllers.add(ConfigUiControllerFixture.builder(properties)
-                            .dataSource(dataSource)
-                            .senderService(registry)
                             .messageSender(sender)
-                            .authService(auth)
-                            .build());
+                            .buildTestMessage());
                     MockMvc mvc = MockMvcBuilders.standaloneSetup(controllers.toArray())
                             .addInterceptors(new ConfigUiApiInterceptor(auth, null,
                                     new org.frostnova.nova.core.datasource.DataSourceServiceRegistry(List.of()),
