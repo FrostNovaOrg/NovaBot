@@ -115,7 +115,7 @@ final class ConfigUiPrefixPages {
     }
 
     @SuppressWarnings("unchecked")
-    static ConfigUiController controller() {
+    static ConfigUiPageController controller() {
         NovaCoreProperties properties = new NovaCoreProperties();
         var build = new Properties();
         build.setProperty("time", ASSET_VERSION);
@@ -123,6 +123,6 @@ final class ConfigUiPrefixPages {
         when(builds.getIfAvailable()).thenReturn(new BuildProperties(build));
         return ConfigUiControllerFixture.builder(properties)
                 .buildProperties(builds)
-                .build();
+                .buildPage();
     }
 }

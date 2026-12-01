@@ -125,7 +125,7 @@ class UpdateStatusFieldsTest {
     }
 
     @SuppressWarnings("unchecked")
-    private ConfigUiController controller() {
+    private ConfigUiStatusController controller() {
         ObjectProvider healthProbes = mock(ObjectProvider.class);
         when(healthProbes.orderedStream()).thenAnswer(invocation -> List.of().stream());
 
@@ -149,7 +149,7 @@ class UpdateStatusFieldsTest {
                 .timeline(timeline)
                 .templateDefaults(new org.frostnova.nova.core.service.PushTemplateDefaults(properties))
                 .updateCheck(updateCheck)
-                .build();
+                .buildStatus();
     }
 
     @SuppressWarnings("unchecked")

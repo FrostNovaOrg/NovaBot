@@ -40,7 +40,7 @@ class DatasourceStreamerLimitTest {
 
     private NovaCoreProperties properties;
 
-    private ConfigUiController controller;
+    private ConfigUiStatusController controller;
 
     private ConfigUiDatasourceController datasourceController;
 
@@ -68,7 +68,7 @@ class DatasourceStreamerLimitTest {
                 .healthProbes(healthProbes)
                 .validator(validator)
                 .senderService(senderService);
-        controller = fixture.build();
+        controller = fixture.buildStatus();
         datasourceController = fixture.buildDatasource();
     }
 

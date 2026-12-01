@@ -66,7 +66,7 @@ class StreamerNameFallbackTest {
     }
 
     @SuppressWarnings("unchecked")
-    private ConfigUiController controller() {
+    private ConfigUiStatusController controller() {
         ObjectProvider<HealthProbe> healthProbes = mock(ObjectProvider.class);
         when(healthProbes.orderedStream()).thenAnswer(invocation -> java.util.stream.Stream.empty());
 
@@ -88,7 +88,7 @@ class StreamerNameFallbackTest {
                 .liveDataService(liveDataService)
                 .timeline(timeline)
                 .alertService(new AlertService(properties, channels, TimelineWriter.NONE))
-                .build();
+                .buildStatus();
     }
 
     private static PushUser user(long uid, String uname) {
@@ -204,7 +204,7 @@ class StreamerNameFallbackTest {
     void newerSessionIsPickedUpAfterAppend() throws IOException {
         when(dataSource.getAllUsers()).thenReturn(List.of(user(1L, "")));
         archive(1L, "上一场的昵称", 1_700_000_000_000L);
-        ConfigUiController controller = controller();
+        ConfigUiStatusController controller = controller();
         assertEquals("上一场的昵称", liveUser(controller.status()).getString("uname"));
 
         archive(1L, "改名后的昵称", 1_700_100_000_000L);

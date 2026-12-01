@@ -222,28 +222,42 @@ public final class ConfigUiControllerFixture {
                 metadataService,
                 fileService,
                 properties,
-                dataSource,
-                healthProbes,
-                senderService,
-                messageSender,
                 levelResolver,
                 labelResolver,
                 effectResolver,
                 dangerResolver,
                 runtimeApplier,
                 connectionTesters,
-                emptyProvider(ConsolePageProvider.class),
+                authService,
+                groupContributors,
+                aliasContributors);
+    }
+
+    public ConfigUiStatusController buildStatus() {
+        return new ConfigUiStatusController(
+                properties,
+                dataSource,
+                healthProbes,
+                senderService,
+                messageSender,
+                fileService,
+                runtimeApplier,
+                connectionTesters,
                 buildProperties,
                 pushGate,
                 liveDataService,
                 timeline,
                 authService,
                 updateCheck,
-                groupContributors,
-                emptyProvider(ConsoleVocabulary.class),
-                aliasContributors,
                 alertService,
                 new StreamerNames(new LiveSessionArchive(properties)));
+    }
+
+    public ConfigUiPageController buildPage() {
+        return new ConfigUiPageController(
+                emptyProvider(ConsolePageProvider.class),
+                emptyProvider(ConsoleVocabulary.class),
+                buildProperties);
     }
 
     public ConfigUiDatasourceController buildDatasource() {

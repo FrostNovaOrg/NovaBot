@@ -501,7 +501,7 @@ class ConfigUiAgreementGateTest {
     /**
      * 站位控制台首页那个出口
      * <p>
-     * 读的是 {@code ConfigUiController#page} 同一个类路径资源。这一考问的是过滤器放不放行，
+     * 读的是 {@code ConfigUiPageController#page} 同一个类路径资源。这一考问的是过滤器放不放行，
      * 首页自己怎么渲染另有用例管。
      */
     private Servlet consoleHome() {

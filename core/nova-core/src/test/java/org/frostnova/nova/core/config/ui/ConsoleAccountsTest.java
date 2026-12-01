@@ -85,7 +85,8 @@ class ConsoleAccountsTest extends OidcTestSupport {
                         new ConfigUiOidcController(client, auth, accounts, properties), values(files),
                         ConfigUiControllerFixture.builder(properties).templateDefaults(new PushTemplateDefaults(properties))
                                 .buildDatasource(),
-                        ConfigUiControllerFixture.builder(properties).fileService(files).buildBotConnection())
+                        ConfigUiControllerFixture.builder(properties).fileService(files).buildBotConnection(),
+                        ConfigUiControllerFixture.builder(properties).buildPage())
                 .addInterceptors(interceptor)
                 .addFilters(filter).build();
     }
