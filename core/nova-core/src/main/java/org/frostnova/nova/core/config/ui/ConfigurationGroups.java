@@ -11,6 +11,8 @@ import java.util.Collection;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
+import java.util.regex.Pattern;
 
 import static org.frostnova.nova.core.plugin.console.ConfigurationGroup.*;
 
@@ -43,6 +45,11 @@ public final class ConfigurationGroups {
     private static final List<ConfigurationGroup> BUILT_INS =
             List.of(PUSH, ALERT, COMMAND, COLLECT, REPORT, AUTH, ASSISTANT, LOG_DEBUG, SERVICE);
 
+    private static final Pattern GROUP_ID = Pattern.compile("[a-z][a-z0-9-]*");
+
+    // 设置页的定位标识，依次对应界面组、高级区、成员组和未分组的设置项。
+    private static final Set<String> SETTINGS_PAGE_IDS = Set.of("ui", "adv", "members", "ungrouped");
+
     /**
      * 核心自有前缀表。插件前缀由 {@link ConfigurationGroupContributor} 申报，不写在这里。
      */
@@ -74,16 +81,30 @@ public final class ConfigurationGroups {
             for (var entry : declared.entrySet()) {
                 ConfigurationGroup group = entry.getValue();
                 String prefix = entry.getKey();
-                map(prefixes, prefix, group);
                 String source = ClassUtils.getUserClass(contributor).getName() + "（" + prefix + "）";
                 var first = byId.putIfAbsent(group.id(), new Declaration(group, source));
-                if (first != null && !first.group().equals(group)) {
+                if (first == null) {
+                    validatePluginGroupId(group.id(), source);
+                } else if (!first.group().equals(group)) {
                     throw new IllegalStateException("配置分组 " + group.id() + " 的定义不一致："
                             + first.source() + " 与 " + source);
                 }
+                map(prefixes, prefix, group);
             }
         }
         groups = byId.values().stream().map(Declaration::group).toList();
+    }
+
+    private static void validatePluginGroupId(String id, String source) {
+        if (id == null || !GROUP_ID.matcher(id).matches()) {
+            throw new IllegalStateException("配置分组 id '" + id + "' 由 " + source
+                    + " 申报，须以小写字母开头，且只能包含小写字母、数字和连字符");
+        }
+        // arrangeGroups 用 -advanced 定位从常用组拆出的高级设置项。
+        if (SETTINGS_PAGE_IDS.contains(id) || id.endsWith("-advanced")) {
+            throw new IllegalStateException("配置分组 id '" + id + "' 由 " + source
+                    + " 申报，设置页已占用这个名字");
+        }
     }
 
     /**

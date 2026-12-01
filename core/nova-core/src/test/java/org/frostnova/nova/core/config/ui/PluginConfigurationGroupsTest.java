@@ -7,6 +7,8 @@ import org.frostnova.nova.core.config.ui.ConfigurationMetadataService.Configurat
 import org.frostnova.nova.core.plugin.console.ConfigurationGroup;
 import org.frostnova.nova.core.plugin.console.ConfigurationGroupContributor;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.springframework.beans.factory.BeanCreationException;
 import org.springframework.beans.factory.support.StaticListableBeanFactory;
 import org.springframework.context.annotation.AnnotationConfigApplicationContext;
@@ -23,8 +25,8 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
 class PluginConfigurationGroupsTest {
-    private static final ConfigurationGroup ARCHIVE = new ConfigurationGroup("archive", "归档", "场次存档。", false);
-    private static final ConfigurationGroup EXPORT = new ConfigurationGroup("export", "导出", "导出格式。", true);
+    private static final ConfigurationGroup ARCHIVE = new ConfigurationGroup("z-archive", "归档", "场次存档。", false);
+    private static final ConfigurationGroup EXPORT = new ConfigurationGroup("a-export", "导出", "导出格式。", true);
 
     @Test
     void schemaIncludesPluginGroupsAndTheirFields() {
@@ -33,7 +35,7 @@ class PluginConfigurationGroupsTest {
         providers.addBean("exportPlugin", (ConfigurationGroupContributor) () -> {
             var prefixes = new LinkedHashMap<String, ConfigurationGroup>();
             prefixes.put("example.export", EXPORT);
-            prefixes.put("example.storage", new ConfigurationGroup("archive", "归档", "场次存档。", false));
+            prefixes.put("example.storage", new ConfigurationGroup(ARCHIVE.id(), "归档", "场次存档。", false));
             prefixes.put("example.unused", new ConfigurationGroup("unused", "预览", "预览样式。", false));
             return prefixes;
         });
@@ -75,30 +77,49 @@ class PluginConfigurationGroupsTest {
         }
     }
 
-    private record ExportPlugin(ConfigurationGroup group) implements ConfigurationGroupContributor {
+    private record ExportPlugin(String prefix, ConfigurationGroup group) implements ConfigurationGroupContributor {
         public Map<String, ConfigurationGroup> prefixes() {
-            return Map.of("example.export", group);
+            return Map.of(prefix, group);
         }
+    }
+
+    private static String startupFailure(String prefix, ConfigurationGroup group) {
+        try (var context = new AnnotationConfigApplicationContext()) {
+            context.registerBean(ArchivePlugin.class, ArchivePlugin::new);
+            context.registerBean(ExportPlugin.class, () -> new ExportPlugin(prefix, group));
+            context.register(ConfigurationGroups.class);
+            var failure = assertThrows(BeanCreationException.class, context::refresh, "分组 id '" + group.id() + "'");
+            return failure.getMostSpecificCause().getMessage();
+        }
+    }
+
+    @ParameterizedTest
+    @CsvSource({"ui, 设置页", "push-advanced, 设置页", "'', 小写字母"})
+    void invalidGroupIdsPreventStartup(String id, String reason) {
+        String message = startupFailure("example.export", new ConfigurationGroup(id, "导出", "导出格式。", false));
+        assertTrue(message.contains("'" + id + "'"), message);
+        assertTrue(message.contains("ExportPlugin（example.export）"), message);
+        assertTrue(message.contains(reason), message);
     }
 
     @Test
     void conflictingGroupIdsPreventStartup() {
+        var renamed = new ConfigurationGroup(ARCHIVE.id(), "历史", ARCHIVE.description(), false);
         for (ConfigurationGroup conflict : List.of(
-                new ConfigurationGroup("archive", "历史", ARCHIVE.description(), false),
-                new ConfigurationGroup("archive", ARCHIVE.title(), "导出历史。", false),
-                new ConfigurationGroup("archive", ARCHIVE.title(), ARCHIVE.description(), true),
+                renamed,
+                new ConfigurationGroup(ARCHIVE.id(), ARCHIVE.title(), "导出历史。", false),
+                new ConfigurationGroup(ARCHIVE.id(), ARCHIVE.title(), ARCHIVE.description(), true),
                 new ConfigurationGroup("push", "外发", "推送到外部。", false))) {
-            try (var context = new AnnotationConfigApplicationContext()) {
-                context.registerBean(ArchivePlugin.class, ArchivePlugin::new);
-                context.registerBean(ExportPlugin.class, () -> new ExportPlugin(conflict));
-                context.register(ConfigurationGroups.class);
-                var failure = assertThrows(BeanCreationException.class, context::refresh);
-                String message = failure.getMostSpecificCause().getMessage();
-                assertTrue(message.contains(conflict.id()), message);
-                assertTrue(message.contains(conflict.id().equals("push") ? "核心" : "ArchivePlugin"), message);
-                assertTrue(message.contains("ExportPlugin"), message);
-            }
+            assertDefinitionConflict("example.export", conflict);
         }
+        assertDefinitionConflict("example.archive", renamed);
+    }
+
+    private static void assertDefinitionConflict(String prefix, ConfigurationGroup conflict) {
+        String message = startupFailure(prefix, conflict);
+        assertTrue(message.contains("配置分组 " + conflict.id() + " 的定义不一致"), message);
+        assertTrue(message.contains(conflict.id().equals("push") ? "核心" : "ArchivePlugin（example.archive）"), message);
+        assertTrue(message.contains("ExportPlugin（" + prefix + "）"), message);
     }
 
     @Test

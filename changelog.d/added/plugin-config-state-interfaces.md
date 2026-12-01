@@ -1,0 +1,1 @@
+插件可以注入 `ConfigurationFile`、`StateStore`、`PushTargetStore` 三个公开接口来读写主配置文件、在运行状态文件里存取自己的状态、修改推送通道设置，不必再引用核心的内部类；位置见[插件接口位置对照表](https://github.com/FrostNovaOrg/NovaBot/blob/main/docs/plugin-interface-locations.md)。

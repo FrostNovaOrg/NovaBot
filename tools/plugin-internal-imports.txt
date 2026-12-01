@@ -20,7 +20,6 @@ nova-bilibili org.frostnova.nova.core.service.LiveDetailArchive
 nova-bilibili org.frostnova.nova.core.service.LiveRoomInfoHistory
 nova-bilibili org.frostnova.nova.core.service.LiveSessionArchive
 nova-bilibili org.frostnova.nova.core.service.LiveSessionRecovery
-nova-bilibili org.frostnova.nova.core.service.NovaStateStore
 nova-bilibili org.frostnova.nova.core.service.StreamerDirectory
 nova-bilibili org.frostnova.nova.core.service.StreamerNames
 nova-bilibili org.frostnova.nova.core.service.StreamerSnapshotArchive
@@ -31,7 +30,6 @@ nova-bilibili org.frostnova.nova.core.util.QrCodeUtil
 nova-bilibili-interact org.frostnova.nova.core.config.ui.auth.ConfigUiStreamerId
 nova-bilibili-interact org.frostnova.nova.core.datasource.AbstractDataSource
 nova-bilibili-interact org.frostnova.nova.core.lang.StringUtil
-nova-bilibili-interact org.frostnova.nova.core.service.NovaStateStore
 nova-bilibili-interact org.frostnova.nova.core.util.HttpUtil
 nova-console org.frostnova.nova.core.analytics.LiveSessionAnalytics
 nova-console org.frostnova.nova.core.analytics.StatisticsDay
@@ -55,7 +53,6 @@ nova-console org.frostnova.nova.core.config.ui.ConfigUiAudit
 nova-console org.frostnova.nova.core.config.ui.ConfigUiConfiguredUsers
 nova-console org.frostnova.nova.core.config.ui.ConfigUiController
 nova-console org.frostnova.nova.core.config.ui.ConfigUiOperationAdvice
-nova-console org.frostnova.nova.core.config.ui.ConfigurationFileService
 nova-console org.frostnova.nova.core.config.ui.RuntimeConfigurationApplier
 nova-console org.frostnova.nova.core.config.ui.auth.ConfigUiStreamerId
 nova-console org.frostnova.nova.core.datasource.AbstractDataSource
@@ -66,13 +63,11 @@ nova-console org.frostnova.nova.core.sender.NovaMessageSender
 nova-console org.frostnova.nova.core.sender.PushGate
 nova-console org.frostnova.nova.core.service.AtAllQuotaService
 nova-console org.frostnova.nova.core.service.AtSubscriptionService
-nova-console org.frostnova.nova.core.service.DatasourceChannelStore
 nova-console org.frostnova.nova.core.service.LiveDetailArchive
 nova-console org.frostnova.nova.core.service.LiveReportDeliveryService
 nova-console org.frostnova.nova.core.service.LiveSessionArchive
 nova-console org.frostnova.nova.core.service.NovaEventHandlerService
 nova-console org.frostnova.nova.core.service.NovaSenderService
-nova-console org.frostnova.nova.core.service.NovaStateStore
 nova-console org.frostnova.nova.core.service.PushTemplateDefaults
 nova-console org.frostnova.nova.core.service.RevenueVisibilityService
 nova-console org.frostnova.nova.core.service.SessionKey
@@ -89,7 +84,6 @@ nova-onebot-adapter org.frostnova.nova.core.alert.AlertBlockedException
 nova-onebot-adapter org.frostnova.nova.core.config.RetiredConfigurationKeyCheck
 nova-onebot-adapter org.frostnova.nova.core.config.ui.ConfigUiAccess
 nova-onebot-adapter org.frostnova.nova.core.config.ui.ConfigUiPrefix
-nova-onebot-adapter org.frostnova.nova.core.config.ui.ConfigurationFileService
 nova-onebot-adapter org.frostnova.nova.core.config.ui.auth.ConfigUiAuthService
 nova-onebot-adapter org.frostnova.nova.core.config.ui.auth.TotpGenerator
 nova-onebot-adapter org.frostnova.nova.core.lang.SecureToken

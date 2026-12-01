@@ -4,7 +4,7 @@ import org.frostnova.nova.core.plugin.console.ConsolePaths;
 import com.alibaba.fastjson2.JSONArray;
 import com.alibaba.fastjson2.JSONObject;
 import org.frostnova.nova.core.config.ui.ConfigUiAccess;
-import org.frostnova.nova.core.config.ui.ConfigurationFileService;
+import org.frostnova.nova.core.plugin.console.ConfigurationFile;
 import org.frostnova.nova.core.config.ui.RuntimeConfigurationApplier;
 import org.frostnova.nova.core.plugin.push.NovaEventHandler;
 import org.frostnova.nova.core.health.PushActivityRecorder;
@@ -48,7 +48,7 @@ public class PushController {
 
     private final RuntimeConfigurationApplier runtimeApplier;
 
-    private final ConfigurationFileService fileService;
+    private final ConfigurationFile fileService;
 
     private final NovaEventHandlerService handlerService;
 
@@ -57,7 +57,7 @@ public class PushController {
     private final PushActivityRecorder activityRecorder;
 
     public PushController(RuntimeConfigurationApplier runtimeApplier,
-                          ConfigurationFileService fileService,
+                          ConfigurationFile fileService,
                           NovaEventHandlerService handlerService,
                           PushTemplateDefaults templateDefaults,
                           PushActivityRecorder activityRecorder) {

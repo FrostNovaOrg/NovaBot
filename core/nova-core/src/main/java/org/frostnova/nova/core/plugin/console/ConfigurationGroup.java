@@ -3,7 +3,8 @@ package org.frostnova.nova.core.plugin.console;
 /**
  * 一个分组
  *
- * @param id 组标识，界面上的锚点与药丸用它
+ * @param id 设置页的分组锚点，须符合 {@code [a-z][a-z0-9-]*}。
+ *           设置页保留了 {@code ui}、{@code adv}、{@code members}、{@code ungrouped} 和所有以 {@code -advanced} 结尾的标识。
  * @param title 组名
  * @param description 组说明，写「这一组管什么」
  * @param advanced 是否整组算高级（界面上默认收起，由组目录最底下的「高级选项」摆出来）

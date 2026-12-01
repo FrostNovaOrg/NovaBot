@@ -392,7 +392,7 @@ META-INF/spring-configuration-metadata.json
 | 扩展点 | 核心接口（相对路径） | 现有实现（模块） | 一句话 |
 |---|---|---|---|
 | 控制台页 | `plugin/console/ConsolePageProvider` | `BilibiliConsolePageProvider` 与页面脚本 `config-ui-pages/bilibili.js`（nova-bilibili）；主播页 `StreamersConsolePageProvider`、推送页 `PushConsolePageProvider`、向导主播步 `SetupStreamerStepProvider`、首页今日卡 `TodayHomeCardProvider`（nova-console） | 往控制台添自己的页；挂在连接页、设置页、顶级页、首页卡还是向导步骤由 `ConsolePageSlot` 申报；除 `script()` 外可再报 `assets()`（同目录其它 `.js`，按登记名取）。顶级页的 `refresh` 会收到 `{sub, tail}`（地址栏第二、三段） |
-| 配置节 | `@ConfigurationProperties`（编译期元数据由 `config/ui/ConfigurationMetadataService` 读取） | 各模块的配置类 | 设置项按最长匹配前缀归组。插件实现 `ConfigurationGroupContributor`，可引用 `core.plugin.console.ConfigurationGroup` 的固定分组常量或创建自己的分组。同 id 定义冲突时启动报错。[申报示例](plugin-interface-locations.md#console) |
+| 配置节 | `@ConfigurationProperties`（编译期元数据由 `config/ui/ConfigurationMetadataService` 读取） | 各模块的配置类 | 设置项按最长匹配前缀归组。插件实现 `ConfigurationGroupContributor`，可引用 `core.plugin.console.ConfigurationGroup` 的固定分组常量或创建自己的分组。自建分组 id 须符合 `[a-z][a-z0-9-]*`，避开设置页保留的 `ui`、`adv`、`members`、`ungrouped` 和 `-advanced` 后缀。同 id 定义冲突时启动报错。[申报示例](plugin-interface-locations.md#console) |
 | 聊天命令 | `plugin/command/NovaCommand` | `command/` 下的一族命令（nova-bilibili 与 nova-report） | 实现接口并注册为 Bean，群里即多一条命令 |
 | 直播平台数据源 | `plugin/datasource/DataSourceService` | `BilibiliDataSourceService`（nova-bilibili） | 用 `@DataSourceServiceConfig` 标明平台，登记后可按平台查询主播 |
 | 健康探针 | `plugin/health/HealthProbe` | 直播间、登录、风控三件（nova-bilibili）与 `OneBotHealthProbe`（onebot-adapter） | 探测结果汇总进首页，与告警共用 |
@@ -428,6 +428,14 @@ META-INF/spring-configuration-metadata.json
 **控制台操作记录**：插件在 `/config/api` 下的写操作，实现 `ConfigUiOperationProvider` 并用 `@NovaComponent` 注册，按「方法 + 路由」逐条申报动作名与一句说明。四个参数的 `Operation` 只记动作与结果；加上 `.withTarget()` 的，还像核心自己的操作那样记下对象：路径变量、查询参数与 JSON 请求体里的主播（`platform`/`uid`、`streamerPlatform`/`streamerUid`）与推送通道（`pushPlatform` 或 `platform`、`type`、`num`），请求体里的 `targets`、`user`、命令名与 `className`。接口的权限申报说主播在订阅名单请求体里（`SUBSCRIPTION`）的，请求体按订阅名单读（`platform` 与 `num` 是群，`type` 是名单种类）。取法只有核心这一套，插件不能另写。申报同样**只能申报自己的接口**，启动时与权限申报同一时机、同样的判法核对：路由要与控制器的映射写法一样（路径变量名也一样），处理它的控制器必须与申报类出自同一个 jar；申报到核心或别的插件的接口上、与核心的操作重复、两处申报同一条或同一处写了两遍，都会让启动失败，报错写明是哪一条、谁申报的，落在别人接口上的还写明实际处理它的类和方法与双方的位置；找不到对应接口的只告警。核心自己的操作目录也照此核：其中每一条都得由核心的控制器处理，核心不替插件写条目。没申报的写操作记成笼统的「执行控制台操作」，看不出是哪一项。
 
 这张表不改变第 1 节定下的依赖方向：核心只保管清单上的接口，不认识任何一个具体平台。
+
+反过来，插件要用核心保管的文件时，也按接口注入，不直接引用核心的实现类（程序里每个接口只有核心那一个实现）：
+
+| 接口（相对路径） | 管的文件 | 一句话 |
+|---|---|---|
+| `plugin/console/ConfigurationFile` | `application.yml` | 读写配置项；`write` 写前留备份，`writeWithoutBackup` 只给把明文凭据换成哈希写回用，不留含明文的副本 |
+| `plugin/data/StateStore` | `state.json` | 按命名空间存取程序自己产生的状态；`write` 只改内存，由核心定时存盘，`save`／`trySave` 立即落盘 |
+| `plugin/console/PushTargetStore` | `datasource.json` | 改某个会话的推送通道设置，改完有变化即校验并写盘 |
 
 ## 8. 反射相关的坑
 

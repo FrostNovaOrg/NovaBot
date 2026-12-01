@@ -2,7 +2,7 @@ package org.frostnova.nova.adapter.onebot.napcat;
 
 import com.alibaba.fastjson2.JSONObject;
 import org.frostnova.nova.adapter.onebot.config.OneBotAdapterPluginProperties;
-import org.frostnova.nova.core.config.ui.ConfigurationFileService;
+import org.frostnova.nova.core.plugin.console.ConfigurationFile;
 import org.frostnova.nova.core.config.ui.auth.ConfigUiAuthService;
 import org.frostnova.nova.core.config.ui.auth.TotpGenerator;
 import org.frostnova.nova.core.protocol.StandbyPhases;
@@ -121,7 +121,7 @@ public class NapCatCredentialService implements SmartLifecycle, EnvironmentAware
 
     private final RestTemplate restTemplate;
 
-    private final ConfigurationFileService fileService;
+    private final ConfigurationFile fileService;
 
     private Environment environment;
 
@@ -178,7 +178,7 @@ public class NapCatCredentialService implements SmartLifecycle, EnvironmentAware
      * 独立构造时约定配置来自主文件；由容器管理时会注入实际环境并核对来源。
      */
     public NapCatCredentialService(OneBotAdapterPluginProperties.NapCat properties,
-                                   ConfigurationFileService fileService, RestTemplate restTemplate) {
+                                   ConfigurationFile fileService, RestTemplate restTemplate) {
         this(properties, fileService, restTemplate, Instant::now);
     }
 
@@ -189,7 +189,7 @@ public class NapCatCredentialService implements SmartLifecycle, EnvironmentAware
     }
 
     NapCatCredentialService(OneBotAdapterPluginProperties.NapCat properties,
-                            ConfigurationFileService fileService, RestTemplate restTemplate,
+                            ConfigurationFile fileService, RestTemplate restTemplate,
                             Supplier<Instant> clock) {
         this(properties, fileService, restTemplate, clock, null);
     }
@@ -200,7 +200,7 @@ public class NapCatCredentialService implements SmartLifecycle, EnvironmentAware
      *                够不着的守卫等于没有守卫
      */
     NapCatCredentialService(OneBotAdapterPluginProperties.NapCat properties,
-                            ConfigurationFileService fileService, RestTemplate restTemplate,
+                            ConfigurationFile fileService, RestTemplate restTemplate,
                             Supplier<Instant> clock, NapCatRouteWitness witness) {
         this.restTemplate = restTemplate;
         this.fileService = fileService;

@@ -19,6 +19,7 @@ import org.frostnova.nova.core.service.AtSubscriptionService;
 import org.frostnova.nova.core.plugin.data.LiveDataService;
 import org.frostnova.nova.core.service.LiveSessionArchive;
 import org.frostnova.nova.core.service.NovaStateStore;
+import org.frostnova.nova.core.plugin.data.StateStore;
 import org.frostnova.nova.core.service.RevenueVisibilityService;
 import org.frostnova.nova.core.plugin.push.SessionMemberNames;
 import org.frostnova.nova.core.service.StreamerNames;
@@ -116,6 +117,7 @@ class ConsoleCommandSwitchTest {
         parts.put(LiveDataService.class, mock(LiveDataService.class));
         parts.put(NovaMessageSender.class, sender);
         parts.put(NovaStateStore.class, store);
+        parts.put(StateStore.class, store);
         parts.put(RevenueVisibilityService.class, revenueVisibility);
         parts.put(SessionQuietHoursService.class, new SessionQuietHoursService(store));
         parts.put(PushGate.class, new PushGate(storeProperties, new SessionQuietHoursService(store)));
