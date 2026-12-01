@@ -131,29 +131,6 @@
 
     <build>
         <plugins>
-            <!-- 规则元素迁移后，保留配置元数据原有的列表类型文本。 -->
-            <plugin>
-                <groupId>org.apache.maven.plugins</groupId>
-                <artifactId>maven-antrun-plugin</artifactId>
-                <version>3.1.0</version>
-                <executions>
-                    <execution>
-                        <id>preserve-exec-rule-metadata-type</id>
-                        <phase>compile</phase>
-                        <goals>
-                            <goal>run</goal>
-                        </goals>
-                        <configuration>
-                            <target>
-                                <replace file="${project.build.outputDirectory}/META-INF/spring-configuration-metadata.json"
-                                         encoding="${project.build.sourceEncoding}"
-                                         token="java.util.List&lt;org.frostnova.nova.core.config.ExecRuleProperties&gt;"
-                                         value="java.util.List&lt;org.frostnova.nova.core.config.NovaCoreProperties$ExecRule&gt;"/>
-                            </target>
-                        </configuration>
-                    </execution>
-                </executions>
-            </plugin>
             <!-- 插件测试共用控制台搭建和回环端口探测夹具。只打包下面列出的类。 -->
             <plugin>
                 <groupId>org.apache.maven.plugins</groupId>
