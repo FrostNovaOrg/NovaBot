@@ -18,6 +18,11 @@ class SettingsGroupViewTest {
     }
 
     @Test
+    void summarizesRestartForFoldedSettings() throws IOException, InterruptedException {
+        FrontendFixture.run(FIXTURE, "更多设置的重启提示", "restart");
+    }
+
+    @Test
     void searchShowsMatchesAcrossGroupsOnce() throws IOException, InterruptedException {
         FrontendFixture.run(FIXTURE, "跨组筛选", "search");
     }

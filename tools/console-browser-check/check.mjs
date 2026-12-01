@@ -657,7 +657,8 @@ const PUSH_COLLAPSE = `(async () => {
 
 const SETTINGS_COLLAPSE = `(async () => {
   ${VIEW_HELPERS}
-  const toggle = () => document.querySelector('#show-advanced');
+  location.hash = '#/settings?card=push';
+  const toggle = () => document.querySelector('.setgrp[data-grp="push"] .settings-more');
   await wait(() => visible(toggle()));
   toggle().click();
   await wait(() => toggle().getAttribute('aria-expanded') === 'true');
@@ -994,7 +995,7 @@ async function runRound(cdp, demo, out, shots, screen, size, palette, color) {
     }
     if (size.width === 1440 && palette === PALETTES[0] && color === 'light') {
       if (page === 'push') await checkCollapse(s, round, PUSH_COLLAPSE, '收起群内命令');
-      if (page === 'settings') await checkCollapse(s, round, SETTINGS_COLLAPSE, '收起高级选项');
+      if (page === 'settings') await checkCollapse(s, round, SETTINGS_COLLAPSE, '收起更多设置');
     }
     if (facts && facts.url !== new URL(ORIGIN + address).pathname + new URL(ORIGIN + address).hash) {
       round.notes.landed.add(`打开后停在 ${facts.url}`);

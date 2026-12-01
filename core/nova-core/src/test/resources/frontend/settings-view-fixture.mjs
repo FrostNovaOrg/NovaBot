@@ -140,6 +140,27 @@ const cases = {
       check(visible(row(name)) && !more(id), true, '整组高级或只有高级字段时直接显示');
     }
   },
+  restart() {
+    store.schema = [{group: 'push', title: '推送', allRestart: false, fields: [
+      {...field('push.enabled'), effect: 'IMMEDIATE'},
+      {...field('push.limit'), effect: 'RESTART'},
+      {...field('push.retry', 'ADVANCED'), effect: 'RESTART'},
+      {...field('push.timeout', 'ADVANCED'), effect: 'RESTART'},
+    ]}];
+    module.renderGeneral();
+    more('push').click();
+    const fields = group('push').querySelector('.more-fields');
+    const badges = () => fields.querySelectorAll('.restart').filter(visible).length;
+    const note = fields.children[0];
+    check(badges(), 0, '展开后折叠项的逐行重启徽章数');
+    check(visible(note) && note.textContent, '以下设置修改后均需重启生效', '折叠区顶部的重启提示');
+    check(visible(row('push.limit').querySelector('.restart')), true, '普通行保留自己的重启徽章');
+    search('push.retry');
+    check(badges(), 1, '筛选时命中行显示自己的重启徽章');
+    check(visible(note), false, '筛选时隐藏折叠区提示');
+    search('');
+    check([visible(note), badges()], [true, 0], '清空筛选后恢复折叠区提示');
+  },
   search() {
     link('service').click();
     search('match');

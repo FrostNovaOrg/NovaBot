@@ -806,6 +806,11 @@ function buildGroup(group) {
     const fields = el('div', 'more-fields');
     fields.id = 'more-' + group.group;
     more.setAttribute('aria-controls', fields.id);
+    if (!group.allRestart && extra.every(field => !effectOf(field.effect).immediate)) {
+      const note = el('span', 'pill warn more-restart-note');
+      note.textContent = '以下设置修改后均需重启生效';
+      fields.appendChild(note);
+    }
     for (const field of extra) fields.appendChild(buildRow(field, group.allRestart));
     more.addEventListener('click', () => {
       if (expandedGroups.has(group.group)) expandedGroups.delete(group.group);
@@ -852,7 +857,13 @@ function showMore(group, filtering) {
   const open = filtering || expandedGroups.has(group.dataset.grp);
   toggle.classList.toggle('hide', filtering);
   toggle.setAttribute('aria-expanded', String(open));
-  group.querySelector('.more-fields').classList.toggle('hide', !open);
+  const fields = group.querySelector('.more-fields');
+  fields.classList.toggle('hide', !open);
+  const note = fields.querySelector('.more-restart-note');
+  if (note) {
+    note.classList.toggle('hide', filtering);
+    for (const badge of fields.querySelectorAll('.restart')) badge.classList.toggle('hide', !filtering);
+  }
 }
 
 function buildNavLink(group) {

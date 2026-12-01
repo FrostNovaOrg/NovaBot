@@ -339,6 +339,7 @@ html.nobar .bar{display:none}
 .settings-more::before{content:"▸";display:inline-block;margin-right:8px}
 .settings-more[aria-expanded="true"]::before{transform:rotate(90deg)}
 .settings-more:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
+.more-restart-note{margin:10px 16px 0;font-weight:600}
 /* 「改过 n 项」：这一组里与默认值不同的行数，一项没改过就整块不显示。
    描边与状态胶囊一样只取四成，字仍是满色 */
 .grp-changed{font-size:var(--fs-xs);color:var(--accent);border:1px solid color-mix(in srgb,var(--accent) 40%,transparent);
