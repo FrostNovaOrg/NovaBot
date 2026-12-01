@@ -229,7 +229,7 @@ public final class ConfigUiControllerFixture {
                 runtimeApplier,
                 connectionTesters,
                 authService,
-                groupContributors,
+                ConfigurationGroups.of(groupContributors.orderedStream().toList()),
                 aliasContributors);
     }
 

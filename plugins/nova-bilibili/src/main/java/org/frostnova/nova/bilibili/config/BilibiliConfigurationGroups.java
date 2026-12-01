@@ -2,7 +2,6 @@ package org.frostnova.nova.bilibili.config;
 
 import org.frostnova.nova.core.plugin.console.ConfigurationGroup;
 import org.frostnova.nova.core.plugin.console.ConfigurationGroupContributor;
-import org.frostnova.nova.core.config.ui.ConfigurationGroups;
 import org.frostnova.nova.core.plugin.NovaComponent;
 
 import java.util.LinkedHashMap;
@@ -21,16 +20,16 @@ public class BilibiliConfigurationGroups implements ConfigurationGroupContributo
     @Override
     public Map<String, ConfigurationGroup> prefixes() {
         Map<String, ConfigurationGroup> prefixes = new LinkedHashMap<>();
-        prefixes.put(PREFIX + ".account", ConfigurationGroups.COLLECT);
-        prefixes.put(PREFIX + ".live", ConfigurationGroups.COLLECT);
-        prefixes.put(PREFIX + ".dynamic", ConfigurationGroups.COLLECT);
-        prefixes.put(PREFIX + ".live.report-logo-path", ConfigurationGroups.REPORT);
-        prefixes.put(PREFIX + ".live.word-cloud-exclude-uids", ConfigurationGroups.REPORT);
-        prefixes.put(PREFIX + ".live.word-cloud-block-words", ConfigurationGroups.REPORT);
-        prefixes.put(PREFIX + ".dynamic.logo-path", ConfigurationGroups.REPORT);
-        prefixes.put(PREFIX + ".debug", ConfigurationGroups.LOG_DEBUG);
-        prefixes.put(PREFIX + ".bilibili-thread", ConfigurationGroups.SERVICE);
-        prefixes.put(PREFIX + ".network", ConfigurationGroups.SERVICE);
+        prefixes.put(PREFIX + ".account", ConfigurationGroup.COLLECT);
+        prefixes.put(PREFIX + ".live", ConfigurationGroup.COLLECT);
+        prefixes.put(PREFIX + ".dynamic", ConfigurationGroup.COLLECT);
+        prefixes.put(PREFIX + ".live.report-logo-path", ConfigurationGroup.REPORT);
+        prefixes.put(PREFIX + ".live.word-cloud-exclude-uids", ConfigurationGroup.REPORT);
+        prefixes.put(PREFIX + ".live.word-cloud-block-words", ConfigurationGroup.REPORT);
+        prefixes.put(PREFIX + ".dynamic.logo-path", ConfigurationGroup.REPORT);
+        prefixes.put(PREFIX + ".debug", ConfigurationGroup.LOG_DEBUG);
+        prefixes.put(PREFIX + ".bilibili-thread", ConfigurationGroup.SERVICE);
+        prefixes.put(PREFIX + ".network", ConfigurationGroup.SERVICE);
         return prefixes;
     }
 }
