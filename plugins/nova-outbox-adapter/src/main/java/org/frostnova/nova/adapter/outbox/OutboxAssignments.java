@@ -57,11 +57,21 @@ public class OutboxAssignments {
      */
     Set<Long> conversations(ConfigUiAccount member) {
         var registry = platforms.get();
-        var live = dataSource.get();
         List<String> known = registry == null ? List.of() : registry.platforms();
+        return conversations(streamer -> ConfigUiStreamerId.owns(member, streamer.platform(), streamer.uid(), known));
+    }
+
+    /**
+     * 统一接口这一侧用：哪位主播算「自己的」交给调用者判（{@code NovaApiCaller#canSee}，与上面同一段
+     * {@link ConfigUiStreamerId#owns}），推送配置的读法与上面相同
+     * @param owns 主播是调用者名下的时为真
+     * @return 挂在这些主播上的外发会话编号
+     */
+    Set<Long> conversations(java.util.function.Predicate<OutboxRecord.Streamer> owns) {
+        var live = dataSource.get();
         var result = new TreeSet<Long>();
         for (PushUser user : new ConfigUiConfiguredUsers(properties).users(live == null ? List.of() : live.getAllUsers())) {
-            if (!ConfigUiStreamerId.owns(member, user.getPlatform(), user.getUid(), known)) continue;
+            if (!owns.test(new OutboxRecord.Streamer(user.getPlatform(), user.getUid(), user.getUname()))) continue;
             for (PushTarget target : user.getTargets()) {
                 if (PLATFORM.equals(target.getPlatform()) && target.getType() == PushTargetType.GROUP
                         && target.getNum() != null) {

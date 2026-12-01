@@ -8,7 +8,7 @@ import org.frostnova.nova.bilibili.health.BilibiliRiskMetrics;
 import org.frostnova.nova.bilibili.service.BilibiliAccountService;
 import org.frostnova.nova.bilibili.service.BilibiliDataSourceService;
 import org.frostnova.nova.core.datasource.AbstractDataSource;
-import org.frostnova.nova.core.datasource.DataSourceService.StreamerWithFans;
+import org.frostnova.nova.core.plugin.datasource.DataSourceService.StreamerWithFans;
 import org.frostnova.nova.core.datasource.DataSourceServiceRegistry;
 import org.frostnova.nova.core.event.datasource.base.NovaDataSourceChangeEvent;
 import org.frostnova.nova.core.model.PushUser;

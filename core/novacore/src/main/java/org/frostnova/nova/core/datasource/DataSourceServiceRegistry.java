@@ -1,5 +1,7 @@
 package org.frostnova.nova.core.datasource;
 
+import org.frostnova.nova.core.plugin.datasource.DataSourceService;
+import org.frostnova.nova.core.plugin.datasource.DataSourceServiceConfig;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Component;
 

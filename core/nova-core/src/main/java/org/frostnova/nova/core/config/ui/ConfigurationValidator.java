@@ -58,6 +58,23 @@ public class ConfigurationValidator {
 
     /** 始终校验所有主播的身份，其余字段只检查本次提交的主播。 */
     public List<String> validateDatasource(String content, Set<String> knownPlatforms, Set<String> submitted) {
+        return validateDatasource(content, knownPlatforms, submitted, false);
+    }
+
+    /**
+     * 成员保存自己的主播时用：判法与 {@link #validateDatasource(String, Set, Set)} 相同
+     * <p>
+     * 不同只在说法：本次没提交的条目身份有问题时，不写那一条在第几位、uid 是多少，
+     * 只在末尾报一句 {@link #OTHER_ENTRIES}——那几条不是这位成员的。他自己那一条的问题照旧逐条说明。
+     */
+    public List<String> validateMemberDatasource(String content, Set<String> knownPlatforms, Set<String> submitted) {
+        return validateDatasource(content, knownPlatforms, submitted, true);
+    }
+
+    /** 别的条目有问题、成员存不了时，他看到的那一句 */
+    public static final String OTHER_ENTRIES = "配置文件里有别的条目需要管理员处理，暂时无法保存";
+
+    private List<String> validateDatasource(String content, Set<String> knownPlatforms, Set<String> submitted, boolean hideOthers) {
         JSONArray users;
         try {
             users = JSON.parseArray(content);
@@ -70,6 +87,9 @@ public class ConfigurationValidator {
         }
 
         List<String> issues = new ArrayList<>();
+        // 成员保存时别人条目的问题记在这里，不进 issues：最后只合成一句 OTHER_ENTRIES
+        List<String> others = new ArrayList<>();
+        boolean hide = hideOthers && submitted != null;
         Set<String> seenUsers = new HashSet<>();
         // 取「认得的」而不是「已注册的」：处理器换过包名之后，老配置里写的是旧名，
         // 运行期按别名回落照样认得出。这里若按主表拦，就成了「跑得起来却存不下去」——
@@ -81,23 +101,24 @@ public class ConfigurationValidator {
             try {
                 user = users.getJSONObject(i);
             } catch (Exception e) {
-                issues.add("第 " + (i + 1) + " 个主播不是对象结构");
+                (hide ? others : issues).add("第 " + (i + 1) + " 个主播不是对象结构");
                 continue;
             }
 
+            List<String> identity = hide && !submitted.contains(userKey(user)) ? others : issues;
             String where = "第 " + (i + 1) + " 个主播";
-            Long uid = user.getLong("uid");
+            Long uid = readUid(user);
             if (uid == null) {
-                issues.add(where + "缺少 uid，或 uid 不是数字");
+                identity.add(where + "缺少 uid，或 uid 不是数字");
             }
 
             String platform = user.getString("platform");
             if (platform == null || platform.isBlank()) {
-                issues.add(where + "缺少 platform");
+                identity.add(where + "缺少 platform");
             }
 
             if (uid != null && platform != null && !seenUsers.add(platform + ":" + uid)) {
-                issues.add(where + "（uid " + uid + "）重复配置，同一平台下的同一 uid 只能出现一次");
+                identity.add(where + "（uid " + uid + "）重复配置，同一平台下的同一 uid 只能出现一次");
             }
 
             if (submitted != null && !submitted.contains(userKey(user))) continue;
@@ -107,6 +128,7 @@ public class ConfigurationValidator {
             checkTargets(user.getJSONArray("targets"), streamer, knownPlatforms, handlers, issues);
         }
 
+        if (!others.isEmpty()) issues.add(OTHER_ENTRIES);
         return issues;
     }
 
@@ -121,6 +143,19 @@ public class ConfigurationValidator {
             if (value instanceof JSONObject user && !Objects.equals(user, old.get(userKey(user)))) changed.add(userKey(user));
         }
         return changed;
+    }
+
+    /**
+     * 读主播的 uid，读不出（手改成「abc」这类非数字字符串时会抛异常）当作 uid 不是数字
+     * <p>
+     * 不让异常冒出去：那样保存报错就成了异常原文，连同那个原值一起交给保存的人。
+     */
+    private static Long readUid(JSONObject user) {
+        try {
+            return user.getLong("uid");
+        } catch (RuntimeException malformed) {
+            return null;
+        }
     }
 
     private static String userKey(JSONObject user) { return user.getString("platform") + ":" + user.getString("uid"); }

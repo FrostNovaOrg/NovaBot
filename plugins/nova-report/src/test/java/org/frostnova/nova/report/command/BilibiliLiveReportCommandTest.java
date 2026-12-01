@@ -21,7 +21,7 @@ import org.frostnova.nova.core.plugin.command.NovaCommand;
 import org.frostnova.nova.core.plugin.report.LiveDetail;
 import org.frostnova.nova.core.config.NovaCoreProperties;
 import org.frostnova.nova.core.datasource.AbstractDataSource;
-import org.frostnova.nova.core.datasource.DataSourceService;
+import org.frostnova.nova.core.plugin.datasource.DataSourceService;
 import org.frostnova.nova.core.datasource.DataSourceServiceRegistry;
 import org.frostnova.nova.core.enums.LiveEndReason;
 import org.frostnova.nova.core.enums.PushTargetType;

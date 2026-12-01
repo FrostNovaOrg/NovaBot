@@ -11,7 +11,7 @@ import org.frostnova.nova.adapter.onebot.extension.napcat.http.NapcatHttpAdapter
 import org.frostnova.nova.adapter.onebot.extension.napcat.http.NapcatHttpAdapterProxy;
 import org.frostnova.nova.adapter.onebot.extension.napcat.util.NapcatServiceHolder;
 import org.frostnova.nova.adapter.onebot.model.OneBotSender;
-import org.frostnova.nova.core.properties.ConfigEffect;
+import org.frostnova.nova.core.plugin.config.ConfigEffect;
 import org.frostnova.nova.core.plugin.NovaComponent;
 import org.frostnova.nova.core.util.HttpUtil;
 import org.aspectj.lang.annotation.Aspect;

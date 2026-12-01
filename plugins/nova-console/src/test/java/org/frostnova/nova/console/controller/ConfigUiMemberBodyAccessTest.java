@@ -6,6 +6,7 @@ import org.frostnova.nova.core.config.ui.*;
 import org.frostnova.nova.core.config.ui.auth.*;
 import org.frostnova.nova.core.datasource.*;
 import org.frostnova.nova.core.model.PushUser;
+import org.frostnova.nova.core.plugin.datasource.DataSourceService;
 import org.frostnova.nova.core.service.*;
 import org.frostnova.nova.report.controller.BilibiliReportLayoutController;
 import org.frostnova.nova.report.controller.ReportConsolePermissions;
@@ -33,7 +34,14 @@ class ConfigUiMemberBodyAccessTest {
     // 报告预览的权限由报告插件申报
     private static final ConfigUiPermissions PERMISSIONS = ConfigUiPermissions.merge(List.of(new ReportConsolePermissions()));
 
-    @BeforeEach void setup() {
+    @org.junit.jupiter.api.io.TempDir java.nio.file.Path dir;
+
+    @BeforeEach void setup() throws Exception {
+        // 成员清理订阅名单还要求那个群是这位主播配着的通道
+        var properties = new org.frostnova.nova.core.config.NovaCoreProperties();
+        properties.getDatasource().setJsonPath(dir.resolve("datasource.json").toString());
+        java.nio.file.Files.writeString(dir.resolve("datasource.json"),
+                "[{\"platform\":\"bilibili\",\"uid\":1,\"targets\":[{\"platform\":\"qq-onebot\",\"type\":1,\"num\":1001}]}]");
         var registry = mock(DataSourceServiceRegistry.class);
         when(registry.platforms()).thenReturn(List.of("bilibili"));
         lookup = mock(DataSourceService.class);
@@ -47,10 +55,12 @@ class ConfigUiMemberBodyAccessTest {
                 mock(AbstractDataSource.class), null, null, null, null);
         painter = mock(BilibiliLiveReportPreviewPainter.class);
         when(painter.render(any(), any())).thenReturn(Optional.of(new byte[]{1, 2, 3}));
+        var advice = new ConfigUiMemberBodyAdvice(registry, PERMISSIONS);
+        org.springframework.test.util.ReflectionTestUtils.setField(advice, "configured", new ConfigUiConfiguredUsers(properties));
         mvc = MockMvcBuilders.standaloneSetup(new StreamerLookupController(registry), runtime,
                 new BilibiliReportLayoutController(painter, mock(RevenueVisibilityService.class)))
                 .addInterceptors(new ConfigUiApiInterceptor(mock(ConfigUiAuthService.class), null, registry, PERMISSIONS))
-                .setControllerAdvice(new ConfigUiMemberBodyAdvice(registry, PERMISSIONS)).build();
+                .setControllerAdvice(advice).build();
     }
 
     // 自家 uid 能查询，非自家 uid、直播间链接和其他平台不能触发对外查人。

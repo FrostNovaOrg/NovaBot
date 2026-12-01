@@ -2,6 +2,11 @@ package org.frostnova.nova.core.properties;
 
 import lombok.Getter;
 import lombok.Setter;
+import org.frostnova.nova.core.plugin.config.ConfigEffect;
+import org.frostnova.nova.core.plugin.config.ConfigFormat;
+import org.frostnova.nova.core.plugin.config.ConfigLabel;
+import org.frostnova.nova.core.plugin.config.ConfigLevel;
+import org.frostnova.nova.core.plugin.config.ConfigSummary;
 
 /**
  * 直播相关配置

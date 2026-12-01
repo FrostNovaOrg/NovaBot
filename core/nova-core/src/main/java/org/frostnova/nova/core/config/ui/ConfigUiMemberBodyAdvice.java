@@ -34,6 +34,10 @@ public class ConfigUiMemberBodyAdvice extends RequestBodyAdviceAdapter {
     private final DataSourceServiceRegistry platforms;
     private final ConfigUiPermissions permissions;
 
+    /** 推送配置里各主播配着哪些通道；没有它时成员的订阅名单一律不放行 */
+    @Autowired(required = false)
+    private ConfigUiConfiguredUsers configured;
+
     /** 只按核心那一张表判，不含任何插件的申报 */
     public ConfigUiMemberBodyAdvice(DataSourceServiceRegistry platforms) {
         this(platforms, ConfigUiPermissions.core());
@@ -88,8 +92,7 @@ public class ConfigUiMemberBodyAdvice extends RequestBodyAdviceAdapter {
             allowed = switch (rule.subject()) {
                 case LOOKUP -> ConfigUiStreamerId.owns(account, json.getString("platform"),
                         ConfigUiStreamerId.positiveDecimal(json.getString("uid") == null ? null : json.getString("uid").trim()), platforms.platforms());
-                case SUBSCRIPTION -> ConfigUiStreamerId.ownsUid(account,
-                        ConfigUiStreamerId.positiveDecimal(json.get("streamerUid")), platforms.platforms());
+                case SUBSCRIPTION -> ownsSubscription(account, json);
                 case PREVIEW -> !json.containsKey("streamerPlatform") && !json.containsKey("streamerUid")
                         || ConfigUiStreamerId.owns(account, json.getString("streamerPlatform"), json.getLong("streamerUid"), platforms.platforms());
                 default -> true;
@@ -99,6 +102,29 @@ public class ConfigUiMemberBodyAdvice extends RequestBodyAdviceAdapter {
         }
         if (!allowed) throw new MissingStreamer();
         return body;
+    }
+
+    /**
+     * 订阅名单：主播得是本人名下的，(推送平台, 群, 号码) 还得是这位主播现在配着的通道
+     * <p>
+     * 名单不随通道移除而删，只核主播的话，配上任意群号就能清掉不是这位主播通道的群里的名单。
+     * 通道与「只能发送到这位主播自己的通道」按同一条判（{@link ConfigUiConfiguredUsers#hasTarget}）；
+     * 「@我」订阅只在群里办，名单的键里没有会话类型，按群判。读不到推送配置时不放行。
+     * 主播仍只按 uid 认（请求体里没有主播平台），逐个已加载的平台看本人名下有没有、配没配着。
+     */
+    private boolean ownsSubscription(ConfigUiAccount account, JSONObject json) {
+        Long uid = ConfigUiStreamerId.positiveDecimal(json.get("streamerUid"));
+        if (!ConfigUiStreamerId.ownsUid(account, uid, platforms.platforms())) return false;
+        if (configured == null) return false;
+        var users = configured.raw();
+        String pushPlatform = json.getString("platform");
+        Long num = ConfigUiStreamerId.positiveDecimal(json.get("num"));
+        for (String platform : platforms.platforms()) {
+            if (ConfigUiStreamerId.owns(account, platform, uid, platforms.platforms())
+                    && ConfigUiConfiguredUsers.hasTarget(users, platform, uid, pushPlatform,
+                    org.frostnova.nova.core.enums.PushTargetType.GROUP, num)) return true;
+        }
+        return false;
     }
 
     public static final class MissingStreamer extends RuntimeException { }

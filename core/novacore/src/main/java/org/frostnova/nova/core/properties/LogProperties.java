@@ -3,6 +3,9 @@ package org.frostnova.nova.core.properties;
 import ch.qos.logback.classic.Level;
 import lombok.Getter;
 import lombok.Setter;
+import org.frostnova.nova.core.plugin.config.ConfigEffect;
+import org.frostnova.nova.core.plugin.config.ConfigLabel;
+import org.frostnova.nova.core.plugin.config.ConfigSummary;
 
 /**
  * 日志相关配置
