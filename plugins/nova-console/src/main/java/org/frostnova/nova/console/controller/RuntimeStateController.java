@@ -19,7 +19,8 @@ import org.frostnova.nova.core.model.PushUser;
 import org.frostnova.nova.core.plugin.NovaComponent;
 import org.frostnova.nova.core.sender.PushGate;
 import org.frostnova.nova.core.service.AtSubscriptionService;
-import org.frostnova.nova.core.service.NovaStateStore;
+import org.frostnova.nova.core.plugin.data.StateStore;
+import org.frostnova.nova.core.plugin.console.PushTargetStore;
 import org.frostnova.nova.core.service.RevenueVisibilityService;
 import org.frostnova.nova.core.service.SessionQuietHoursService;
 import org.frostnova.nova.core.service.StreamerNames;
@@ -83,7 +84,7 @@ public class RuntimeStateController {
 
     private final AtSubscriptionService subscriptions;
 
-    private final NovaStateStore store;
+    private final StateStore store;
 
     private final AbstractDataSource dataSource;
 
@@ -99,7 +100,7 @@ public class RuntimeStateController {
     private final PushGate pushGate;
 
     @Autowired
-    private org.frostnova.nova.core.service.DatasourceChannelStore channelStore;
+    private PushTargetStore channelStore;
 
     @Autowired(required = false)
     private org.frostnova.nova.core.config.ui.ConfigUiConfiguredUsers configured;
@@ -146,7 +147,7 @@ public class RuntimeStateController {
     @Autowired
     public RuntimeStateController(CommandDispatcher dispatcher, CommandSettingsService settings,
                                   AtSubscriptionService subscriptions,
-                                  NovaStateStore store, AbstractDataSource dataSource,
+                                  StateStore store, AbstractDataSource dataSource,
                                   RevenueVisibilityService revenueVisibility,
                                   StreamerNames streamerNames, SessionQuietHoursService quietHours,
                                   PushGate pushGate) {

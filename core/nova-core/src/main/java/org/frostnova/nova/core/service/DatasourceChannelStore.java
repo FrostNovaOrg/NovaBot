@@ -13,6 +13,7 @@ import org.frostnova.nova.core.config.ui.TimestampedFileBackup;
 import org.frostnova.nova.core.datasource.AbstractDataSource;
 import org.frostnova.nova.core.datasource.JsonDataSource;
 import org.frostnova.nova.core.enums.PushTargetType;
+import org.frostnova.nova.core.plugin.console.PushTargetStore;
 import org.frostnova.nova.core.util.DurableFiles;
 import org.springframework.stereotype.Service;
 
@@ -29,7 +30,7 @@ import java.util.function.Consumer;
 /** 通道设置与按主播保存共用同一把锁和文件格式。 */
 @Service
 @Slf4j
-public class DatasourceChannelStore {
+public class DatasourceChannelStore implements PushTargetStore {
     public static final Object LOCK = new Object();
     private final NovaCoreProperties properties;
     private final AbstractDataSource dataSource;
@@ -138,6 +139,7 @@ public class DatasourceChannelStore {
     }
 
     /** 未指定主播时修改该会话全部通道，包括暂时停用的通道。 */
+    @Override
     public int change(String platform, PushTargetType type, Long num, String streamerPlatform, Long uid,
                       Consumer<JSONObject> change) {
         int[] count = {0};

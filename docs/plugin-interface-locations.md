@@ -6,6 +6,8 @@
 
 插件可注册 `org.frostnova.nova.core.plugin.console.RetiredConfigurationKeyContributor` Bean，申报撤销的键及提醒文字、撤销的前缀，以及迁移配置节的新旧前缀和叶子键改名说明。装有该插件时，核心会在启动完成后对命中的旧配置发出提醒。
 
+插件要读写主配置文件 `application.yml` 时注入 `org.frostnova.nova.core.plugin.console.ConfigurationFile`：`write` 写前留备份，`writeWithoutBackup` 只给把明文凭据换成哈希写回用，不留含明文的副本。要改 `datasource.json` 里某个推送通道的设置时注入 `org.frostnova.nova.core.plugin.console.PushTargetStore`，改完有变化即写盘。核心里的 `org.frostnova.nova.core.config.ui.ConfigurationFileService`、`org.frostnova.nova.core.service.DatasourceChannelStore` 是它们的内部实现，直接引用仍能用，但不保证兼容，请改为注入上面两个接口。
+
 | 旧全限定名 | 新全限定名 |
 | --- | --- |
 | `org.frostnova.nova.core.config.ui.BotConnectionContributor` | `org.frostnova.nova.core.plugin.console.BotConnectionContributor` |
@@ -96,6 +98,8 @@
 | `org.frostnova.nova.core.service.WeeklyReportRenderer` | `org.frostnova.nova.core.plugin.report.WeeklyReportRenderer` |
 
 ## data
+
+插件要在运行状态文件 `state.json` 里存取自己的状态时注入 `org.frostnova.nova.core.plugin.data.StateStore`，用一个不与别人重名的命名空间：`write` 只改内存，由核心定时存盘、退出前再存一次，要立刻落盘时调 `save` 或 `trySave`。核心里的 `org.frostnova.nova.core.service.NovaStateStore` 是它的内部实现，直接引用仍能用，但不保证兼容，请改为注入这个接口。
 
 | 旧全限定名 | 新全限定名 |
 | --- | --- |

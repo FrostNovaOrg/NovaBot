@@ -429,6 +429,14 @@ META-INF/spring-configuration-metadata.json
 
 这张表不改变第 1 节定下的依赖方向：核心只保管清单上的接口，不认识任何一个具体平台。
 
+反过来，插件要用核心保管的文件时，也按接口注入，不直接引用核心的实现类（程序里每个接口只有核心那一个实现）：
+
+| 接口（相对路径） | 管的文件 | 一句话 |
+|---|---|---|
+| `plugin/console/ConfigurationFile` | `application.yml` | 读写配置项；`write` 写前留备份，`writeWithoutBackup` 只给把明文凭据换成哈希写回用，不留含明文的副本 |
+| `plugin/data/StateStore` | `state.json` | 按命名空间存取程序自己产生的状态；`write` 只改内存，由核心定时存盘，`save`／`trySave` 立即落盘 |
+| `plugin/console/PushTargetStore` | `datasource.json` | 改某个会话的推送通道设置，改完有变化即校验并写盘 |
+
 ## 8. 反射相关的坑
 
 一处**只有踩过才知道**的行为：标注了 `@Configuration` 的类会被 CGLIB 代理，

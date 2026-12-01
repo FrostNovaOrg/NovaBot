@@ -1,7 +1,7 @@
 package org.frostnova.nova.adapter.onebot.napcat;
 
 import org.frostnova.nova.adapter.onebot.config.OneBotAdapterPluginProperties;
-import org.frostnova.nova.core.config.ui.ConfigurationFileService;
+import org.frostnova.nova.core.plugin.console.ConfigurationFile;
 import org.frostnova.nova.core.plugin.NovaComponent;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -27,7 +27,7 @@ public class NapCatConfiguration {
      * 那与「路径写错了」长得一模一样，而这两件事该去查的地方完全不同。
      */
     @Bean
-    public NapCatCredentialService napCatCredentialService(ConfigurationFileService fileService,
+    public NapCatCredentialService napCatCredentialService(ConfigurationFile fileService,
                                                            RestTemplate restTemplate) {
         return new NapCatCredentialService(properties.getNapcat(), fileService, restTemplate);
     }

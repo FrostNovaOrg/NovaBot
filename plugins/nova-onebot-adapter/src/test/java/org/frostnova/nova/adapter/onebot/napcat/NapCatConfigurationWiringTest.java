@@ -2,6 +2,7 @@ package org.frostnova.nova.adapter.onebot.napcat;
 
 import org.frostnova.nova.adapter.onebot.config.OneBotAdapterPluginProperties;
 import org.frostnova.nova.core.config.ui.ConfigurationFileService;
+import org.frostnova.nova.core.plugin.console.ConfigurationFile;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.boot.test.context.runner.ApplicationContextRunner;
@@ -44,7 +45,7 @@ class NapCatConfigurationWiringTest {
                 .withBean(RestTemplate.class)
                 .run(ctx -> {
                     assertThat(ctx).hasFailed();
-                    assertThat(failureChain(ctx.getStartupFailure())).contains("ConfigurationFileService");
+                    assertThat(failureChain(ctx.getStartupFailure())).contains(ConfigurationFile.class.getName());
                 });
     }
 

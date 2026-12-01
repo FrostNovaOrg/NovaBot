@@ -1,6 +1,7 @@
 package org.frostnova.nova.core.config.ui;
 
 import org.frostnova.nova.core.plugin.console.BotConnectionContributor;
+import org.frostnova.nova.core.plugin.console.ConfigurationFile;
 import org.frostnova.nova.core.properties.DatasourceProperties;
 import org.frostnova.nova.core.properties.NovaBotPrefixes;
 import org.frostnova.nova.core.protocol.StandbyPhases;
@@ -54,7 +55,7 @@ import java.time.Clock;
  */
 @Slf4j
 @Service
-public class ConfigurationFileService implements SmartLifecycle {
+public class ConfigurationFileService implements SmartLifecycle, ConfigurationFile {
     /**
      * 缩进单位，与配置模板保持一致
      */
@@ -189,6 +190,7 @@ public class ConfigurationFileService implements SmartLifecycle {
      * @return 键值映射
      * @throws IOException 读取失败时抛出
      */
+    @Override
     public synchronized Map<String, String> read() throws IOException {
         Map<String, String> values = new LinkedHashMap<>();
         Map<String, String> fixes = new LinkedHashMap<>();
@@ -949,6 +951,7 @@ public class ConfigurationFileService implements SmartLifecycle {
      * @return 实际发生改动的配置项名
      * @throws IOException 读写失败、改了界面改不了的项、存在含换行的标量值或有配置项在文件里找不到上级块时抛出
      */
+    @Override
     public synchronized List<String> write(Map<String, String> changes) throws IOException {
         return write(changes, true);
     }
@@ -969,6 +972,7 @@ public class ConfigurationFileService implements SmartLifecycle {
      * @return 实际发生改动的配置项名
      * @throws IOException 读写失败、改了界面改不了的项、存在含换行的标量值或有配置项在文件里找不到上级块时抛出
      */
+    @Override
     public synchronized List<String> writeWithoutBackup(Map<String, String> changes) throws IOException {
         return write(changes, false);
     }
@@ -982,6 +986,7 @@ public class ConfigurationFileService implements SmartLifecycle {
      * @param plaintext 刚从主配置文件换掉的那段明文
      * @return 同目录的实况
      */
+    @Override
     public String backupSituation(String key, String plaintext) {
         List<String> left;
         try {

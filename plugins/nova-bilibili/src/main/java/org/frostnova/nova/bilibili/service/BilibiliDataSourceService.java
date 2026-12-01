@@ -15,7 +15,7 @@ import org.frostnova.nova.core.plugin.datasource.DataSourceServiceConfig;
 import org.frostnova.nova.core.event.datasource.base.NovaDataSourceChangeEvent;
 import org.frostnova.nova.core.lang.StringUtil;
 import org.frostnova.nova.core.plugin.data.LiveDataService;
-import org.frostnova.nova.core.service.NovaStateStore;
+import org.frostnova.nova.core.plugin.data.StateStore;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -80,7 +80,7 @@ public class BilibiliDataSourceService implements DataSourceService {
     /**
      * 主播资料缓存。丢了、坏了照今天的样子走——补全时再向平台查
      */
-    private final NovaStateStore stateStore;
+    private final StateStore stateStore;
 
     /**
      * 后台补全时用来排先后：账上在播的先补。测试不关心这一路时为空
@@ -104,12 +104,12 @@ public class BilibiliDataSourceService implements DataSourceService {
     }
 
     public BilibiliDataSourceService(BilibiliApiUtil api, ApplicationEventPublisher eventPublisher,
-                                      NovaStateStore stateStore) {
+                                      StateStore stateStore) {
         this(api, eventPublisher, () -> null, stateStore, null);
     }
 
     public BilibiliDataSourceService(BilibiliApiUtil api, ApplicationEventPublisher eventPublisher,
-                                      NovaStateStore stateStore, LiveDataService liveDataService) {
+                                      StateStore stateStore, LiveDataService liveDataService) {
         this(api, eventPublisher, () -> null, stateStore, liveDataService);
     }
 
@@ -119,7 +119,7 @@ public class BilibiliDataSourceService implements DataSourceService {
     @Autowired
     public BilibiliDataSourceService(BilibiliApiUtil api, ApplicationEventPublisher eventPublisher,
                                       ObjectProvider<AbstractDataSource> dataSources,
-                                      NovaStateStore stateStore, LiveDataService liveDataService) {
+                                      StateStore stateStore, LiveDataService liveDataService) {
         this(api, eventPublisher, dataSources::getIfAvailable, stateStore, liveDataService);
     }
 
@@ -130,7 +130,7 @@ public class BilibiliDataSourceService implements DataSourceService {
 
     public BilibiliDataSourceService(BilibiliApiUtil api, ApplicationEventPublisher eventPublisher,
                                       Supplier<AbstractDataSource> dataSource,
-                                      NovaStateStore stateStore, LiveDataService liveDataService) {
+                                      StateStore stateStore, LiveDataService liveDataService) {
         this.api = api;
         this.eventPublisher = eventPublisher;
         this.dataSource = dataSource == null ? () -> null : dataSource;
