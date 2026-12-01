@@ -2,6 +2,7 @@ package org.frostnova.nova.core.config.ui;
 
 import org.frostnova.nova.core.plugin.console.RuntimeConfigurationApplierContributor;
 import ch.qos.logback.classic.Level;
+import org.frostnova.nova.core.config.AlertProperties;
 import org.frostnova.nova.core.config.NovaCoreProperties;
 import org.frostnova.nova.core.config.SettingsAppliedListener;
 import org.frostnova.nova.core.config.StandbyBoundConfig;
@@ -99,8 +100,8 @@ public class RuntimeConfigurationApplier {
      * <ul>
      *   <li>保存前先过 {@link #validateValues}：取值读不懂的整批拒绝、配置文件不动。
      *       写进文件再让运行时去碰的话，重启时绑定就会失败。</li>
-     *   <li>一批里的这几项<b>先全部解析、再一起写回</b>，写回期间持有 {@link NovaCoreProperties.Alert} 的锁：
-     *       Webhook 的请求方式与两个字段名一起改时，读方经 {@link NovaCoreProperties.Alert#webhookFormat()}
+     *   <li>一批里的这几项<b>先全部解析、再一起写回</b>，写回期间持有 {@link AlertProperties} 的锁：
+     *       Webhook 的请求方式与两个字段名一起改时，读方经 {@link AlertProperties#webhookFormat()}
      *       拿到的不会是半新半旧的一组。</li>
      * </ul>
      * 取值按 Spring 绑定那一路转换，与重启后读到的是同一个值。删键（{@code null}）回到默认值。
@@ -1104,7 +1105,7 @@ public class RuntimeConfigurationApplier {
         if (parsed.isEmpty()) {
             return Set.of();
         }
-        // Webhook 那一组的读方在同一把锁下取值，见 NovaCoreProperties.Alert#webhookFormat
+        // Webhook 那一组的读方在同一把锁下取值，见 AlertProperties#webhookFormat
         synchronized (properties.getAlert()) {
             parsed.forEach((setting, value) -> setting.write().accept(properties, value));
         }

@@ -5,6 +5,7 @@ import ch.qos.logback.classic.Logger;
 import ch.qos.logback.classic.spi.ILoggingEvent;
 import ch.qos.logback.core.read.ListAppender;
 import com.alibaba.fastjson2.JSON;
+import org.frostnova.nova.core.config.ExecRuleProperties;
 import org.frostnova.nova.core.config.NovaCoreProperties;
 import org.frostnova.nova.core.event.live.common.LiveOnEvent;
 import org.frostnova.nova.core.model.LiveStreamerInfo;
@@ -139,7 +140,7 @@ class EventCommandContractTest {
         properties.getExec().getRules().add(rule(List.of("tool", "--", "{uname}")));
         properties.getExec().getRules().add(rule(Arrays.asList(null, "{uname}", "value")));
         properties.getExec().getRules().add(rule(List.of("tool", "{uname}")));
-        NovaCoreProperties.ExecRule disabled = rule(List.of("tool", "{uname}"));
+        ExecRuleProperties disabled = rule(List.of("tool", "{uname}"));
         disabled.setEnabled(false);
         properties.getExec().getRules().add(disabled);
         properties.getExec().getRules().add(rule(List.of("tool", "--name={uname}")));
@@ -268,7 +269,7 @@ class EventCommandContractTest {
     @Test
     void suppliesConfiguredEnvironment() throws Exception {
         Path output = dir.resolve("result.json");
-        NovaCoreProperties.ExecRule rule = rule(command(output, "tail"));
+        ExecRuleProperties rule = rule(command(output, "tail"));
         new Binder(new MapConfigurationPropertySource(Map.of("rule.event-environment", "true")))
                 .bind("rule", Bindable.ofInstance(rule));
         properties.getExec().setEnabled(true);
@@ -283,7 +284,7 @@ class EventCommandContractTest {
     @Test
     void boundsConfiguredEnvironment() throws Exception {
         Path output = dir.resolve("result.json");
-        NovaCoreProperties.ExecRule rule = rule(command(output));
+        ExecRuleProperties rule = rule(command(output));
         new Binder(new MapConfigurationPropertySource(Map.of("rule.event-environment", "true")))
                 .bind("rule", Bindable.ofInstance(rule));
         properties.getExec().setEnabled(true);
@@ -410,8 +411,8 @@ class EventCommandContractTest {
         }
     }
 
-    private static NovaCoreProperties.ExecRule rule(List<String> command) {
-        var rule = new NovaCoreProperties.ExecRule();
+    private static ExecRuleProperties rule(List<String> command) {
+        var rule = new ExecRuleProperties();
         rule.setEvent("LiveOnEvent");
         rule.setCommand(command);
         return rule;

@@ -1,6 +1,7 @@
 package org.frostnova.nova.core.sender;
 
 import org.frostnova.nova.core.config.NovaCoreProperties;
+import org.frostnova.nova.core.config.PushProperties;
 import org.frostnova.nova.core.enums.PushTargetType;
 import org.frostnova.nova.core.service.SessionQuietHoursService;
 import org.frostnova.nova.core.plugin.data.TimelineEventType;
@@ -116,7 +117,7 @@ public class PushGate {
      * @return 允许推送时返回 true
      */
     boolean allowedAt(LocalTime now) {
-        NovaCoreProperties.Push push = properties.getPush();
+        PushProperties push = properties.getPush();
 
         if (!push.isEnabled()) {
             return false;
@@ -225,7 +226,7 @@ public class PushGate {
      * @return 处于静音时段时返回 true
      */
     public boolean inQuietHours() {
-        NovaCoreProperties.Push push = properties.getPush();
+        PushProperties push = properties.getPush();
         return inQuietHours(LocalTime.now(), push.getQuietStart(), push.getQuietEnd());
     }
 

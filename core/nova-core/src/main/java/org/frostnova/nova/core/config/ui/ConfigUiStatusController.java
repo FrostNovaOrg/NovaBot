@@ -4,7 +4,9 @@ import com.alibaba.fastjson2.JSONArray;
 import com.alibaba.fastjson2.JSONObject;
 import lombok.extern.slf4j.Slf4j;
 import org.frostnova.nova.core.alert.AlertService;
+import org.frostnova.nova.core.config.AlertProperties;
 import org.frostnova.nova.core.config.NovaCoreProperties;
+import org.frostnova.nova.core.config.PushProperties;
 import org.frostnova.nova.core.config.ui.auth.ConfigUiAuthService;
 import org.frostnova.nova.core.datasource.AbstractDataSource;
 import org.frostnova.nova.core.datasource.MonitorLimit;
@@ -329,7 +331,7 @@ public class ConfigUiStatusController {
         for (AlertChannel channel : alertService.declaredChannels()) {
             json.put(channel.id(), channel.isAvailable());
         }
-        NovaCoreProperties.Alert alert = properties.getAlert();
+        AlertProperties alert = properties.getAlert();
         json.put("webhook", StringUtil.isNotBlank(alert.getWebhookUrl()));
         return json;
     }
@@ -381,7 +383,7 @@ public class ConfigUiStatusController {
      * @return 静音时段状态
      */
     private JSONObject quiet() {
-        NovaCoreProperties.Push push = properties.getPush();
+        PushProperties push = properties.getPush();
         JSONObject json = new JSONObject();
         json.put("active", pushGate.inQuietHours());
         json.put("start", push.getQuietStart());

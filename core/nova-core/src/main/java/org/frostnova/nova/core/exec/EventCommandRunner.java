@@ -1,6 +1,8 @@
 package org.frostnova.nova.core.exec;
 
 import com.alibaba.fastjson2.JSON;
+import org.frostnova.nova.core.config.ExecProperties;
+import org.frostnova.nova.core.config.ExecRuleProperties;
 import org.frostnova.nova.core.config.NovaCoreProperties;
 import org.frostnova.nova.core.event.NovaExternalBaseEvent;
 import org.frostnova.nova.core.model.LiveStreamerInfo;
@@ -101,14 +103,14 @@ public class EventCommandRunner {
      * 按实际生效的配置与本次执行记录列出待调整规则，按配置序号排列
      */
     public List<RuleToAdjust> rulesToAdjust() {
-        NovaCoreProperties.Exec exec = properties.getExec();
+        ExecProperties exec = properties.getExec();
         if (!exec.isEnabled()) {
             return List.of();
         }
         List<RuleToAdjust> marked = new ArrayList<>();
         NovaExternalBaseEvent sample = new NovaExternalBaseEvent("sample", new LiveStreamerInfo(1L, "-sample", 1L));
         for (int index = 0; index < exec.getRules().size(); index++) {
-            NovaCoreProperties.ExecRule rule = exec.getRules().get(index);
+            ExecRuleProperties rule = exec.getRules().get(index);
             if (!rule.isEnabled()) {
                 continue;
             }
@@ -140,14 +142,14 @@ public class EventCommandRunner {
      */
     @EventListener
     public void onEvent(NovaExternalBaseEvent event) {
-        NovaCoreProperties.Exec exec = properties.getExec();
+        ExecProperties exec = properties.getExec();
         if (!exec.isEnabled() || exec.getRules().isEmpty()) {
             return;
         }
 
-        List<NovaCoreProperties.ExecRule> rules = exec.getRules();
+        List<ExecRuleProperties> rules = exec.getRules();
         for (int index = 0; index < rules.size(); index++) {
-            NovaCoreProperties.ExecRule rule = rules.get(index);
+            ExecRuleProperties rule = rules.get(index);
             if (rule.isEnabled() && matches(rule, event)) {
                 submit(index, rule, event);
             }
@@ -161,7 +163,7 @@ public class EventCommandRunner {
      * {@code BilibiliLiveOnEvent}——按平台细分是少数需求，按事件种类配才是常态。
      * 类名写简名或全限定名都可以。
      */
-    boolean matches(NovaCoreProperties.ExecRule rule, NovaExternalBaseEvent event) {
+    boolean matches(ExecRuleProperties rule, NovaExternalBaseEvent event) {
         String configured = rule.getEvent();
         if (configured == null || configured.isBlank()) {
             return false;
@@ -178,7 +180,7 @@ public class EventCommandRunner {
     /**
      * 提交一次执行
      */
-    private void submit(int index, NovaCoreProperties.ExecRule rule, NovaExternalBaseEvent event) {
+    private void submit(int index, ExecRuleProperties rule, NovaExternalBaseEvent event) {
         List<String> command = resolve(rule.getCommand(), event);
         if (command.isEmpty()) {
             observed.put(index, new ObservedRule(rule.getCommand() == null ? null : new ArrayList<>(rule.getCommand()), rule.getEvent()));
@@ -278,7 +280,7 @@ public class EventCommandRunner {
     /**
      * 执行一次命令
      */
-    private void run(List<String> command, NovaCoreProperties.ExecRule rule, String eventJson) {
+    private void run(List<String> command, ExecRuleProperties rule, String eventJson) {
         int timeout = Math.max(1, properties.getExec().getTimeout());
         Process process = null;
 
