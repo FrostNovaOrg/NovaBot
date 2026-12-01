@@ -86,9 +86,7 @@ class MemberSaveErrorScopeTest {
 
         var admin = enableOwn(ADMIN);
         assertEquals(400, admin.status);
-        String adminMessage = admin.body.getString("message");
-        assertTrue(adminMessage.contains("最多同时监控 16 位主播"), adminMessage);
-        assertTrue(adminMessage.contains("本次提交 17 位"), adminMessage);
+        assertEquals("最多同时监控 16 位主播（本次提交 17 位）", admin.body.getString("message"));
     }
 
     // 抓的问题：别人的条目本来就缺 uid 或重复，成员保存自己的主播时报错里点出了那几条的位置和 uid
