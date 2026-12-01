@@ -116,7 +116,7 @@ class HomeStatusFieldsTest {
     }
 
     @SuppressWarnings("unchecked")
-    private ConfigUiController controller() {
+    private ConfigUiStatusController controller() {
         ObjectProvider<HealthProbe> healthProbes = mock(ObjectProvider.class);
         when(healthProbes.orderedStream()).thenAnswer(invocation -> probes.stream());
 
@@ -135,7 +135,7 @@ class HomeStatusFieldsTest {
                 .timeline(timeline)
                 .authService(authService)
                 .alertService(alertService())
-                .build();
+                .buildStatus();
     }
 
     @SuppressWarnings("unchecked")

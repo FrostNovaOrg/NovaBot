@@ -83,14 +83,14 @@ class RuntimeDiskSpaceTest {
      * @param usableBytes 捏造的磁盘可用字节数；null 表示量真盘，负数表示量不到
      */
     @SuppressWarnings("unchecked")
-    private ConfigUiController controller(Long usableBytes) {
+    private ConfigUiStatusController controller(Long usableBytes) {
         ObjectProvider<HealthProbe> healthProbes = mock(ObjectProvider.class);
         when(healthProbes.orderedStream()).thenAnswer(invocation -> List.<HealthProbe>of().stream());
 
         NovaSenderService senders = mock(NovaSenderService.class);
         when(senders.getSenderNames()).thenReturn(Set.of("默认"));
 
-        ConfigUiController controller = ConfigUiControllerFixture.builder(properties)
+        ConfigUiStatusController controller = ConfigUiControllerFixture.builder(properties)
                 .fileService(fileService)
                 .dataSource(dataSource)
                 .healthProbes(healthProbes)
@@ -100,11 +100,11 @@ class RuntimeDiskSpaceTest {
                 .liveDataService(liveDataService)
                 .timeline(timeline)
                 .authService(authService)
-                .build();
+                .buildStatus();
         if (usableBytes == null) {
             return controller;
         }
-        ConfigUiController stubbed = spy(controller);
+        ConfigUiStatusController stubbed = spy(controller);
         doReturn(usableBytes.longValue()).when(stubbed).usableSpaceBytes();
         return stubbed;
     }

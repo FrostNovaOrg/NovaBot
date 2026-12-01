@@ -54,7 +54,8 @@ class MemberListScopeTest {
     NovaCoreProperties props;
     AbstractDataSource source;
     DataSourceServiceRegistry platforms;
-    ConfigUiController config;
+    ConfigUiStatusController config;
+    ConfigUiPageController page;
     ConfigUiDatasourceController datasource;
     RuntimeStateController runtime;
     StreamerController streamers;
@@ -107,7 +108,8 @@ class MemberListScopeTest {
                 .liveDataService(live)
                 .senderService(senders)
                 .buildProperties(builds);
-        config = fixture.build();
+        config = fixture.buildStatus();
+        page = fixture.buildPage();
         datasource = fixture.buildDatasource();
         runtime = create(RuntimeStateController.class);
         streamers = create(StreamerController.class);
@@ -188,9 +190,9 @@ class MemberListScopeTest {
     @Test @SuppressWarnings("unchecked") void todayCardIsIncludedForMembers() {
         ObjectProvider<ConsolePageProvider> providers = mock(ObjectProvider.class);
         when(providers.orderedStream()).thenAnswer(i -> java.util.stream.Stream.of(new TodayHomeCardProvider()));
-        ReflectionTestUtils.setField(config, "pageProviders", providers);
+        ReflectionTestUtils.setField(page, "pageProviders", providers);
         use(MEMBER);
-        assertEquals(List.of("today"), config.pages().getJSONArray("pages").stream()
+        assertEquals(List.of("today"), page.pages().getJSONArray("pages").stream()
                 .map(item -> ((JSONObject)item).getString("id")).toList());
     }
 
@@ -202,7 +204,7 @@ class MemberListScopeTest {
         use(ConfigUiAccount.local(Instant.EPOCH));
         JSONObject actual = new JSONObject();
         for (String endpoint : List.of("status", "datasource/users", "streamers", "state", "timeline", "push-history", "at-all/quota", "pages")) {
-            JSONObject value = endpoint.equals("pages") ? config.pages() : response(endpoint);
+            JSONObject value = endpoint.equals("pages") ? page.pages() : response(endpoint);
             if (endpoint.equals("status")) value.getJSONObject("runtime").replaceAll((key, reading) -> null);
             normalizeTimes(value);
             actual.put(endpoint, value);
@@ -316,14 +318,14 @@ class MemberListScopeTest {
         when(adminPage.script()).thenReturn("admin-tools.js");
         when(adminPage.slot()).thenReturn(ConsolePageSlot.TOP); when(adminPage.assets()).thenReturn(List.of());
         when(pages.orderedStream()).thenAnswer(i -> java.util.stream.Stream.of(new StreamersConsolePageProvider(), new PushConsolePageProvider(), adminPage));
-        ReflectionTestUtils.setField(config, "pageProviders", pages);
-        var before = config.pages();
+        ReflectionTestUtils.setField(page, "pageProviders", pages);
+        var before = page.pages();
         assertTrue(before.getJSONArray("pages").stream().map(item -> ((JSONObject)item).getString("id")).toList().contains("admin-tools"));
         use(MEMBER);
-        var result = config.pages();
+        var result = page.pages();
         assertEquals(List.of("home", "streamers", "push"), result.getList("accessiblePages", String.class));
         assertFalse(result.toJSONString().contains("admin-tools"));
-        use(ConfigUiAccount.local(Instant.EPOCH)); assertEquals(before, config.pages());
+        use(ConfigUiAccount.local(Instant.EPOCH)); assertEquals(before, page.pages());
     }
 
     // 停用主播或通道仍应留在成员名单里，静音指示取各通道自己的时段。
