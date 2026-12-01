@@ -821,6 +821,33 @@ check('保存成功后摘要没更新，页面却看不出来',
   JSON.stringify(failedSummaries));
 await resetSettings();
 
+const malformedSummaries = [];
+for (const field of ['rooms', 'historyRooms']) {
+  settingsByRoom['501'] = {...blankSettings, enabled: true};
+  state.rooms.find(room => room.uid === '501').autoEnabled = true;
+  await openSettings('501');
+  byId('li-enabled').checked = false;
+  byId('li-enabled').dispatchEvent({type: 'change'});
+  await open();
+  const oldSummary = byId('li-summary-text').textContent;
+  const read = holdReply('/interact/danmaku/state');
+  const saveDone = page.save().catch(error => error.message);
+  await read.received;
+  read.respond({...state, [field]: {}});
+  const error = await saveDone;
+  const warning = byId('li-load-error');
+  const shown = !warning.hidden && warning.textContent === summaryWarning;
+  const saved = settingsByRoom['501'].enabled === false && barCount === 0;
+  const kept = oldSummary.includes('示例主播') && byId('li-summary-text').textContent === oldSummary;
+  await openSettings('501');
+  const success = byId('li-settings-result').textContent.includes('已生效');
+  malformedSummaries.push({field, error, shown, saved, kept, success});
+  await resetSettings();
+}
+check('摘要回包异常时保存看起来像出错了',
+  malformedSummaries.every(({error, shown, saved, kept, success}) => !error && shown && saved && kept && success),
+  JSON.stringify(malformedSummaries));
+
 const batchSummaries = [];
 for (const [uid, viewName] of [['', '清单页'], ['501', '首笔对应的主播页']]) {
   await openSettings('501');

@@ -600,6 +600,12 @@ export function leave() {
   pageLive = false;
   nameLookups = new Set();
   closeDrawer();
+  clearUsersIndexWarning();
+}
+
+function clearUsersIndexWarning() {
+  if (usersIndexWarning && $('#status-text').textContent === usersIndexWarning) say('');
+  usersIndexWarning = '';
 }
 
 function bindShell() {
@@ -654,6 +660,7 @@ const migratingUsers = new Set();
 let datasourceGeneration = 0;
 let retryingUsers;
 let usersIndexRequest = 0;
+let usersIndexWarning = '';
 const CONFLICT_TEXT = '这位主播的配置刚被别人改过，请重新载入';
 const userKey = user => user.platform + ':' + user.uid;
 const userPath = user => '/datasource/users/' + encodeURIComponent(user.platform) + '/' + encodeURIComponent(user.uid);
@@ -985,12 +992,13 @@ export async function loadPushPage(loadingUsers) {
   await loadingPlatforms;
   renderStreamers();
   if (pageLive && usersIndex?.request === usersIndexRequest) {
-    const staleList = '主播清单没能更新，页面上是上次读到的内容';
     if (usersIndex.failed) {
+      const staleList = '主播清单没能更新，页面上是上次读到的内容';
       const message = staleList + (changeCount() ? '；你没保存的改动还在。' : '。');
-      say(message + (usersIndex.reason ? '原因：' + usersIndex.reason : ''), 'err');
-    } else if ($('#status-text').textContent.startsWith(staleList)) {
-      say('');
+      usersIndexWarning = message + (usersIndex.reason ? '原因：' + usersIndex.reason : '');
+      say(usersIndexWarning, 'err');
+    } else {
+      clearUsersIndexWarning();
     }
   }
   await decoratePushData();

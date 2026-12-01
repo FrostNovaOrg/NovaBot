@@ -313,7 +313,7 @@ async function load({refreshSettings = true, summaryOnly = false} = {}) {
     failure = '没取到直播间互动的状态：' + e.message;
   }
   if (currentPageRequest !== pageRequest || !isCurrentTarget(requested)) return;
-  if (res?.success) {
+  if (res?.success && (!summaryOnly || (Array.isArray(res.rooms) && Array.isArray(res.historyRooms)))) {
     if (!summaryOnly) loadError = '';
     // 只刷新摘要的请求可以和页面载入并行；迟到的状态不能盖过已显示的更新。
     if (mine > stateVersion) {

@@ -53,7 +53,7 @@ async function waitFor(fact, message) {
 
 if (pushEntry) {
   const push = await import('../../../main/resources/config-ui-pages/push.js');
-  const {markDirty, registerChangeSource, reloadChangeSources} = await import('./core.js');
+  const {markDirty, registerChangeSource, reloadChangeSources, say} = await import('./core.js');
   const user = uid => ({platform: 'bilibili', uid, enabled: true, targets: []});
   const disk = [user(1), user(2)];
   let indexUnavailable = false;
@@ -105,6 +105,39 @@ if (pushEntry) {
     assert.equal(query('#status-text').textContent, '');
     assert.ok(query('#push-tree').querySelectorAll('.tn-nm').some(node => /\b5\b/.test(node.textContent)));
     assert.match(status, /^主播清单没能更新，页面上是上次读到的内容。.*清单暂不可用/);
+  });
+
+  await check('离开推送页后别的页面上还挂着主播清单没更新的提示', async () => {
+    const status = query('#status-text');
+    const route = {sub: '1', tail: ''};
+    function goHome() {
+      location.hash = '#/home';
+      store.tab = 'home';
+      push.leave();
+    }
+    async function enterPush() {
+      location.hash = '#/push/1';
+      store.tab = 'push';
+      await push.refresh(route);
+    }
+    try {
+      goHome();
+      indexUnavailable = '清单暂不可用';
+      await enterPush();
+      assert.match(status.textContent, /主播清单没能更新.*清单暂不可用/);
+      goHome();
+      assert.equal(status.textContent, '', '回到首页后，公共状态栏仍显示推送页的警告');
+
+      await enterPush();
+      assert.match(status.textContent, /主播清单没能更新.*清单暂不可用/);
+      say('运行状态加载失败', 'err');
+      goHome();
+      assert.equal(status.textContent, '运行状态加载失败', '离开推送页清除了别的提示');
+    } finally {
+      say('');
+      indexUnavailable = false;
+      await enterPush();
+    }
   });
 
   const draft = push.pushEntries()[0];
