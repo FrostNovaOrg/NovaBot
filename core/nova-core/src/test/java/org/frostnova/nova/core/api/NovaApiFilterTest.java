@@ -11,7 +11,7 @@ import org.frostnova.nova.core.config.ui.ConfigUiSecurityFilter;
 import org.frostnova.nova.core.plugin.console.ConfigUiAccount;
 import org.frostnova.nova.core.config.ui.auth.ConfigUiAccountStore;
 import org.frostnova.nova.core.config.ui.auth.oidc.OidcClient;
-import org.frostnova.nova.core.service.NovaStateStore;
+import org.frostnova.nova.core.service.state.NovaStateStore;
 import org.frostnova.nova.core.web.SecurityHeadersFilter;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;

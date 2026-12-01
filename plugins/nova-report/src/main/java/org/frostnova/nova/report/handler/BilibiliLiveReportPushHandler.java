@@ -22,10 +22,10 @@ import org.frostnova.nova.core.model.PushMessage;
 import org.frostnova.nova.core.model.PushTarget;
 import org.frostnova.nova.core.plugin.NovaComponent;
 import org.frostnova.nova.core.sender.NovaMessageSender;
-import org.frostnova.nova.core.service.HandlerPackageNames;
+import org.frostnova.nova.core.service.push.HandlerPackageNames;
 import org.frostnova.nova.core.plugin.push.ReportDeliveryListener;
-import org.frostnova.nova.core.service.RevenueVisibilityService;
-import org.frostnova.nova.core.service.StreamerNames;
+import org.frostnova.nova.core.service.state.RevenueVisibilityService;
+import org.frostnova.nova.core.service.streamer.StreamerNames;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
 

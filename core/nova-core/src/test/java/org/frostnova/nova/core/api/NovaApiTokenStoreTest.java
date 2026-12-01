@@ -1,7 +1,7 @@
 package org.frostnova.nova.core.api;
 
 import org.frostnova.nova.core.config.NovaCoreProperties;
-import org.frostnova.nova.core.service.NovaStateStore;
+import org.frostnova.nova.core.service.state.NovaStateStore;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;

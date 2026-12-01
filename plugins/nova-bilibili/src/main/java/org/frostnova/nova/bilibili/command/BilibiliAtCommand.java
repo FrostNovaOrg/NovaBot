@@ -8,8 +8,8 @@ import org.frostnova.nova.core.model.PushMessage;
 import org.frostnova.nova.core.model.PushTarget;
 import org.frostnova.nova.core.model.PushUser;
 import org.frostnova.nova.core.sender.AtMode;
-import org.frostnova.nova.core.service.AtSubscriptionService;
-import org.frostnova.nova.core.service.HandlerPackageNames;
+import org.frostnova.nova.core.service.state.AtSubscriptionService;
+import org.frostnova.nova.core.service.push.HandlerPackageNames;
 
 import java.util.ArrayList;
 import java.util.List;

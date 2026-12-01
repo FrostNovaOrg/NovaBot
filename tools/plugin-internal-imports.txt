@@ -13,16 +13,16 @@ nova-bilibili org.frostnova.nova.core.lang.JsonlFiles
 nova-bilibili org.frostnova.nova.core.lang.StringUtil
 nova-bilibili org.frostnova.nova.core.sender.AtMode
 nova-bilibili org.frostnova.nova.core.sender.NovaMessageSender
-nova-bilibili org.frostnova.nova.core.service.AtSubscriptionService
-nova-bilibili org.frostnova.nova.core.service.DefaultLiveDataService
-nova-bilibili org.frostnova.nova.core.service.HandlerPackageNames
-nova-bilibili org.frostnova.nova.core.service.LiveDetailArchive
-nova-bilibili org.frostnova.nova.core.service.LiveRoomInfoHistory
-nova-bilibili org.frostnova.nova.core.service.LiveSessionArchive
-nova-bilibili org.frostnova.nova.core.service.LiveSessionRecovery
-nova-bilibili org.frostnova.nova.core.service.StreamerDirectory
-nova-bilibili org.frostnova.nova.core.service.StreamerNames
-nova-bilibili org.frostnova.nova.core.service.StreamerSnapshotArchive
+nova-bilibili org.frostnova.nova.core.service.state.AtSubscriptionService
+nova-bilibili org.frostnova.nova.core.service.live.DefaultLiveDataService
+nova-bilibili org.frostnova.nova.core.service.push.HandlerPackageNames
+nova-bilibili org.frostnova.nova.core.service.live.LiveDetailArchive
+nova-bilibili org.frostnova.nova.core.service.live.LiveRoomInfoHistory
+nova-bilibili org.frostnova.nova.core.service.live.LiveSessionArchive
+nova-bilibili org.frostnova.nova.core.service.live.LiveSessionRecovery
+nova-bilibili org.frostnova.nova.core.service.streamer.StreamerDirectory
+nova-bilibili org.frostnova.nova.core.service.streamer.StreamerNames
+nova-bilibili org.frostnova.nova.core.service.live.StreamerSnapshotArchive
 nova-bilibili org.frostnova.nova.core.util.DurableFiles
 nova-bilibili org.frostnova.nova.core.util.FixedSizeSetQueue
 nova-bilibili org.frostnova.nova.core.util.HttpUtil
@@ -61,23 +61,23 @@ nova-console org.frostnova.nova.core.health.PushActivityRecorder
 nova-console org.frostnova.nova.core.lang.JsonlFiles
 nova-console org.frostnova.nova.core.sender.NovaMessageSender
 nova-console org.frostnova.nova.core.sender.PushGate
-nova-console org.frostnova.nova.core.service.AtAllQuotaService
-nova-console org.frostnova.nova.core.service.AtSubscriptionService
-nova-console org.frostnova.nova.core.service.LiveDetailArchive
-nova-console org.frostnova.nova.core.service.LiveReportDeliveryService
-nova-console org.frostnova.nova.core.service.LiveSessionArchive
-nova-console org.frostnova.nova.core.service.NovaEventHandlerService
-nova-console org.frostnova.nova.core.service.NovaSenderService
-nova-console org.frostnova.nova.core.service.PushTemplateDefaults
-nova-console org.frostnova.nova.core.service.RevenueVisibilityService
-nova-console org.frostnova.nova.core.service.SessionKey
-nova-console org.frostnova.nova.core.service.SessionQuietHoursService
-nova-console org.frostnova.nova.core.service.StreamerCalendarService
-nova-console org.frostnova.nova.core.service.StreamerDirectory
-nova-console org.frostnova.nova.core.service.StreamerNames
-nova-console org.frostnova.nova.core.service.StreamerSnapshotArchive
-nova-console org.frostnova.nova.core.service.WeeklyReportContentService
-nova-console org.frostnova.nova.core.service.WeeklyReportDeliveryService
+nova-console org.frostnova.nova.core.service.push.AtAllQuotaService
+nova-console org.frostnova.nova.core.service.state.AtSubscriptionService
+nova-console org.frostnova.nova.core.service.live.LiveDetailArchive
+nova-console org.frostnova.nova.core.service.report.LiveReportDeliveryService
+nova-console org.frostnova.nova.core.service.live.LiveSessionArchive
+nova-console org.frostnova.nova.core.service.push.NovaEventHandlerService
+nova-console org.frostnova.nova.core.service.push.NovaSenderService
+nova-console org.frostnova.nova.core.service.push.PushTemplateDefaults
+nova-console org.frostnova.nova.core.service.state.RevenueVisibilityService
+nova-console org.frostnova.nova.core.service.state.SessionKey
+nova-console org.frostnova.nova.core.service.state.SessionQuietHoursService
+nova-console org.frostnova.nova.core.service.streamer.StreamerCalendarService
+nova-console org.frostnova.nova.core.service.streamer.StreamerDirectory
+nova-console org.frostnova.nova.core.service.streamer.StreamerNames
+nova-console org.frostnova.nova.core.service.live.StreamerSnapshotArchive
+nova-console org.frostnova.nova.core.service.report.WeeklyReportContentService
+nova-console org.frostnova.nova.core.service.report.WeeklyReportDeliveryService
 nova-console org.frostnova.nova.core.util.DurableFiles
 nova-example-plugin org.frostnova.nova.core.sender.NovaMessageSender
 nova-onebot-adapter org.frostnova.nova.core.alert.AlertBlockedException
@@ -91,7 +91,7 @@ nova-onebot-adapter org.frostnova.nova.core.lang.StringUtil
 nova-onebot-adapter org.frostnova.nova.core.properties.LogProperties
 nova-onebot-adapter org.frostnova.nova.core.protocol.StandbyPhases
 nova-onebot-adapter org.frostnova.nova.core.sender.NovaMessageSender
-nova-onebot-adapter org.frostnova.nova.core.service.NovaSenderService
+nova-onebot-adapter org.frostnova.nova.core.service.push.NovaSenderService
 nova-onebot-adapter org.frostnova.nova.core.util.HttpUtil
 nova-onebot-adapter org.frostnova.nova.core.util.IpMatcher
 nova-onebot-adapter org.frostnova.nova.core.util.MessageImageAddressPolicy
@@ -107,7 +107,7 @@ nova-outbox-adapter org.frostnova.nova.core.config.ui.ConfigUiConfiguredUsers
 nova-outbox-adapter org.frostnova.nova.core.config.ui.auth.ConfigUiStreamerId
 nova-outbox-adapter org.frostnova.nova.core.datasource.AbstractDataSource
 nova-outbox-adapter org.frostnova.nova.core.datasource.DataSourceServiceRegistry
-nova-outbox-adapter org.frostnova.nova.core.service.NovaSenderService
+nova-outbox-adapter org.frostnova.nova.core.service.push.NovaSenderService
 nova-outbox-adapter org.frostnova.nova.core.util.DurableFiles
 nova-outbox-adapter org.frostnova.nova.core.util.MessageImageAddressPolicy
 nova-qqbot-adapter org.frostnova.nova.core.config.ui.ConsoleJsonBody
@@ -115,7 +115,7 @@ nova-qqbot-adapter org.frostnova.nova.core.config.ui.auth.ConfigUiStreamerId
 nova-qqbot-adapter org.frostnova.nova.core.datasource.AbstractDataSource
 nova-qqbot-adapter org.frostnova.nova.core.secret.SecretLogMask
 nova-qqbot-adapter org.frostnova.nova.core.secret.SecretStore
-nova-qqbot-adapter org.frostnova.nova.core.service.NovaSenderService
+nova-qqbot-adapter org.frostnova.nova.core.service.push.NovaSenderService
 nova-qqbot-adapter org.frostnova.nova.core.util.DurableFiles
 nova-qqbot-adapter org.frostnova.nova.core.util.MessageImageAddressPolicy
 nova-report org.frostnova.nova.core.analytics.LiveHighlightFinder
@@ -127,17 +127,17 @@ nova-report org.frostnova.nova.core.lang.StringUtil
 nova-report org.frostnova.nova.core.protocol.StandbyPhases
 nova-report org.frostnova.nova.core.sender.AtMode
 nova-report org.frostnova.nova.core.sender.NovaMessageSender
-nova-report org.frostnova.nova.core.service.AtSubscriptionService
-nova-report org.frostnova.nova.core.service.DefaultLiveDataService
-nova-report org.frostnova.nova.core.service.HandlerPackageNames
-nova-report org.frostnova.nova.core.service.LiveDetailArchive
-nova-report org.frostnova.nova.core.service.LiveReportDeliveryService
-nova-report org.frostnova.nova.core.service.LiveRoomInfoHistory
-nova-report org.frostnova.nova.core.service.LiveSessionDetailArchiver
-nova-report org.frostnova.nova.core.service.PushTemplateDefaults
-nova-report org.frostnova.nova.core.service.ReportPaletteSettings
-nova-report org.frostnova.nova.core.service.RevenueVisibilityService
-nova-report org.frostnova.nova.core.service.StreamerNames
+nova-report org.frostnova.nova.core.service.state.AtSubscriptionService
+nova-report org.frostnova.nova.core.service.live.DefaultLiveDataService
+nova-report org.frostnova.nova.core.service.push.HandlerPackageNames
+nova-report org.frostnova.nova.core.service.live.LiveDetailArchive
+nova-report org.frostnova.nova.core.service.report.LiveReportDeliveryService
+nova-report org.frostnova.nova.core.service.live.LiveRoomInfoHistory
+nova-report org.frostnova.nova.core.service.live.LiveSessionDetailArchiver
+nova-report org.frostnova.nova.core.service.push.PushTemplateDefaults
+nova-report org.frostnova.nova.core.service.push.ReportPaletteSettings
+nova-report org.frostnova.nova.core.service.state.RevenueVisibilityService
+nova-report org.frostnova.nova.core.service.streamer.StreamerNames
 nova-report org.frostnova.nova.core.util.FixedSizeSetQueue
 
 # 核心扩展点，按文件基名、类型全名排序：plugin 文件基名（不含 .java） 被引类型全名
@@ -147,7 +147,7 @@ plugin ConfigUiAccount org.frostnova.nova.core.config.ui.ConfigUiAudit
 plugin ConfigUiPermissionProvider org.frostnova.nova.core.config.ui.ConfigUiAccess
 plugin ConfigUiPermissionProvider org.frostnova.nova.core.config.ui.ConfigUiMemberBodyAdvice
 plugin ConsoleVocabulary org.frostnova.nova.core.config.ui.vocab.ConsoleVocabularies
-plugin LiveDetail org.frostnova.nova.core.service.LiveDetailArchive
+plugin LiveDetail org.frostnova.nova.core.service.live.LiveDetailArchive
 plugin NovaApiCaller org.frostnova.nova.core.config.ui.auth.ConfigUiStreamerId
 plugin NovaApiException org.frostnova.nova.core.api.NovaApiErrors
 plugin NovaApiRoute org.frostnova.nova.core.api.NovaApiBytes
@@ -159,4 +159,4 @@ plugin WeeklyReport org.frostnova.nova.core.analytics.StatisticsDay
 plugin WeeklyReport org.frostnova.nova.core.analytics.StreamerCalendar
 plugin WeeklyReport org.frostnova.nova.core.analytics.StreamerInsights
 plugin WeeklyReportLayout org.frostnova.nova.core.handler.WeeklyReportPushHandler
-plugin WeeklyReportRenderer org.frostnova.nova.core.service.ReportPaletteSettings
+plugin WeeklyReportRenderer org.frostnova.nova.core.service.push.ReportPaletteSettings

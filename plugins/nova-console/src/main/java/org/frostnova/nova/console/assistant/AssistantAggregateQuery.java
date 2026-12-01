@@ -9,7 +9,7 @@ import org.frostnova.nova.core.analytics.StatisticsDay;
 import org.frostnova.nova.core.analytics.StreamerStartSlots;
 import org.frostnova.nova.core.lang.JsonlFiles;
 import org.frostnova.nova.core.model.LiveSession;
-import org.frostnova.nova.core.service.LiveSessionArchive;
+import org.frostnova.nova.core.service.live.LiveSessionArchive;
 
 import java.io.IOException;
 import java.io.UncheckedIOException;

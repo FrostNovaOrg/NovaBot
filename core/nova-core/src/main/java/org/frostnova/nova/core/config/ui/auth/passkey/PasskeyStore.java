@@ -1,7 +1,7 @@
 package org.frostnova.nova.core.config.ui.auth.passkey;
 
 import com.alibaba.fastjson2.JSONObject;
-import org.frostnova.nova.core.service.NovaStateStore;
+import org.frostnova.nova.core.service.state.NovaStateStore;
 import lombok.extern.slf4j.Slf4j;
 
 import java.time.Instant;

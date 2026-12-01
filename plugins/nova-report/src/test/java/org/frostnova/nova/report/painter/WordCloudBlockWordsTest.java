@@ -4,7 +4,7 @@ import com.alibaba.fastjson2.JSON;
 import org.frostnova.nova.core.model.PushUser;
 import org.frostnova.nova.core.datasource.AbstractDataSource;
 import org.frostnova.nova.bilibili.service.BilibiliLiveStatsAggregator;
-import org.frostnova.nova.core.service.LiveDetailArchive;
+import org.frostnova.nova.core.service.live.LiveDetailArchive;
 import org.frostnova.nova.bilibili.event.live.BilibiliDanmuEvent;
 import org.frostnova.nova.core.model.UserInfo;
 import org.springframework.context.annotation.AnnotationConfigApplicationContext;
@@ -20,10 +20,10 @@ import org.frostnova.nova.core.plugin.report.LiveDetail;
 import org.frostnova.nova.core.config.NovaCoreProperties;
 import org.frostnova.nova.core.model.DanmuRecord;
 import org.frostnova.nova.core.model.LiveStreamerInfo;
-import org.frostnova.nova.core.service.DefaultLiveDataService;
+import org.frostnova.nova.core.service.live.DefaultLiveDataService;
 import org.frostnova.nova.core.plugin.data.LiveDataService;
-import org.frostnova.nova.core.service.LiveRoomInfoHistory;
-import org.frostnova.nova.core.service.NovaStateStore;
+import org.frostnova.nova.core.service.live.LiveRoomInfoHistory;
+import org.frostnova.nova.core.service.state.NovaStateStore;
 import org.frostnova.nova.report.factory.NovaCommonPainterFactory;
 import org.frostnova.nova.report.util.FontUtil;
 import org.junit.jupiter.api.BeforeAll;
@@ -174,10 +174,10 @@ class WordCloudBlockWordsTest {
                 factory, quietApi(), fontUtil, properties, history, images);
         try (var context = new AnnotationConfigApplicationContext()) {
             context.registerBean(AbstractDataSource.class, () -> source);
-            context.registerBean(org.frostnova.nova.core.service.RevenueVisibilityService.class,
-                    () -> mock(org.frostnova.nova.core.service.RevenueVisibilityService.class));
-            context.registerBean(org.frostnova.nova.core.service.PushTemplateDefaults.class,
-                    () -> mock(org.frostnova.nova.core.service.PushTemplateDefaults.class));
+            context.registerBean(org.frostnova.nova.core.service.state.RevenueVisibilityService.class,
+                    () -> mock(org.frostnova.nova.core.service.state.RevenueVisibilityService.class));
+            context.registerBean(org.frostnova.nova.core.service.push.PushTemplateDefaults.class,
+                    () -> mock(org.frostnova.nova.core.service.push.PushTemplateDefaults.class));
             context.registerBean(org.frostnova.nova.report.handler.BilibiliLiveReportPushHandler.class,
                     () -> mock(org.frostnova.nova.report.handler.BilibiliLiveReportPushHandler.class));
             context.refresh();

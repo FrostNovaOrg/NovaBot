@@ -1,7 +1,6 @@
 package org.frostnova.nova.core.alert;
 
 import org.frostnova.nova.core.config.NovaCoreProperties;
-import org.frostnova.nova.core.service.NovaMailService;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 

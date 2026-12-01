@@ -7,7 +7,7 @@ import org.frostnova.nova.core.enums.PushTargetType;
 import org.frostnova.nova.core.health.PushActivityRecorder;
 import org.frostnova.nova.core.model.Message;
 import org.frostnova.nova.core.model.Sender;
-import org.frostnova.nova.core.service.NovaSenderService;
+import org.frostnova.nova.core.service.push.NovaSenderService;
 import org.frostnova.nova.core.plugin.data.TimelineEvent;
 import org.frostnova.nova.core.plugin.data.TimelineWriter;
 import org.frostnova.nova.core.util.HttpUtil;
@@ -418,8 +418,8 @@ class NovaMessageSenderTest {
         when(resolvers.iterator()).thenAnswer(invocation -> list.iterator());
 
         return new NovaMessageSender(http, senderService, recorder, new PushGate(properties),
-                timeline, new org.frostnova.nova.core.service.AtAllQuotaService(properties), resolvers,
-                new FirstPushTipService(new org.frostnova.nova.core.service.NovaStateStore(properties), properties));
+                timeline, new org.frostnova.nova.core.service.push.AtAllQuotaService(properties), resolvers,
+                new FirstPushTipService(new org.frostnova.nova.core.service.state.NovaStateStore(properties), properties));
     }
 
     // 推送消息发送时必须从通道记下主播；成功、失败、送达不明都能按主播筛到。
@@ -590,8 +590,8 @@ class NovaMessageSenderTest {
 
         NovaCoreProperties properties = new NovaCoreProperties();
         return new NovaMessageSender(http, senderService, new PushActivityRecorder(TimelineWriter.NONE), new PushGate(properties),
-                TimelineWriter.NONE, new org.frostnova.nova.core.service.AtAllQuotaService(properties), resolvers,
-                new FirstPushTipService(new org.frostnova.nova.core.service.NovaStateStore(properties)));
+                TimelineWriter.NONE, new org.frostnova.nova.core.service.push.AtAllQuotaService(properties), resolvers,
+                new FirstPushTipService(new org.frostnova.nova.core.service.state.NovaStateStore(properties)));
     }
 
     /**
@@ -1076,8 +1076,8 @@ class NovaMessageSenderTest {
             NovaCoreProperties properties = new NovaCoreProperties();
             NovaMessageSender sender = new NovaMessageSender(mock(HttpUtil.class), senderService,
                     new PushActivityRecorder(TimelineWriter.NONE), new PushGate(properties), TimelineWriter.NONE,
-                    new org.frostnova.nova.core.service.AtAllQuotaService(properties), resolvers,
-                    new FirstPushTipService(new org.frostnova.nova.core.service.NovaStateStore(properties)));
+                    new org.frostnova.nova.core.service.push.AtAllQuotaService(properties), resolvers,
+                    new FirstPushTipService(new org.frostnova.nova.core.service.state.NovaStateStore(properties)));
 
             assertEquals(DeliveryReceipt.Outcome.MISSING, sender.deliverForCaller(message()).outcome());
         }

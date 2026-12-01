@@ -14,9 +14,9 @@ import org.frostnova.nova.core.model.LiveStreamerInfo;
 import org.frostnova.nova.core.model.RoomInfoSnapshot;
 import org.frostnova.nova.core.model.SeriesPeak;
 import org.frostnova.nova.core.model.UserScore;
-import org.frostnova.nova.core.service.DefaultLiveDataService;
+import org.frostnova.nova.core.service.live.DefaultLiveDataService;
 import org.frostnova.nova.core.plugin.data.LiveDataService;
-import org.frostnova.nova.core.service.LiveRoomInfoHistory;
+import org.frostnova.nova.core.service.live.LiveRoomInfoHistory;
 import org.frostnova.nova.report.factory.NovaCommonPainterFactory;
 import org.frostnova.nova.report.util.FontUtil;
 import org.junit.jupiter.api.BeforeAll;
@@ -118,13 +118,13 @@ class BilibiliLiveReportReplayPainterTest {
     void historicalReportFollowsCurrentDefaultAndClassicKeepsEveryPixel(@org.junit.jupiter.api.io.TempDir java.nio.file.Path dir) throws IOException {
         NovaCoreProperties properties = new NovaCoreProperties();
         properties.getDatasource().setJsonPath(dir.resolve("datasource.json").toString());
-        var defaults = new org.frostnova.nova.core.service.PushTemplateDefaults(properties);
-        var palettes = new ReportPalettes(new org.frostnova.nova.core.service.ReportPaletteSettings(defaults));
+        var defaults = new org.frostnova.nova.core.service.push.PushTemplateDefaults(properties);
+        var palettes = new ReportPalettes(new org.frostnova.nova.core.service.push.ReportPaletteSettings(defaults));
         var redrawer = new org.frostnova.nova.report.service.BilibiliLiveReportRedrawer(
                 factory, api, fontUtil, new NovaBilibiliProperties(), roomInfoHistory, ReportImageDiskCache.none());
         var beans = new org.springframework.beans.factory.support.DefaultListableBeanFactory();
         beans.registerSingleton("reportPalettes", palettes);
-        beans.registerSingleton("revenue", mock(org.frostnova.nova.core.service.RevenueVisibilityService.class));
+        beans.registerSingleton("revenue", mock(org.frostnova.nova.core.service.state.RevenueVisibilityService.class));
         beans.registerSingleton("templates", defaults);
         beans.registerSingleton("handler", mock(org.frostnova.nova.report.handler.BilibiliLiveReportPushHandler.class));
         var injection = new org.springframework.beans.factory.annotation.AutowiredAnnotationBeanPostProcessor();

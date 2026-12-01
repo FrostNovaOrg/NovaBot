@@ -13,9 +13,9 @@ import org.frostnova.nova.core.plugin.console.PushTargetLookup;
 import org.frostnova.nova.core.plugin.data.TimelineEvent;
 import org.frostnova.nova.core.plugin.data.TimelineEventType;
 import org.frostnova.nova.core.sender.AtMode;
-import org.frostnova.nova.core.service.NovaEventHandlerService;
-import org.frostnova.nova.core.service.NovaSenderService;
-import org.frostnova.nova.core.service.PushTemplateDefaults;
+import org.frostnova.nova.core.service.push.NovaEventHandlerService;
+import org.frostnova.nova.core.service.push.NovaSenderService;
+import org.frostnova.nova.core.service.push.PushTemplateDefaults;
 import org.frostnova.nova.core.timeline.TimelineStore;
 import org.frostnova.nova.core.util.DurableFiles;
 import org.springframework.beans.factory.NoSuchBeanDefinitionException;
@@ -297,7 +297,7 @@ public class ConfigUiDatasourceController {
         return ResponseEntity.ok(result);
     }
 
-    private static final Object DATASOURCE_LOCK = org.frostnova.nova.core.service.DatasourceChannelStore.LOCK;
+    private static final Object DATASOURCE_LOCK = org.frostnova.nova.core.service.state.DatasourceChannelStore.LOCK;
 
     private static final String DATASOURCE_CONFLICT = "这位主播的配置刚被别人改过，请重新载入";
 

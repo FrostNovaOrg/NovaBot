@@ -15,7 +15,7 @@ import org.frostnova.nova.core.model.Message;
 import org.frostnova.nova.core.secret.SecretLogMask;
 import org.frostnova.nova.core.sender.DeliveryReceipt;
 import org.frostnova.nova.core.sender.NovaMessageSender;
-import org.frostnova.nova.core.service.NovaSenderService;
+import org.frostnova.nova.core.service.push.NovaSenderService;
 import org.frostnova.nova.core.plugin.data.TimelineEvent;
 import org.frostnova.nova.core.plugin.data.TimelineEventType;
 import org.frostnova.nova.core.plugin.data.TimelineWriter;

@@ -10,7 +10,7 @@ import org.frostnova.nova.adapter.onebot.model.OneBotSender;
 import org.frostnova.nova.core.config.NovaCoreProperties;
 import org.frostnova.nova.core.plugin.health.HealthProbe;
 import org.frostnova.nova.core.plugin.health.HealthStatus;
-import org.frostnova.nova.core.service.NovaSenderService;
+import org.frostnova.nova.core.service.push.NovaSenderService;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;

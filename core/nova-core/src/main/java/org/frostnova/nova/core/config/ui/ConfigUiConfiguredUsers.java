@@ -6,7 +6,7 @@ import org.frostnova.nova.core.config.NovaCoreProperties;
 import org.frostnova.nova.core.enums.PushTargetType;
 import org.frostnova.nova.core.model.PushTarget;
 import org.frostnova.nova.core.model.PushUser;
-import org.frostnova.nova.core.service.DatasourceChannelStore;
+import org.frostnova.nova.core.service.state.DatasourceChannelStore;
 import org.springframework.stereotype.Component;
 
 import java.nio.file.Files;

@@ -6,7 +6,7 @@ import lombok.extern.slf4j.Slf4j;
 import org.frostnova.nova.core.model.Message.PushOrigin;
 import org.frostnova.nova.core.model.Sender;
 import org.frostnova.nova.core.plugin.NovaComponent;
-import org.frostnova.nova.core.service.NovaSenderService;
+import org.frostnova.nova.core.service.push.NovaSenderService;
 
 import java.util.Map;
 

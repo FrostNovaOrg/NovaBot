@@ -5,7 +5,7 @@ import org.frostnova.nova.core.config.RetiredConfigurationKeyCheck;
 import org.frostnova.nova.core.plugin.health.HealthProbe;
 import org.frostnova.nova.core.plugin.health.HealthStatus;
 import org.frostnova.nova.core.plugin.NovaComponent;
-import org.frostnova.nova.core.service.NovaSenderService;
+import org.frostnova.nova.core.service.push.NovaSenderService;
 import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.core.env.Environment;

@@ -13,7 +13,7 @@ import org.frostnova.nova.core.config.ui.auth.ConfigUiAuthService;
 import org.frostnova.nova.core.config.ui.auth.ConfigUiStreamerId;
 import org.frostnova.nova.core.enums.PushTargetType;
 import org.frostnova.nova.core.datasource.DataSourceServiceRegistry;
-import org.frostnova.nova.core.service.DatasourceChannelStore;
+import org.frostnova.nova.core.service.state.DatasourceChannelStore;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.context.annotation.Configuration;

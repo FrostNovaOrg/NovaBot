@@ -3,7 +3,7 @@ package org.frostnova.nova.bilibili.util;
 import java.util.ArrayList;
 import org.frostnova.nova.core.config.NovaCoreProperties;
 import org.frostnova.nova.core.model.DanmuRecord;
-import org.frostnova.nova.core.service.DefaultLiveDataService;
+import org.frostnova.nova.core.service.live.DefaultLiveDataService;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;

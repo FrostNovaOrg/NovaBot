@@ -9,7 +9,7 @@ import org.frostnova.nova.core.event.live.common.LiveOnEvent;
 import org.frostnova.nova.core.model.LiveStreamerInfo;
 import org.frostnova.nova.core.plugin.NovaComponent;
 import org.frostnova.nova.core.plugin.data.LiveDataService;
-import org.frostnova.nova.core.service.LiveRoomInfoHistory;
+import org.frostnova.nova.core.service.live.LiveRoomInfoHistory;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.event.EventListener;

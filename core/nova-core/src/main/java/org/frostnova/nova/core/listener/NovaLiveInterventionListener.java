@@ -6,7 +6,7 @@ import org.frostnova.nova.core.event.live.common.LiveCutOffEvent;
 import org.frostnova.nova.core.event.live.common.LiveWarningEvent;
 import org.frostnova.nova.core.event.live.common.RoomLockEvent;
 import org.frostnova.nova.core.model.LiveStreamerInfo;
-import org.frostnova.nova.core.service.StreamerNames;
+import org.frostnova.nova.core.service.streamer.StreamerNames;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.event.EventListener;

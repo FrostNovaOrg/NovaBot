@@ -24,9 +24,9 @@ import org.frostnova.nova.core.model.PushUser;
 import org.frostnova.nova.core.plugin.NovaComponent;
 import org.frostnova.nova.core.sender.NovaMessageSender;
 import org.frostnova.nova.core.plugin.push.ReportDeliveryListener;
-import org.frostnova.nova.core.service.RevenueVisibilityService;
-import org.frostnova.nova.core.service.SessionKey;
-import org.frostnova.nova.core.service.StreamerNames;
+import org.frostnova.nova.core.service.state.RevenueVisibilityService;
+import org.frostnova.nova.core.service.state.SessionKey;
+import org.frostnova.nova.core.service.streamer.StreamerNames;
 import org.springframework.beans.BeanUtils;
 import org.springframework.beans.factory.annotation.Autowired;
 

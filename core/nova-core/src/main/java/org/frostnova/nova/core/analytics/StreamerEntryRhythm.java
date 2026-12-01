@@ -2,7 +2,7 @@ package org.frostnova.nova.core.analytics;
 
 import org.frostnova.nova.core.plugin.report.LiveDetail;
 import org.frostnova.nova.core.model.LiveSession;
-import org.frostnova.nova.core.service.LiveDetailArchive;
+import org.frostnova.nova.core.service.live.LiveDetailArchive;
 
 import java.time.Instant;
 import java.util.*;

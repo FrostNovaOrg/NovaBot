@@ -14,7 +14,7 @@ import org.frostnova.nova.core.assistant.AssistantUsageStore;
 import org.frostnova.nova.core.config.NovaCoreProperties;
 import org.frostnova.nova.core.plugin.console.ConfigUiAccount;
 import org.frostnova.nova.core.datasource.AbstractDataSource;
-import org.frostnova.nova.core.service.StreamerNames;
+import org.frostnova.nova.core.service.streamer.StreamerNames;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;

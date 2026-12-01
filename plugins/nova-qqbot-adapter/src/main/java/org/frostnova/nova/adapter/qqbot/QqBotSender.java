@@ -7,7 +7,7 @@ import org.frostnova.nova.adapter.qqbot.QqBotDirectory.ProactiveDenial;
 import org.frostnova.nova.core.enums.PushTargetType;
 import org.frostnova.nova.core.model.Sender;
 import org.frostnova.nova.core.plugin.NovaComponent;
-import org.frostnova.nova.core.service.NovaSenderService;
+import org.frostnova.nova.core.service.push.NovaSenderService;
 
 import java.io.IOException;
 import java.net.URI;

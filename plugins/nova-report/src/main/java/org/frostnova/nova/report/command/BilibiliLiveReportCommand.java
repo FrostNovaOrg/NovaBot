@@ -14,8 +14,8 @@ import org.frostnova.nova.core.model.PushTarget;
 import org.frostnova.nova.core.model.PushUser;
 import org.frostnova.nova.core.plugin.NovaComponent;
 import org.frostnova.nova.core.plugin.data.LiveDataService;
-import org.frostnova.nova.core.service.LiveReportDeliveryService;
-import org.frostnova.nova.core.service.LiveSessionDetailArchiver;
+import org.frostnova.nova.core.service.report.LiveReportDeliveryService;
+import org.frostnova.nova.core.service.live.LiveSessionDetailArchiver;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
 

@@ -3,8 +3,8 @@ package org.frostnova.nova.core.command;
 import org.frostnova.nova.core.plugin.command.CommandContext;
 import com.alibaba.fastjson2.JSONObject;
 import org.frostnova.nova.core.enums.PushTargetType;
-import org.frostnova.nova.core.service.NovaStateStore;
-import org.frostnova.nova.core.service.SessionKey;
+import org.frostnova.nova.core.service.state.NovaStateStore;
+import org.frostnova.nova.core.service.state.SessionKey;
 import lombok.NonNull;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
@@ -32,7 +32,7 @@ public class CommandSettingsService {
     private final NovaStateStore store;
 
     @Autowired(required = false)
-    private org.frostnova.nova.core.service.DatasourceChannelStore channels;
+    private org.frostnova.nova.core.service.state.DatasourceChannelStore channels;
 
     public boolean isDisabled(org.frostnova.nova.core.model.PushTarget channel, String command) {
         return org.frostnova.nova.core.model.ChannelSettings.disabled(channel, command);

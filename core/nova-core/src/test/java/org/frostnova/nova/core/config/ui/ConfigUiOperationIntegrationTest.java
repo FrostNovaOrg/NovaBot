@@ -8,7 +8,7 @@ import org.frostnova.nova.core.config.ui.auth.*;
 import org.frostnova.nova.core.config.ui.auth.oidc.OidcClient;
 import org.frostnova.nova.core.config.ui.auth.passkey.PasskeyService;
 import org.frostnova.nova.core.datasource.DataSourceServiceRegistry;
-import org.frostnova.nova.core.service.PushTemplateDefaults;
+import org.frostnova.nova.core.service.push.PushTemplateDefaults;
 import org.frostnova.nova.core.util.IpMatcher;
 import org.junit.jupiter.api.*;
 import org.junit.jupiter.api.io.TempDir;
@@ -170,7 +170,7 @@ class ConfigUiOperationIntegrationTest {
                 [{"platform":"bilibili","uid":123,"targets":[{"platform":"qq","type":1,"num":456,
                   "params":{"message":"private-template-value"}}]}]
                 """);
-        var store = new org.frostnova.nova.core.service.DatasourceChannelStore(properties,
+        var store = new org.frostnova.nova.core.service.state.DatasourceChannelStore(properties,
                 mock(org.frostnova.nova.core.datasource.AbstractDataSource.class), mock(ConfigurationValidator.class));
         mvc(new DatasourceEndpoints(store)).perform(post("/config/api/datasource").requestAttr(ConfigUiAccess.ACCOUNT, admin)
                 .contentType(MediaType.APPLICATION_JSON).content("{\"content\":\"[]\"}"))
@@ -187,8 +187,8 @@ class ConfigUiOperationIntegrationTest {
 
     @org.springframework.web.bind.annotation.RestController
     static class DatasourceEndpoints {
-        private final org.frostnova.nova.core.service.DatasourceChannelStore store;
-        DatasourceEndpoints(org.frostnova.nova.core.service.DatasourceChannelStore store) { this.store = store; }
+        private final org.frostnova.nova.core.service.state.DatasourceChannelStore store;
+        DatasourceEndpoints(org.frostnova.nova.core.service.state.DatasourceChannelStore store) { this.store = store; }
         @org.springframework.web.bind.annotation.PostMapping("/config/api/datasource")
         JSONObject remove() {
             store.update(com.alibaba.fastjson2.JSONArray::clear, false);
@@ -223,7 +223,7 @@ class ConfigUiOperationIntegrationTest {
         var login = new OidcClient.Login(new OidcClient.Identity("private-issuer", "private-subject", name, "member@example.invalid"),
                 new OidcClient.Tokens("private-access", "private-id", "private-refresh", 3600L), "private-nonce");
         when(client.completeLogin(any(), any(), any())).thenReturn(login);
-        accounts = new ConfigUiAccountStore(new org.frostnova.nova.core.service.NovaStateStore(properties));
+        accounts = new ConfigUiAccountStore(new org.frostnova.nova.core.service.state.NovaStateStore(properties));
         var account = accounts.register(login.identity(), Instant.now());
         if (state != ConfigUiAccount.Status.PENDING) accounts.status(account.id(), state);
         var session = mock(ConfigUiSession.class);

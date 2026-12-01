@@ -1,7 +1,7 @@
 package org.frostnova.nova.bilibili.command;
 
 import org.frostnova.nova.bilibili.handler.BilibiliLiveOnPushHandler;
-import org.frostnova.nova.core.service.HandlerPackageNames;
+import org.frostnova.nova.core.service.push.HandlerPackageNames;
 
 /**
  * 「@我」订阅对应的通知类别

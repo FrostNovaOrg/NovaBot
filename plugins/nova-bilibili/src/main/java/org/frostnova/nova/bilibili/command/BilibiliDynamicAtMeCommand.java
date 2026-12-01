@@ -3,7 +3,7 @@ package org.frostnova.nova.bilibili.command;
 import org.frostnova.nova.core.command.CommandSettingsService;
 import org.frostnova.nova.core.datasource.AbstractDataSource;
 import org.frostnova.nova.core.plugin.NovaComponent;
-import org.frostnova.nova.core.service.AtSubscriptionService;
+import org.frostnova.nova.core.service.state.AtSubscriptionService;
 import org.springframework.beans.factory.annotation.Autowired;
 
 import java.util.List;

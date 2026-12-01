@@ -1,7 +1,7 @@
 package org.frostnova.nova.interact.auto;
 
 import org.frostnova.nova.core.config.NovaCoreProperties;
-import org.frostnova.nova.core.service.NovaStateStore;
+import org.frostnova.nova.core.service.state.NovaStateStore;
 import org.frostnova.nova.interact.danmaku.DanmakuResult;
 import org.frostnova.nova.interact.danmaku.LiveDanmakuService.Room;
 import org.junit.jupiter.api.DisplayName;
