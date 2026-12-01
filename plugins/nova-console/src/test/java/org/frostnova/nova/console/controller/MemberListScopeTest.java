@@ -416,7 +416,8 @@ class MemberListScopeTest {
         when(source.getAllUsers()).thenReturn(List.of(a, user(B, "Other B", SHARED, OTHER)));
         recorder.recordSuccess("qq", "群 " + SHARED, "A push", 1, a.getTargets().get(0));
         var mvc = MockMvcBuilders.standaloneSetup(config, runtime, streamers, quota, push, new TimelineController(timeline))
-                .addInterceptors(new ConfigUiApiInterceptor(mock(ConfigUiAuthService.class), props, platforms)).build();
+                .addInterceptors(new ConfigUiApiInterceptor(mock(ConfigUiAuthService.class), props, platforms,
+                        ConfigUiPermissions.merge(List.of(new ConsolePluginPermissions())))).build();
         var legacy = assigned("bilibili:01");
         var canonical = assigned("bilibili:01", "bilibili:1");
         assertScopedLists(mvc, endpoint, legacy, false);
@@ -516,7 +517,8 @@ class MemberListScopeTest {
         when(lookups.orderedStream()).thenAnswer(i -> java.util.stream.Stream.of(lookup));
         ReflectionTestUtils.setField(config, "targetLookups", lookups);
         var mvc = MockMvcBuilders.standaloneSetup(config)
-                .addInterceptors(new ConfigUiApiInterceptor(mock(ConfigUiAuthService.class), props, platforms)).build();
+                .addInterceptors(new ConfigUiApiInterceptor(mock(ConfigUiAuthService.class), props, platforms,
+                        ConfigUiPermissions.merge(List.of(new ConsolePluginPermissions())))).build();
         use(member);
         for (int type : List.of(1, 0)) {
             var loaded = config.datasourceUser("bilibili", String.valueOf(A));
@@ -553,7 +555,8 @@ class MemberListScopeTest {
         replacementTargets.getJSONObject(0).put("assistantEnabled", false);
         replacementTargets.getJSONObject(1).put("assistantEnabled", true);
         var mvc = MockMvcBuilders.standaloneSetup(config)
-                .addInterceptors(new ConfigUiApiInterceptor(mock(ConfigUiAuthService.class), props, platforms)).build();
+                .addInterceptors(new ConfigUiApiInterceptor(mock(ConfigUiAuthService.class), props, platforms,
+                        ConfigUiPermissions.merge(List.of(new ConsolePluginPermissions())))).build();
         mvc.perform(post("/config/api/datasource/users/bilibili/" + A)
                 .requestAttr(ConfigUiAccess.ACCOUNT, MEMBER).contentType("application/json")
                 .content(JSONObject.of("user", replacement, "version", loaded.get("version")).toJSONString()))
@@ -575,7 +578,8 @@ class MemberListScopeTest {
         var replacement = loaded.getJSONObject("user");
         replacement.getJSONArray("targets").getJSONObject(0).put("assistantEnabled", false);
         var mvc = MockMvcBuilders.standaloneSetup(config)
-                .addInterceptors(new ConfigUiApiInterceptor(mock(ConfigUiAuthService.class), props, platforms)).build();
+                .addInterceptors(new ConfigUiApiInterceptor(mock(ConfigUiAuthService.class), props, platforms,
+                        ConfigUiPermissions.merge(List.of(new ConsolePluginPermissions())))).build();
         mvc.perform(post("/config/api/datasource/users/bilibili/" + A)
                 .requestAttr(ConfigUiAccess.ACCOUNT, MEMBER).contentType("application/json")
                 .content(JSONObject.of("user", replacement, "version", loaded.get("version")).toJSONString()))
@@ -596,7 +600,8 @@ class MemberListScopeTest {
         when(lookups.orderedStream()).thenAnswer(i -> java.util.stream.Stream.of(lookup));
         ReflectionTestUtils.setField(config, "targetLookups", lookups);
         var mvc = MockMvcBuilders.standaloneSetup(config)
-                .addInterceptors(new ConfigUiApiInterceptor(mock(ConfigUiAuthService.class), props, platforms)).build();
+                .addInterceptors(new ConfigUiApiInterceptor(mock(ConfigUiAuthService.class), props, platforms,
+                        ConfigUiPermissions.merge(List.of(new ConsolePluginPermissions())))).build();
         // 89999 挂在成员名下另一位主播上，机器人却已经不在那个群：加到 A 上时照旧问推送平台、照旧拒绝
         var member = withSecondStreamer(89999);
         use(member);

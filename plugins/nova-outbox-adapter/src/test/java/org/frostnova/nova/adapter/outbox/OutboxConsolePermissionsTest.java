@@ -7,6 +7,7 @@ import org.frostnova.nova.core.config.ui.ConfigUiMemberBodyAdvice;
 import org.frostnova.nova.core.config.ui.ConfigUiPermissionCheck;
 import org.frostnova.nova.core.config.ui.ConfigUiPermissions;
 import org.frostnova.nova.core.plugin.console.Access;
+import org.frostnova.nova.core.plugin.console.ConfigUiPermissionProvider;
 import org.frostnova.nova.core.config.ui.ConfigUiPermissions.Rule;
 import org.frostnova.nova.core.plugin.console.Subject;
 import org.frostnova.nova.core.plugin.console.ConfigUiAccount;
@@ -14,6 +15,13 @@ import org.frostnova.nova.core.config.ui.auth.ConfigUiAuthService;
 import org.frostnova.nova.core.datasource.DataSourceServiceRegistry;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
+import org.springframework.boot.autoconfigure.AutoConfiguration;
+import org.springframework.boot.context.annotation.ImportCandidates;
+import org.springframework.beans.factory.support.DefaultListableBeanFactory;
+import org.springframework.context.annotation.AnnotatedBeanDefinitionReader;
+import org.springframework.context.annotation.ConfigurationClassPostProcessor;
+import org.springframework.core.env.StandardEnvironment;
+import org.springframework.util.ClassUtils;
 import org.springframework.context.annotation.ClassPathScanningCandidateComponentProvider;
 import org.springframework.core.type.filter.AnnotationTypeFilter;
 import org.springframework.http.HttpMethod;
@@ -29,6 +37,7 @@ import org.springframework.web.servlet.mvc.method.annotation.RequestMappingHandl
 
 import java.time.Instant;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
 import java.util.Map;
 import java.util.TreeMap;
@@ -111,6 +120,36 @@ class OutboxConsolePermissionsTest {
             mvc.perform(call(route, "1", ADMIN)).andExpect(status().isOk());
             mvc.perform(call(route, "1", null)).andExpect(status().isUnauthorized());
         }
+    }
+
+    // 插件装上了，它的申报类却没被装进运行环境：成员该看的外发记录、概况与会话清单全成了只给管理员
+    @Test void permissionsClassLeftOutOfTheRunningApplication() throws Exception {
+        assertTrue(installedProviders(OutboxConsolePermissions.class).contains(OutboxConsolePermissions.class));
+    }
+
+    /**
+     * 照 Spring Boot 启动时的找法，只从本插件自己的自动装配起一个运行环境，列出装进来的权限申报类
+     * <p>
+     * 只走启动时登记组件的那一步（自动装配类上的组件扫描与条件），不建出任何组件：建它们要整台程序的依赖，这里只问装进了哪些。
+     */
+    private static List<Class<?>> installedProviders(Class<?> own) {
+        var registry = new DefaultListableBeanFactory();
+        var reader = new AnnotatedBeanDefinitionReader(registry);
+        int registered = 0;
+        for (String name : ImportCandidates.load(AutoConfiguration.class, own.getClassLoader())) {
+            if (!name.startsWith("org.frostnova.")) continue;
+            Class<?> type = ClassUtils.resolveClassName(name, own.getClassLoader());
+            if (!location(type).equals(location(own))) continue;
+            reader.register(type);
+            registered++;
+        }
+        assertTrue(registered > 0, "类路径上的自动装配清单里没有本插件的");
+        var configuration = new ConfigurationClassPostProcessor();
+        configuration.setEnvironment(new StandardEnvironment());
+        configuration.setBeanClassLoader(own.getClassLoader());
+        configuration.postProcessBeanDefinitionRegistry(registry);
+        return Arrays.stream(registry.getBeanNamesForType(ConfigUiPermissionProvider.class, true, false))
+                .<Class<?>>map(bean -> registry.getType(bean, false)).toList();
     }
 
     private static List<String> routes(Access access) {

@@ -43,10 +43,23 @@ import java.util.Set;
  *       接口的请求体不是这样时启动失败——不许有「登记了按主播限制、实际没人核」的接口。</li>
  * </ul>
  *
+ * <h2>只许发到这位主播自己的通道（{@link Permission#ownChannelOnly ownChannelOnly}）</h2>
+ * 往某个推送通道发东西的接口（试发一份报告之类），除了主播是本人名下的，还要通道也是这位主播的。
+ * 给申报加上这个标记（{@link Permission#toOwnChannelOnly()}），核心在放行成员之前再核一步：
+ * 查询参数 {@code pushPlatform}（推送平台，例如 {@code qq-onebot}）、{@code type}
+ * （通道类型的代码，即 {@link org.frostnova.nova.core.enums.PushTargetType} 的 {@code code}：好友 0、群 1）、
+ * {@code num}（群号或好友号）合起来，必须是这位主播在推送配置里已保存的一个通道（主播或通道暂停的也算）。
+ * 不是、缺了哪一个或格式不对，一律回 403「只能发送到这位主播自己的通道」。管理员不受这一步限制。
+ * <p>
+ * 这三个查询参数名是约定，接口要从同名参数读通道。标记只能加在按路径取主播（{@link Subject#PATH PATH}）的
+ * STREAMER 档上，加在别处时这条申报被判为写错，启动失败。
+ *
  * <h2>启动时的核对</h2>
  * <ul>
  *   <li>申报了核心表里已有的接口，或两处申报了同一个接口：启动失败，报错写明申报类与那一条。</li>
  *   <li>申报的路径在未登录可用的公开名单上：启动失败。插件的申报不能让一个接口变成未登录可用。</li>
+ *   <li><b>只能申报自己的接口</b>：处理这条路径的控制器必须与申报类出自同一个程序包文件（从目录运行时是同一个类目录）。
+ *       给别的插件的接口申报，启动失败，报错写明申报类、那一条与实际处理它的类。</li>
  *   <li>申报的接口在运行中找不到（路径写错、接口已删）：告警写明是哪一条，不拦启动，这条申报不起作用。</li>
  *   <li>主播在请求体里、请求体却核不了：启动失败。</li>
  * </ul>
@@ -60,13 +73,20 @@ public interface ConfigUiPermissionProvider {
 
     /**
      * 一条申报
-     * @param method  HTTP 方法，大写，例如 {@code GET}；{@code HEAD} 按 {@code GET} 判，不单独申报
-     * @param path    路径模式，与 {@code @*Mapping} 里写的相同、连同类上的前缀，例如 {@code /config/api/x/{num}}
-     * @param access  访问档
-     * @param subject 主播取法；只有 STREAMER 档带，其余为 {@link Subject#NONE NONE}
+     * @param method         HTTP 方法，大写，例如 {@code GET}；{@code HEAD} 按 {@code GET} 判，不单独申报
+     * @param path           路径模式，与 {@code @*Mapping} 里写的相同、连同类上的前缀，例如 {@code /config/api/x/{num}}
+     * @param access         访问档
+     * @param subject        主播取法；只有 STREAMER 档带，其余为 {@link Subject#NONE NONE}
+     * @param ownChannelOnly 还要核查询参数 {@code pushPlatform}、{@code type}、{@code num} 指的通道是这位主播的，
+     *                       见接口说明里「只许发到这位主播自己的通道」；只能用在 STREAMER 档、按路径取主播的申报上
      */
-    record Permission(String method, String path, Access access, Subject subject) {
+    record Permission(String method, String path, Access access, Subject subject, boolean ownChannelOnly) {
         private static final Set<String> METHODS = Set.of("GET", "POST", "PUT", "PATCH", "DELETE");
+
+        /** 不带通道标记的一条申报 */
+        public Permission(String method, String path, Access access, Subject subject) {
+            this(method, path, access, subject, false);
+        }
 
         public Permission {
             if (method == null || !METHODS.contains(method)) {
@@ -85,6 +105,20 @@ public interface ConfigUiPermissionProvider {
             if (subject == Subject.PATH && !(path.contains("{platform}") && path.contains("{uid}"))) {
                 throw new IllegalArgumentException("「" + method + " " + path + "」按路径取主播，路径模式里却没有 {platform} 与 {uid}");
             }
+            if (ownChannelOnly && !(access == Access.STREAMER && subject == Subject.PATH)) {
+                throw new IllegalArgumentException("「" + method + " " + path + "」标了只许发到这位主播自己的通道，"
+                        + "这个标记只能用在按路径取主播的 STREAMER 档上，核心要从路径里认出是哪位主播的通道（现为 "
+                        + access + "/" + subject + "）");
+            }
+        }
+
+        /**
+         * 同一条申报，再要求查询参数指的通道是这位主播的
+         * @return 带通道标记的一条
+         * @throws IllegalArgumentException 本条不是按路径取主播的 STREAMER 档
+         */
+        public Permission toOwnChannelOnly() {
+            return new Permission(method, path, access, subject, true);
         }
 
         public static Permission everyone(String method, String path) {

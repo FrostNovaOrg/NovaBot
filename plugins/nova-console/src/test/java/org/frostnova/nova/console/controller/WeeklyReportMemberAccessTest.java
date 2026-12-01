@@ -1,5 +1,6 @@
 package org.frostnova.nova.console.controller;
 
+import org.frostnova.nova.console.ConsolePluginPermissions;
 import org.frostnova.nova.core.plugin.console.ConfigUiAccount;
 import com.alibaba.fastjson2.JSONObject;
 import org.frostnova.nova.core.config.NovaCoreProperties;
@@ -39,7 +40,8 @@ class WeeklyReportMemberAccessTest {
         when(reports.trial(anyString(), anyLong(), any())).thenReturn(JSONObject.of("code", 0));
         var platforms = mock(org.frostnova.nova.core.datasource.DataSourceServiceRegistry.class);
         when(platforms.platforms()).thenReturn(List.of("bilibili"));
-        var gate = new ConfigUiApiInterceptor(mock(ConfigUiAuthService.class), properties, platforms);
+        var gate = new ConfigUiApiInterceptor(mock(ConfigUiAuthService.class), properties, platforms,
+                ConfigUiPermissions.merge(List.of(new ConsolePluginPermissions())));
         mvc = MockMvcBuilders.standaloneSetup(new WeeklyReportPushController(reports)).addInterceptors(gate).build();
     }
 

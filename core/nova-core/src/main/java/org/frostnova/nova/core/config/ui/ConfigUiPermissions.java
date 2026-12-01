@@ -15,12 +15,22 @@ import java.util.Map;
 /**
  * Permissions for the method and path pattern selected by Spring MVC.
  * <p>
- * 核心的接口登记在下面这张表里；插件的接口由插件经 {@link ConfigUiPermissionProvider} 自己申报，
+ * 核心只在下面这张表里登记核心自己的控制器；插件的接口由插件经 {@link ConfigUiPermissionProvider} 自己申报，
  * 启动时用 {@link #merge} 合成一张（见 {@link ConfigUiPermissionConfiguration}）。没登记的一律只给管理员。
  * 各档的含义见 {@link ConfigUiPermissionProvider}。
  */
 public final class ConfigUiPermissions {
-    public record Rule(Access access, Subject subject) { }
+    /**
+     * 一个接口的判法
+     * @param access         访问档
+     * @param subject        主播取法
+     * @param ownChannelOnly 成员还要把查询参数指的通道核成这位主播的，见 {@link ConfigUiPermissionProvider.Permission#ownChannelOnly}
+     */
+    public record Rule(Access access, Subject subject, boolean ownChannelOnly) {
+        public Rule(Access access, Subject subject) {
+            this(access, subject, false);
+        }
+    }
     private static final Rule DEFAULT = new Rule(Access.ADMIN, Subject.NONE);
     private static final Map<String, Rule> CORE;
     static {
@@ -52,37 +62,9 @@ public final class ConfigUiPermissions {
         add(entries, Access.EVERYONE, Subject.NONE, "GET /config/api/platforms");
         add(entries, Access.EVERYONE, Subject.NONE, "GET /config/api/session-check");
         add(entries, Access.EVERYONE, Subject.NONE, "GET /config/api/setup/state");
-        add(entries, Access.EVERYONE, Subject.NONE, "GET /config/api/handlers");
-        add(entries, Access.EVERYONE, Subject.NONE, "GET /config/api/templates");
         add(entries, Access.STREAMER, Subject.PATH, "GET /config/api/datasource/users/{platform}/{uid}");
         add(entries, Access.STREAMER, Subject.PATH, "GET /config/api/datasource/users/{platform}/{uid}/version");
         add(entries, Access.STREAMER, Subject.PATH, "POST /config/api/datasource/users/{platform}/{uid}");
-        add(entries, Access.STREAMER, Subject.PATH, "GET /config/api/streamers/{platform}/{uid}");
-        add(entries, Access.STREAMER, Subject.PATH, "POST /config/api/streamers/{platform}/{uid}/assistant/ask");
-        add(entries, Access.STREAMER, Subject.PATH, "GET /config/api/streamers/{platform}/{uid}/assistant/state");
-        add(entries, Access.STREAMER, Subject.PATH, "GET /config/api/streamers/{platform}/{uid}/assistant/memos");
-        add(entries, Access.STREAMER, Subject.PATH, "POST /config/api/streamers/{platform}/{uid}/assistant/memos");
-        add(entries, Access.STREAMER, Subject.PATH, "PUT /config/api/streamers/{platform}/{uid}/assistant/memos/{id}");
-        add(entries, Access.STREAMER, Subject.PATH, "DELETE /config/api/streamers/{platform}/{uid}/assistant/memos");
-        add(entries, Access.STREAMER, Subject.PATH, "DELETE /config/api/streamers/{platform}/{uid}/assistant/memos/{id}");
-        add(entries, Access.STREAMER, Subject.PATH, "GET /config/api/streamers/{platform}/{uid}/insights");
-        add(entries, Access.STREAMER, Subject.PATH, "GET /config/api/streamers/{platform}/{uid}/audience");
-        add(entries, Access.STREAMER, Subject.PATH, "GET /config/api/streamers/{platform}/{uid}/calendar");
-        add(entries, Access.STREAMER, Subject.PATH, "GET /config/api/streamers/{platform}/{uid}/fans");
-        add(entries, Access.STREAMER, Subject.PATH, "GET /config/api/streamers/{platform}/{uid}/sessions");
-        add(entries, Access.STREAMER, Subject.PATH, "GET /config/api/streamers/{platform}/{uid}/trend");
-        add(entries, Access.STREAMER, Subject.PATH, "GET /config/api/streamers/{platform}/{uid}/start-slots");
-        add(entries, Access.STREAMER, Subject.PATH, "GET /config/api/streamers/{platform}/{uid}/weekly-report");
-        add(entries, Access.STREAMER, Subject.PATH, "GET /config/api/streamers/{platform}/{uid}/live");
-        add(entries, Access.STREAMER, Subject.PATH, "GET /config/api/streamers/{platform}/{uid}/sessions/{start}/report");
-        add(entries, Access.STREAMER, Subject.QUERY, "GET /config/api/streamer/name");
-        add(entries, Access.STREAMER, Subject.LOOKUP, "POST /config/api/streamer/lookup");
-        add(entries, Access.STREAMER, Subject.SUBSCRIPTION, "POST /config/api/state/subscription");
-        add(entries, Access.STREAMER, Subject.PATH, "GET /config/api/weekly-report/{platform}/{uid}/status");
-        add(entries, Access.STREAMER, Subject.PATH, "POST /config/api/weekly-report/{platform}/{uid}/preview");
-        add(entries, Access.STREAMER, Subject.PATH, "POST /config/api/weekly-report/{platform}/{uid}/trial");
-        add(entries, Access.STREAMER, Subject.PATH, "GET /config/api/live-report/{platform}/{uid}/latest");
-        add(entries, Access.STREAMER, Subject.PATH, "POST /config/api/live-report/{platform}/{uid}/send-latest");
         add(entries, Access.ADMIN, Subject.NONE, "POST /config/api/auth/agreement/accept");
         add(entries, Access.ADMIN, Subject.NONE, "POST /config/api/auth/agreement/revoke");
         add(entries, Access.ADMIN, Subject.NONE, "GET /config/api/auth/totp/setup");
@@ -130,20 +112,7 @@ public final class ConfigUiPermissions {
         add(entries, Access.ADMIN, Subject.NONE, "GET /config/api/engineering-log");
         add(entries, Access.ADMIN, Subject.NONE, "GET /config/api/timeline/days");
         add(entries, Access.FILTERED, Subject.NONE, "GET /config/api/timeline");
-        add(entries, Access.ADMIN, Subject.NONE, "POST /config/api/push/toggle");
-        add(entries, Access.ADMIN, Subject.NONE, "POST /config/api/templates");
-        add(entries, Access.ADMIN, Subject.NONE, "POST /config/api/state/command");
-        add(entries, Access.ADMIN, Subject.NONE, "POST /config/api/state/commands");
-        add(entries, Access.ADMIN, Subject.NONE, "POST /config/api/state/revenue");
-        add(entries, Access.ADMIN, Subject.NONE, "POST /config/api/state/quiet");
         add(entries, Access.ADMIN, Subject.NONE, "POST /config/api/state/copy-to-official-group");
-        add(entries, Access.ADMIN, Subject.NONE, "POST /config/api/state/binding");
-        add(entries, Access.ADMIN, Subject.NONE, "GET /config/api/analytics");
-        add(entries, Access.ADMIN, Subject.NONE, "GET /config/api/analytics/sessions");
-        add(entries, Access.FILTERED, Subject.NONE, "GET /config/api/streamers");
-        add(entries, Access.FILTERED, Subject.NONE, "GET /config/api/state");
-        add(entries, Access.FILTERED, Subject.NONE, "GET /config/api/push-history");
-        add(entries, Access.FILTERED, Subject.NONE, "GET /config/api/at-all/quota");
         add(entries, Access.ADMIN, Subject.NONE, "GET /config/api/bot/targets");
         add(entries, Access.ADMIN, Subject.NONE, "POST /config/api/bot/targets/refresh");
         add(entries, Access.FILTERED, Subject.NONE, "GET /config/api/bot/targets/lookup");
@@ -155,14 +124,16 @@ public final class ConfigUiPermissions {
         add(entries, Access.ADMIN, Subject.NONE, "POST /config/api/assistant/acknowledge");
         CORE = Collections.unmodifiableMap(entries);
     }
-    private static final ConfigUiPermissions CORE_ONLY = new ConfigUiPermissions(CORE, Map.of());
+    private static final ConfigUiPermissions CORE_ONLY = new ConfigUiPermissions(CORE, Map.of(), Map.of());
 
     private final Map<String, Rule> entries;
     private final Map<String, String> declaredBy;
+    private final Map<String, Class<?>> declaringTypes;
 
-    private ConfigUiPermissions(Map<String, Rule> entries, Map<String, String> declaredBy) {
+    private ConfigUiPermissions(Map<String, Rule> entries, Map<String, String> declaredBy, Map<String, Class<?>> declaringTypes) {
         this.entries = Collections.unmodifiableMap(entries);
         this.declaredBy = Collections.unmodifiableMap(declaredBy);
+        this.declaringTypes = Collections.unmodifiableMap(declaringTypes);
     }
 
     private static void add(Map<String, Rule> entries, Access access, Subject subject, String endpoint) {
@@ -180,14 +151,17 @@ public final class ConfigUiPermissions {
      * <p>
      * 插件不能申报核心表里已有的接口，两处也不能申报同一个接口，申报的路径不能在未登录可用的公开名单上；
      * 遇到就抛 {@link IllegalStateException}，报错写明申报类与那一条，启动随之失败。
+     * 申报的是不是申报者自己的接口，要对照实际装上的处理器才答得出，由 {@link ConfigUiPermissionCheck} 在启动时核。
      * @param providers 各插件的申报
      * @return 合成后的表
      */
     public static ConfigUiPermissions merge(Collection<? extends ConfigUiPermissionProvider> providers) {
         var entries = new LinkedHashMap<>(CORE);
         var declaredBy = new LinkedHashMap<String, String>();
+        var declaringTypes = new LinkedHashMap<String, Class<?>>();
         for (var provider : providers) {
-            String source = ClassUtils.getUserClass(provider).getName();
+            Class<?> type = ClassUtils.getUserClass(provider);
+            String source = type.getName();
             java.util.List<ConfigUiPermissionProvider.Permission> declared;
             try {
                 declared = provider.permissions();
@@ -211,10 +185,11 @@ public final class ConfigUiPermissions {
                     throw new IllegalStateException("控制台接口权限申报冲突：「" + key + "」"
                             + (earlier.equals(source) ? "在 " + source + " 里申报了两次" : "被 " + earlier + " 与 " + source + " 重复申报"));
                 }
-                entries.put(key, new Rule(permission.access(), permission.subject()));
+                declaringTypes.put(key, type);
+                entries.put(key, new Rule(permission.access(), permission.subject(), permission.ownChannelOnly()));
             }
         }
-        return new ConfigUiPermissions(entries, declaredBy);
+        return new ConfigUiPermissions(entries, declaredBy, declaringTypes);
     }
 
     /** 合成后的全部登记：键为「方法 + 空格 + 路径模式」 */
@@ -222,6 +197,13 @@ public final class ConfigUiPermissions {
 
     /** 插件申报的那几条：键 → 申报类的类名 */
     public Map<String, String> declarations() { return declaredBy; }
+
+    /**
+     * 申报这一条的类，启动时据它核对申报的是不是申报者自己的接口（见 {@link ConfigUiPermissionCheck}）
+     * @param key 方法 + 空格 + 路径模式
+     * @return 申报类；核心登记的与没登记的为 {@code null}
+     */
+    public Class<?> declaringType(String key) { return declaringTypes.get(key); }
 
     public Rule rule(HttpServletRequest request) {
         String method = request.getMethod().equals("HEAD") ? "GET" : request.getMethod();
