@@ -2,6 +2,9 @@ package org.frostnova.nova.core.config;
 
 import lombok.extern.slf4j.Slf4j;
 import org.frostnova.nova.core.config.ui.SensitiveFields;
+import org.frostnova.nova.core.plugin.console.RetiredConfigurationKeyContributor;
+import org.frostnova.nova.core.plugin.console.RetiredConfigurationKeyContributor.MovedSection;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.context.event.ApplicationReadyEvent;
 import org.springframework.context.event.EventListener;
 import org.springframework.core.env.ConfigurableEnvironment;
@@ -10,10 +13,12 @@ import org.springframework.core.env.Environment;
 import org.springframework.core.env.PropertySource;
 import org.springframework.stereotype.Component;
 
+import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.HashMap;
 import java.util.HashSet;
-import java.util.List;
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
@@ -27,7 +32,7 @@ import java.util.Set;
  * 而它管的往往正是「机器人怎么才算被叫到」这类每天都在用的行为，
  * 等到发现时已经对着一个不生效的开关调了很久。
  * <p>
- * 可以在这里为撤项登记一条启动提醒。<b>只是提醒，不改任何值</b>，
+ * 核心在这里登记自己的撤项，插件通过 {@link RetiredConfigurationKeyContributor} 申报。<b>只是提醒，不改任何值</b>，
  * 也不替使用者去动他的配置文件。
  *
  * <h2>加一项要写什么</h2>
@@ -50,16 +55,6 @@ public class RetiredConfigurationKeyCheck {
                 "命令不再靠前缀触发：群里 @ 机器人后接命令名，私聊直接发命令名。这一行已不起作用，可以删掉");
         RETIRED.put("novabot.core.command.prefix",
                 "命令不再靠前缀触发：群里 @ 机器人后接命令名，私聊直接发命令名。这一行已不起作用，可以删掉");
-        RETIRED.put("novabot.bilibili.bilibili-thread.max-pool-size",
-                "B 站这一池是定时调度器，只按「核心线程数」（core-pool-size）那一项开线程。这一行从来没起过作用，可以删掉");
-        RETIRED.put("novabot.bilibili.bilibili-thread.queue-capacity",
-                "B 站这一池是定时调度器，只按「核心线程数」（core-pool-size）那一项开线程。这一行从来没起过作用，可以删掉");
-        RETIRED.put("novabot.bilibili.bilibili-thread.keep-alive-seconds",
-                "B 站这一池是定时调度器，只按「核心线程数」（core-pool-size）那一项开线程。这一行从来没起过作用，可以删掉");
-        RETIRED.put("novabot.bilibili.ranking.top-n",
-                "群内排行榜命令已取消。本场榜单可看「直播报告」，这一行可以删掉");
-        RETIRED.put("novabot.bilibili.ranking.height-limit",
-                "群内排行榜命令已取消。本场榜单可看「直播报告」，这一行可以删掉");
         RETIRED.put("novabot.assistant.monthly-budget-yuan",
                 "助手总额度按自然周计算，请用「每周金额上限」（novabot.assistant.weekly-budget-yuan）设置");
         RETIRED.put("novabot.assistant.daily-questions-per-account",
@@ -70,31 +65,49 @@ public class RetiredConfigurationKeyCheck {
                 "每个聊天共用所问主播的额度，请用「每位主播每日金额上限」和「每位主播每周金额上限」设置");
     }
 
-    /**
-     * 5.3 挪过位的配置节：根键改成 {@code novabot:} 后仍写在旧位置的节
-     * <p>
-     * 旧前缀 → [挪到哪，叶名怎么改（叶名不变时是空串）]。
-     * 现码没有任何兼容读法，写在旧位置就静默不读——告警收件人、NapCat 代登录设置会悄悄落回默认值，启动却不响。这里只提醒，不替使用者改配置文件。
-     */
-    private static final Map<String, String[]> MOVED_SECTIONS = new LinkedHashMap<>();
-
-    static {
-        MOVED_SECTIONS.put("novabot.core.alert.qq-", new String[]{
-                "novabot.adapter.onebot.alert.",
-                "叶名 qq-platform 改 platform、qq-type 改 type、qq-num 改 num"});
-        MOVED_SECTIONS.put("novabot.core.config-ui.napcat.", new String[]{
-                "novabot.adapter.onebot.napcat.", ""});
-    }
-
     private final Environment environment;
+    private final Map<String, String> retiredKeys = new LinkedHashMap<>(RETIRED);
+    private final List<String> retiredPrefixes = new ArrayList<>(List.of("novabot.core.event-stream."));
+    private final List<MovedSection> movedSections = new ArrayList<>();
 
     public RetiredConfigurationKeyCheck(Environment environment) {
+        this(environment, Map.of());
+    }
+
+    @Autowired
+    public RetiredConfigurationKeyCheck(Environment environment,
+                                        Map<String, RetiredConfigurationKeyContributor> contributors) {
         this.environment = environment;
+        // 按 Bean 名记来源，即使两个插件用同一个申报类也能指出是哪两份。
+        Map<String, String> owners = new HashMap<>();
+        retiredKeys.keySet().forEach(key -> owners.put(key, "核心"));
+        retiredPrefixes.forEach(prefix -> owners.put(prefix, "核心"));
+        contributors.forEach((owner, contributor) -> {
+            contributor.retiredKeys().forEach((key, hint) -> {
+                claim(owners, key, owner);
+                retiredKeys.put(key, hint);
+            });
+            for (String prefix : contributor.retiredPrefixes()) {
+                claim(owners, prefix, owner);
+                retiredPrefixes.add(prefix);
+            }
+            for (MovedSection section : contributor.movedSections()) {
+                claim(owners, section.oldPrefix(), owner);
+                movedSections.add(section);
+            }
+        });
+    }
+
+    private static void claim(Map<String, String> owners, String oldName, String owner) {
+        String previous = owners.putIfAbsent(oldName, owner);
+        if (previous != null) {
+            throw new IllegalStateException("退役配置重复申报：" + oldName + "（" + previous + " 与 " + owner + "）");
+        }
     }
 
     @EventListener(ApplicationReadyEvent.class)
     public void check() {
-        for (Map.Entry<String, String> entry : RETIRED.entrySet()) {
+        for (Map.Entry<String, String> entry : retiredKeys.entrySet()) {
             // 留空的写法（形如「prefix:」）绑出来是空串而不是 null，同样算「这一行还在」
             if (entry.getValue() != null && environment.getProperty(entry.getKey()) != null) {
                 log.warn("配置项 {} 已撤销: {}", entry.getKey(), entry.getValue());
@@ -102,14 +115,14 @@ public class RetiredConfigurationKeyCheck {
         }
         legacyRootHint(environment).ifPresent(log::warn);
         warnMovedSections();
-        warnRetiredEventSettings();
+        warnRetiredPrefixes();
     }
 
-    private void warnRetiredEventSettings() {
+    private void warnRetiredPrefixes() {
         if (!(environment instanceof ConfigurableEnvironment configurable)) {
             return;
         }
-        for (String prefix : List.of("novabot.core.event-stream.", "novabot.bilibili.event-stream.")) {
+        for (String prefix : retiredPrefixes) {
             boolean present = configurable.getPropertySources().stream()
                     .filter(source -> source instanceof EnumerablePropertySource<?>)
                     .flatMap(source -> Arrays.stream(((EnumerablePropertySource<?>) source).getPropertyNames()))
@@ -121,7 +134,7 @@ public class RetiredConfigurationKeyCheck {
     }
 
     /**
-     * 5.3 挪过位的配置节还写在旧位置时，每节给使用者的那一句话
+     * 配置节还写在旧位置时，每节给使用者的迁移提醒
      * <p>
      * 扫法照 {@link #legacyRootHint}：遍历可枚举属性源、去重计数、只数不贴键与值；
      * 值只用来认出开关，开关不算口令。每节至多一行。
@@ -130,10 +143,10 @@ public class RetiredConfigurationKeyCheck {
         if (!(environment instanceof ConfigurableEnvironment configurable)) {
             return;
         }
-        for (Map.Entry<String, String[]> section : MOVED_SECTIONS.entrySet()) {
-            String oldPrefix = section.getKey();
-            String newPrefix = section.getValue()[0];
-            String renameNote = section.getValue()[1];
+        for (MovedSection section : movedSections) {
+            String oldPrefix = section.oldPrefix();
+            String newPrefix = section.newPrefix();
+            String renameNote = section.renameNote();
             Set<String> names = new HashSet<>();
             boolean secret = false;
             for (PropertySource<?> source : configurable.getPropertySources()) {

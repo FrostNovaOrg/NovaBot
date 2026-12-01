@@ -98,7 +98,6 @@ nova-onebot-adapter org.frostnova.nova.core.config.ui.auth.TotpGenerator
 nova-onebot-adapter org.frostnova.nova.core.lang.SecureToken
 nova-onebot-adapter org.frostnova.nova.core.lang.StringUtil
 nova-onebot-adapter org.frostnova.nova.core.properties.LogProperties
-nova-onebot-adapter org.frostnova.nova.core.properties.NovaBotPrefixes
 nova-onebot-adapter org.frostnova.nova.core.protocol.StandbyPhases
 nova-onebot-adapter org.frostnova.nova.core.sender.NovaMessageSender
 nova-onebot-adapter org.frostnova.nova.core.service.NovaSenderService

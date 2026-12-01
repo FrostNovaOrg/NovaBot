@@ -6,6 +6,7 @@ import ch.qos.logback.classic.spi.ILoggingEvent;
 import ch.qos.logback.core.read.ListAppender;
 import org.slf4j.LoggerFactory;
 import org.frostnova.nova.bilibili.config.BilibiliConfigurationGroups;
+import org.frostnova.nova.bilibili.config.BilibiliRetiredConfigurationKeys;
 import org.frostnova.nova.bilibili.config.NovaBilibiliProperties;
 import org.frostnova.nova.bilibili.config.NovaBilibiliThreadPoolConfig;
 import org.frostnova.nova.core.config.NovaCoreProperties;
@@ -56,7 +57,7 @@ class BilibiliSchedulerSettingsTest {
 
     // Loaded explicitly by this test, outside the console plugin's component scan.
     @EnableConfigurationProperties(NovaBilibiliProperties.class)
-    @Import({RetiredConfigurationKeyCheck.class, NovaBilibiliThreadPoolConfig.class})
+    @Import({RetiredConfigurationKeyCheck.class, BilibiliRetiredConfigurationKeys.class, NovaBilibiliThreadPoolConfig.class})
     static class StartupConfiguration {}
 
     // 抓升级后旧行导致启动报错，或核心线程数无法绑定的故障。

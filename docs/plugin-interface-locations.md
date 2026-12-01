@@ -4,6 +4,8 @@
 
 ## console
 
+插件可注册 `org.frostnova.nova.core.plugin.console.RetiredConfigurationKeyContributor` Bean，申报撤销的键及提醒文字、撤销的前缀，以及迁移配置节的新旧前缀和叶子键改名说明。装有该插件时，核心会在启动完成后对命中的旧配置发出提醒。
+
 | 旧全限定名 | 新全限定名 |
 | --- | --- |
 | `org.frostnova.nova.core.config.ui.BotConnectionContributor` | `org.frostnova.nova.core.plugin.console.BotConnectionContributor` |
