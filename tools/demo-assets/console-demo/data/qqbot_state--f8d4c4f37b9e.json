@@ -1,0 +1,17 @@
+{
+	"appId":"",
+	"claimCodeActive":false,
+	"claimedAdmins":[],
+	"configured":false,
+	"connection":{
+		"level":"OFF",
+		"summary":"尚未配置 QQ 官方机器人凭据"
+	},
+	"groups":[],
+	"intervalMillis":2000,
+	"refreshId":"740e8010-4b7b-4419-8ea4-cf5b898ce701",
+	"refreshResults":[],
+	"refreshing":false,
+	"secretMasked":"",
+	"success":true
+}

@@ -137,6 +137,25 @@
 					"key":"菜单"
 				}
 			]
+		},
+		{
+			"aliases":[
+				"问数"
+			],
+			"available":false,
+			"category":"数据查询",
+			"channelScoped":false,
+			"description":"向智能助手问直播数据",
+			"disableable":true,
+			"groupOnly":false,
+			"name":"问",
+			"requiresAdmin":false,
+			"usage":"〈问题〉",
+			"usages":[
+				{
+					"key":"问"
+				}
+			]
 		}
 	],
 	"incomplete":[],
@@ -160,7 +179,9 @@
 			],
 			"configured":true,
 			"disabled":[],
-			"menuHidden":[],
+			"menuHidden":[
+				"问"
+			],
 			"menuNotes":{},
 			"num":990000000301,
 			"platform":"qq-onebot",
@@ -195,7 +216,9 @@
 			],
 			"configured":true,
 			"disabled":[],
-			"menuHidden":[],
+			"menuHidden":[
+				"问"
+			],
 			"menuNotes":{},
 			"num":990000000302,
 			"platform":"qq-onebot",
@@ -226,7 +249,9 @@
 			],
 			"configured":true,
 			"disabled":[],
-			"menuHidden":[],
+			"menuHidden":[
+				"问"
+			],
 			"menuNotes":{},
 			"num":990000000303,
 			"platform":"qq-onebot",
@@ -256,7 +281,8 @@
 				"动态@我",
 				"启用命令",
 				"开播@我",
-				"禁用命令"
+				"禁用命令",
+				"问"
 			],
 			"menuNotes":{},
 			"num":990000000502,

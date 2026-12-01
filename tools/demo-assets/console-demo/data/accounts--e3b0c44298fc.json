@@ -1,0 +1,15 @@
+{
+	"accounts":[
+		{
+			"createdAt":"2026-12-01T05:58:27.079721Z",
+			"displayName":"本地管理员",
+			"everEnabled":true,
+			"id":"local-admin",
+			"role":"ADMIN",
+			"status":"ENABLED",
+			"streamers":[]
+		}
+	],
+	"managementUri":"",
+	"success":true
+}

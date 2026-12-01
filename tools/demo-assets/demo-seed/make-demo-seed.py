@@ -224,6 +224,8 @@ def extra_files(now, sessions):
             text=('好听！', '欢迎来到演示直播间', '再来一首', '晚安')[i % 4], type='DANMU', recovered=False))
             for i, (at, uid) in enumerate(zip(times, viewers))) + '\n'
     state = json.loads((Path(__file__).parent / 'state.demo.json').read_text())
+    state['StreamerProfile'] = {f"{user['platform']}:{user['uid']}":
+        dict(uname=user['uname'], roomId=user['roomId']) for user in USERS}
     state['passkey'] = {f'demo-not-a-real-credential-{i}': dict(
         name=f'演示通行密钥·{name}', publicKey='DEMO-NOT-A-REAL-PUBLIC-KEY', algorithm=-7,
         signCount=i, createdAt=(now - timedelta(days=20 + i)).astimezone().isoformat(),
@@ -247,6 +249,16 @@ def extra_files(now, sessions):
         num=IDENTITIES['groups'][age % 2], summary=f'演示推送·{name}', fail=age == 1)
         for age, offset, name in ((3, 50, '开播通知'), (2, 47, '直播报告'),
                                   (0, 45, '运营周报'), (1, 40, '动态发送失败'))])
+    files['outbox-replay.json'] = pretty(dict(firstConversationId=IDENTITIES['outboxConversations'][0], conversations=[
+        dict(name='演示会话·星光通知', remark='演示设备收取通知',
+             enabled=True, dailyLimit=20, records=[
+                 dict(kind='LIVE_ON', status='SENT', text='演示主播小星开播了', note='演示设备已发送'),
+                 dict(kind='DYNAMIC', status='FAILED', text='演示主播小星发布了新动态', note='演示设备暂时不可用'),
+                 dict(kind='LIVE_REPORT', status='PENDING', text='演示主播小星的直播报告')]),
+        dict(name='演示会话·旧通知', remark='已停止接收新通知',
+             enabled=False, dailyLimit=0, records=[
+                 dict(kind='LIVE_OFF', status='SKIPPED', text='演示主播小星下播了', note='演示设备跳过旧通知')]),
+    ]))
     return files
 
 

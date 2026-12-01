@@ -1,0 +1,21 @@
+{
+	"conversations":[
+		{
+			"dailyLimit":20,
+			"enabled":true,
+			"id":990000000601,
+			"minIntervalSeconds":0,
+			"name":"演示会话·星光通知",
+			"remark":"演示设备收取通知"
+		},
+		{
+			"dailyLimit":0,
+			"enabled":false,
+			"id":990000000602,
+			"minIntervalSeconds":0,
+			"name":"演示会话·旧通知",
+			"remark":"已停止接收新通知"
+		}
+	],
+	"success":true
+}

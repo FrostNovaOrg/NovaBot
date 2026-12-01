@@ -24,7 +24,6 @@ import org.junit.jupiter.api.io.TempDir;
 import org.springframework.boot.SpringApplication;
 import org.springframework.boot.WebApplicationType;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
-import org.springframework.context.annotation.Configuration;
 import org.springframework.context.annotation.Import;
 import org.springframework.context.annotation.AnnotationConfigApplicationContext;
 import java.nio.file.Files;
@@ -55,7 +54,7 @@ class BilibiliSchedulerSettingsTest {
             """;
     @TempDir Path dir;
 
-    @Configuration(proxyBeanMethods = false)
+    // Loaded explicitly by this test, outside the console plugin's component scan.
     @EnableConfigurationProperties(NovaBilibiliProperties.class)
     @Import({RetiredConfigurationKeyCheck.class, NovaBilibiliThreadPoolConfig.class})
     static class StartupConfiguration {}

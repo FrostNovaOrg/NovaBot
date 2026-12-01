@@ -10,14 +10,21 @@ import net.bytebuddy.dynamic.loading.ClassReloadingStrategy;
 import org.frostnova.nova.adapter.onebot.exception.OneBotApiException;
 import org.frostnova.nova.adapter.onebot.http.OneBotHttpAdapter;
 import org.frostnova.nova.adapter.onebot.service.OneBotTargetDirectory;
+import org.frostnova.nova.adapter.outbox.OutboxConversations;
+import org.frostnova.nova.adapter.outbox.OutboxPluginAutoConfiguration;
+import org.frostnova.nova.adapter.outbox.OutboxRecord;
+import org.frostnova.nova.adapter.outbox.OutboxService;
 import org.frostnova.nova.adapter.qqbot.QqBotDirectory;
 import org.frostnova.nova.console.controller.StreamerController;
 import org.frostnova.nova.core.NovaCoreApplication;
 import org.frostnova.nova.core.alert.HealthAlertMonitor;
+import org.frostnova.nova.core.api.NovaApiTokenStore;
 import org.frostnova.nova.core.config.NovaCoreProperties;
+import org.frostnova.nova.core.config.ui.ConfigUiApiRemoteAccessController;
 import org.frostnova.nova.core.datasource.AbstractDataSource;
 import org.frostnova.nova.core.enums.PushTargetType;
 import org.frostnova.nova.core.model.Message;
+import org.frostnova.nova.core.plugin.console.ConfigUiAccount;
 import org.frostnova.nova.core.sender.NovaMessageSender;
 import org.frostnova.nova.core.sender.PushGate;
 import org.frostnova.nova.core.service.DefaultLiveDataService;
@@ -27,6 +34,7 @@ import org.frostnova.nova.core.service.WeeklyReportContentService;
 import org.frostnova.nova.core.service.WeeklyReportDeliveryService;
 import org.frostnova.nova.core.service.WeeklyReportDeliveryStore;
 import org.frostnova.nova.core.timeline.TimelineStore;
+import org.frostnova.nova.interact.auto.InteractStore;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.condition.EnabledIfSystemProperty;
 import org.mockito.internal.PremainAttachAccess;
@@ -43,6 +51,7 @@ import org.springframework.context.event.EventListener;
 import org.springframework.core.annotation.Order;
 import org.springframework.test.context.bean.override.convention.TestBean;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
+import org.springframework.test.util.ReflectionTestUtils;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 import org.springframework.web.context.WebApplicationContext;
@@ -51,12 +60,15 @@ import java.io.IOException;
 import java.io.UncheckedIOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.sql.DriverManager;
 import java.time.Clock;
+import java.time.Duration;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.time.LocalTime;
 import java.time.ZoneId;
 import java.util.List;
+import java.util.function.Supplier;
 
 import static net.bytebuddy.matcher.ElementMatchers.any;
 import static net.bytebuddy.matcher.ElementMatchers.isConstructor;
@@ -102,12 +114,14 @@ public class ConsoleDemoRecorderTest {
                             .on(named("snapshot").or(named("trimGapIntervals"))))
                     .make().load(DefaultLiveDataService.class.getClassLoader(), reloading);
 
-            // StreamerStatistics and the target directories get their clocks at construction.
+            // Set the recording clock before the services and directories are constructed.
             var clock = ConsoleDemoRecorderTest.class.getMethod("recordingClock");
-            for (Class<?> type : List.of(StreamerController.class, OneBotTargetDirectory.class, QqBotDirectory.class)) {
+            for (Class<?> type : List.of(StreamerController.class, OneBotTargetDirectory.class, QqBotDirectory.class,
+                    NovaApiTokenStore.class, OutboxPluginAutoConfiguration.class)) {
                 new ByteBuddy().redefine(type)
-                        .visit(MemberSubstitution.relaxed().method(isDeclaredBy(Clock.class).and(named("systemUTC")))
-                                .replaceWith(clock).on(isConstructor()))
+                        .visit(MemberSubstitution.relaxed().method(isDeclaredBy(Clock.class)
+                                        .and(named("systemUTC").or(named("systemDefaultZone"))))
+                                .replaceWith(clock).on(isConstructor().or(named("outboxService"))))
                         .visit(MemberSubstitution.relaxed().method(systemMillis).replaceWith(millis).on(any()))
                         .make().load(type.getClassLoader(), reloading);
             }
@@ -359,6 +373,11 @@ public class ConsoleDemoRecorderTest {
                     context.getBean(org.frostnova.nova.core.timeline.TimelineStore.class)).onApplicationReadyEvent();
         }
         replayPushes();
+        seedOutbox();
+        seedTokens();
+        // Do not enumerate the recording machine's network interfaces in the exported connection instructions.
+        ReflectionTestUtils.setField(context.getBean(ConfigUiApiRemoteAccessController.class), "lanAddresses",
+                (Supplier<List<String>>) List::of);
         // Restore chronological disk order after the real sender appended its events.
         try (var files = Files.list(Path.of("timeline"))) {
             for (Path file : files.toList()) {
@@ -367,7 +386,7 @@ public class ConsoleDemoRecorderTest {
                 Files.write(file, lines);
             }
         }
-        org.springframework.test.util.ReflectionTestUtils.invokeMethod(
+        ReflectionTestUtils.invokeMethod(
                 context.getBean(org.frostnova.nova.core.timeline.TimelineStore.class), "rebuildIndex");
         LocalDate day = LocalDate.now(clock);
         // Quiet hours are judged by LocalTime.now(); pin it too, or the recording depends on the hour it runs.
@@ -389,10 +408,27 @@ public class ConsoleDemoRecorderTest {
                 "/alert/channels", "/bot/console", "/handlers", "/login", "/pages", "/platforms", "/schema",
                 "/status", "/values", "/vocab", "/setup/bot", "/setup/state", "/datasource",
                 "/datasource/users", "/exec/notice", "/state", "/push-history", "/at-all/quota", "/templates",
-                "/timeline/days", "/streamers", "/report/layout-options", "/report/palettes")) {
+                "/timeline/days", "/streamers", "/report/layout-options", "/report/palettes", "/accounts",
+                "/api-tokens", "/api-tokens/remote-access", "/assistant/status", "/outbox/conversations", "/outbox/summary",
+                "/qqbot/state", "/qqbot/welcome")) {
             JSONObject body = capture(path);
             if (path.equals("/auth/passkeys")) assertEquals(2, body.getJSONArray("passkeys").size());
             if (path.equals("/streamers")) assertEquals(4, body.getJSONArray("streamers").size());
+        }
+        capture("/qqbot/state", "refresh", true);
+        capture("/outbox/records", "beforeId", 0);
+        for (var status : OutboxRecord.Status.values()) {
+            capture("/outbox/records", "beforeId", 0, "status", status);
+        }
+        JSONObject interaction = capture("/interact/danmaku/state");
+        for (Object raw : interaction.getJSONArray("rooms")) {
+            String uid = ((JSONObject) raw).getString("uid");
+            capture("/interact/danmaku/settings", "uid", uid);
+            capture("/interact/danmaku/limit", "uid", uid);
+            capture("/interact/danmaku/history", "uid", uid, "page", 1);
+            for (var outcome : InteractStore.Outcome.values()) {
+                capture("/interact/danmaku/history", "uid", uid, "page", 1, "outcome", outcome);
+            }
         }
         captureRequest("POST", "/report/preview", new JSONObject());
         for (long num : new long[]{990000000301L, 990000000302L, 990000000303L, 990000000502L})
@@ -562,6 +598,45 @@ public class ConsoleDemoRecorderTest {
             query[filters.length + 1] = page;
             capture(p + "/sessions", query);
         }
+    }
+
+    private void seedOutbox() throws Exception {
+        var seeds = JSON.parseObject(Files.readString(Path.of("outbox-replay.json")));
+        var conversations = context.getBean(OutboxConversations.class);
+        var outbox = context.getBean(OutboxService.class);
+        var user = JSON.parseArray(Files.readString(Path.of("datasource.json"))).getJSONObject(0);
+        var streamer = new OutboxRecord.Streamer(user.getString("platform"), user.getLong("uid"), user.getString("uname"));
+
+        // Initialize the real schema, then allocate conversation IDs from the reserved demo range.
+        conversations.list();
+        try (var db = DriverManager.getConnection("jdbc:sqlite:outbox/outbox.sqlite");
+             var allocate = db.prepareStatement("INSERT INTO sqlite_sequence(name, seq) VALUES ('conversations', ?)")) {
+            allocate.setLong(1, seeds.getLongValue("firstConversationId") - 1);
+            allocate.executeUpdate();
+        }
+        for (Object raw : seeds.getJSONArray("conversations")) {
+            JSONObject seed = (JSONObject) raw;
+            var conversation = conversations.create(seed.getString("name"), seed.getString("remark"),
+                    0, seed.getIntValue("dailyLimit"));
+            for (Object item : seed.getJSONArray("records")) {
+                JSONObject row = (JSONObject) item;
+                var kind = Message.PushKind.valueOf(row.getString("kind"));
+                var outcome = OutboxRecord.Status.valueOf(row.getString("status"));
+                var record = outbox.enqueue(conversation.id(), streamer, kind, row.getString("text")).get(0);
+                if (outcome == OutboxRecord.Status.PENDING) continue;
+                var claim = outbox.claim(record.id(), "演示设备");
+                outbox.receipt(record.id(), claim.claimNumber(), outcome, row.getString("note"));
+            }
+            if (!seed.getBooleanValue("enabled")) conversations.disable(conversation.id());
+        }
+    }
+
+    private void seedTokens() {
+        var tokens = context.getBean(NovaApiTokenStore.class);
+        // These credentials are generated only in the disposable application. Capture only their list metadata.
+        tokens.issue(ConfigUiAccount.LOCAL_ID, "演示令牌·通知取件", List.of("outbox:read", "outbox:deliver"), Duration.ofDays(90));
+        var old = tokens.issue(ConfigUiAccount.LOCAL_ID, "演示令牌·旧设备", List.of("outbox:read"), Duration.ofDays(30));
+        tokens.revoke(old.token().id());
     }
 
     private void replayPushes() throws Exception {

@@ -20,6 +20,7 @@
   const json = (body, status = 200) => new Response(JSON.stringify(body), {
     status, headers: {'Content-Type': 'application/json; charset=utf-8'},
   });
+  let qqbotIntervalForRefresh;
   let noticeTimer;
   const notice = text => {
     clearTimeout(noticeTimer);
@@ -31,7 +32,10 @@
     }
   };
 
-  window.addEventListener('hashchange', () => notice(message));
+  window.addEventListener('hashchange', () => {
+    qqbotIntervalForRefresh = undefined;
+    notice(message);
+  });
   window.addEventListener('pagehide', () => notice(message));
 
   // Keep both today's date and elapsed-time labels at the recording instant.
@@ -69,8 +73,8 @@
   };
 
   // These shapes follow the success branches of the corresponding controllers.
-  // No changes are retained in memory, localStorage, or the exported files.
-  async function write(path, url, options) {
+  // Writes do not persist. A save may also supply a value for its immediate follow-up read.
+  async function write(method, path, url, options) {
     notice(message);
     let body = {};
     try { body = JSON.parse(options.body || '{}'); } catch (_) { /* no JSON body */ }
@@ -124,6 +128,44 @@
       const {fetchedAt, stale, senders} = await (await read(row)).json();
       return json({success: true, fetchedAt, stale, senders});
     }
+    if (method === 'POST' && path === '/api-tokens/remote-access') {
+      const row = responses.get(key('GET', '/config/api' + path, ''));
+      const response = await read(row);
+      if (!response.ok) return response;
+      const state = await response.json();
+      const groups = state.groups.map(group => group.segment === body.segment ? {...group, open: body.open} : group);
+      return ok({...state, groups});
+    }
+    if (method === 'POST' && path === '/interact/danmaku/settings') {
+      const row = responses.get(key('GET', '/config/api' + path, new URLSearchParams({uid: body.uid})));
+      if (row && body.settings) return ok({settings: body.settings});
+    }
+    if (method === 'POST' && path === '/qqbot/welcome') return ok({enabled: body.enabled});
+    if (method === 'POST' && path === '/qqbot/interval') {
+      const intervalMillis = body.millis;
+      if (!Number.isInteger(intervalMillis)) return json({success: false, message: '请填写整数毫秒数'}, 400);
+      if (intervalMillis < 1000 || intervalMillis > 60000) {
+        return json({success: false, message: '发送间隔须为 1000 至 60000 毫秒'}, 400);
+      }
+      qqbotIntervalForRefresh = intervalMillis;
+      const result = {success: true, intervalMillis};
+      if (intervalMillis < 2000) {
+        result.warning = '每分钟 60 条只对做过个人认证或企业认证的机器人有效，没认证的超频会被拒';
+      }
+      return json(result);
+    }
+    if (method === 'POST' && (['/api-tokens', '/assistant/key', '/assistant/test', '/interact/danmaku/test',
+      '/qqbot/credentials', '/qqbot/admin-claims/code'].includes(path)
+      || (path === '/login/start' && body.id === 'bilibili-speaker'))) {
+      notice(deviceMessage);
+      return json({success: false, message: deviceMessage});
+    }
+    if (method === 'POST' && (['/outbox/conversations', '/assistant/acknowledge'].includes(path)
+      || /^\/outbox\/(records\/\d+\/(requeue|void)|conversations\/\d+\/disable)$/.test(path)
+      || /^\/api-tokens\/[^/]+\/revoke$/.test(path)
+      || /^\/qqbot\/(groups\/\d+\/remark|admin-claims\/\d+\/revoke)$/.test(path))) return ok();
+    if (method === 'PUT' && /^\/outbox\/conversations\/\d+$/.test(path)) return ok();
+    if (method === 'DELETE' && path === '/assistant/key') return ok();
     if (path === '/test-message') return ok({raw: []});
     if (['/push/toggle', '/datasource', '/templates', '/login/logout', '/state/command',
       '/state/revenue', '/state/quiet', '/state/subscription', '/auth/agreement/revoke'].includes(path)
@@ -170,9 +212,16 @@
             : {success: false, message: '还没有可发的直播报告'});
         }
         const row = responses.get(key(method, path, url.search));
+        if (row && path === '/config/api/qqbot/state' && !url.search && qqbotIntervalForRefresh !== undefined) {
+          // The interval form immediately refreshes the card after saving.
+          const intervalMillis = qqbotIntervalForRefresh;
+          qqbotIntervalForRefresh = undefined;
+          const response = await read(row);
+          return response.ok ? json({...await response.json(), intervalMillis}) : response;
+        }
         if (row) return read(row);
       } else if (['POST', 'PUT', 'DELETE'].includes(method)) {
-        const response = await write(path.slice('/config/api'.length), url, options);
+        const response = await write(method, path.slice('/config/api'.length), url, options);
         if (response) return response;
       }
     }

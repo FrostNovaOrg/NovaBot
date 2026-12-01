@@ -1,0 +1,11 @@
+{
+	"counts":{
+		"EXPIRED":0,
+		"FAILED":1,
+		"PENDING":1,
+		"SENDING":0,
+		"UNKNOWN":0
+	},
+	"pickupAlert":false,
+	"success":true
+}

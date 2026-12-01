@@ -24,6 +24,13 @@
 			"name":"演示群·休息室",
 			"num":990000000303,
 			"sender":"qq-onebot"
+		},
+		{
+			"configured":false,
+			"name":"演示会话·星光通知",
+			"num":990000000601,
+			"remark":"演示设备收取通知",
+			"sender":"outbox"
 		}
 	],
 	"senders":[
@@ -32,6 +39,20 @@
 			"friends":1,
 			"groups":3,
 			"sender":"qq-onebot",
+			"stale":false
+		},
+		{
+			"fetchedAt":"2026-10-19T04:00:00Z",
+			"friends":0,
+			"groups":1,
+			"sender":"outbox",
+			"stale":false
+		},
+		{
+			"fetchedAt":"2026-10-19T04:00:00Z",
+			"friends":0,
+			"groups":0,
+			"sender":"qq-official",
 			"stale":false
 		}
 	],

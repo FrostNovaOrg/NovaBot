@@ -1,12 +1,36 @@
 {
 	"pages":[
 		{
+			"displayName":"哔哩哔哩",
+			"icon":"",
+			"id":"bilibili",
+			"order":10,
+			"script":"bilibili.js",
+			"slot":"links"
+		},
+		{
 			"displayName":"今日",
 			"icon":"",
 			"id":"today",
 			"order":10,
 			"script":"today.js",
 			"slot":"home_card"
+		},
+		{
+			"displayName":"哔哩哔哩发言账号",
+			"icon":"",
+			"id":"bilibili-speaker",
+			"order":11,
+			"script":"bilibili-speaker.js",
+			"slot":"links"
+		},
+		{
+			"displayName":"主播",
+			"icon":"<circle cx=\"8\" cy=\"5.2\" r=\"2.6\"/><path d=\"M2.8 14c0-2.9 2.3-4.6 5.2-4.6s5.2 1.7 5.2 4.6\"/>",
+			"id":"streamers",
+			"order":15,
+			"script":"streamers.js",
+			"slot":"top"
 		},
 		{
 			"displayName":"推送",
@@ -17,11 +41,21 @@
 			"slot":"top"
 		},
 		{
-			"displayName":"主播",
-			"icon":"<circle cx=\"8\" cy=\"5.2\" r=\"2.6\"/><path d=\"M2.8 14c0-2.9 2.3-4.6 5.2-4.6s5.2 1.7 5.2 4.6\"/>",
-			"id":"streamers",
-			"order":30,
-			"script":"streamers.js",
+			"botLink":true,
+			"displayName":"QQ 官方机器人",
+			"icon":"",
+			"id":"qqbot",
+			"order":20,
+			"script":"qqbot.js",
+			"slot":"links"
+		},
+		{
+			"displayName":"外发箱",
+			"icon":"<path d=\"M2 10l2-6h8l2 6v3H2z\"/><path d=\"M2 10h4l1 1h2l1-1h4\"/>",
+			"id":"outbox",
+			"order":40,
+			"parent":"push",
+			"script":"outbox.js",
 			"slot":"top"
 		},
 		{
@@ -33,12 +67,13 @@
 			"slot":"setup_step"
 		},
 		{
-			"displayName":"哔哩哔哩",
-			"icon":"",
-			"id":"bilibili",
-			"order":100,
-			"script":"bilibili.js",
-			"slot":"links"
+			"displayName":"直播间互动",
+			"icon":"<path d=\"M2.5 3.5h11v7h-6l-3 2.5v-2.5h-2z\"/><line x1=\"5\" y1=\"6\" x2=\"11\" y2=\"6\"/><line x1=\"5\" y1=\"8.2\" x2=\"9\" y2=\"8.2\"/>",
+			"id":"live-interact",
+			"order":50,
+			"parent":"streamers",
+			"script":"live-interact.js",
+			"slot":"top"
 		}
 	],
 	"success":true

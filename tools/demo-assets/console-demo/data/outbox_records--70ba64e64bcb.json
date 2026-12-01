@@ -1,0 +1,31 @@
+{
+	"hasMore":false,
+	"records":[
+		{
+			"atAll":false,
+			"claimNumber":1,
+			"claimant":"演示设备",
+			"claimedAt":"2026-10-19T04:00:00Z",
+			"conversationId":990000000601,
+			"conversationName":"演示会话·星光通知",
+			"createdAt":"2026-10-19T04:00:00Z",
+			"expiresAt":"2026-10-19T04:10:00Z",
+			"id":1,
+			"kind":"LIVE_ON",
+			"note":"演示设备已发送",
+			"segments":[
+				{
+					"type":"TEXT",
+					"value":"演示主播小星开播了"
+				}
+			],
+			"status":"SENT",
+			"streamer":{
+				"name":"演示主播小星",
+				"platform":"bilibili",
+				"uid":990000000101
+			}
+		}
+	],
+	"success":true
+}

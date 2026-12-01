@@ -1,0 +1,40 @@
+{
+	"defaultPkFanWelcomeTemplate":"欢迎 {用户} 来串门",
+	"defaultPkTemplate":"本场PK对手：{对手}，粉丝 {粉丝}，大航海 {舰队}，高能 {高能}",
+	"defaultThanksTemplates":{
+		"follow":"感谢 {用户} 的关注",
+		"gift":"感谢 {用户} 赠送的 {礼物}",
+		"membership":"感谢 {用户} 开通{等级}",
+		"share":"感谢 {用户} 的分享直播间",
+		"superChat":"感谢 {用户} 的醒目留言"
+	},
+	"defaultWelcomeTemplates":{
+		"guardWelcome":"欢迎{等级} {用户} 进入直播间",
+		"listedWelcome":"欢迎 {用户} 进入直播间"
+	},
+	"settings":{
+		"enabled":false,
+		"features":{},
+		"keywordRules":[],
+		"perMinute":6,
+		"pkFanWelcomeLimit":3,
+		"pkFanWelcomeTemplate":"",
+		"pkTemplate":"",
+		"plans":[],
+		"thanks":{
+			"followWindowSeconds":30,
+			"giftIncludeFree":false,
+			"giftMinYuan":0,
+			"giftWindowSeconds":8,
+			"shareWindowSeconds":30,
+			"templates":{}
+		},
+		"welcome":{
+			"guardTemplate":"",
+			"listedTemplate":"",
+			"minimumLevel":"CAPTAIN",
+			"people":[]
+		}
+	},
+	"success":true
+}
