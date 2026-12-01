@@ -3,7 +3,7 @@ package org.frostnova.nova.interact.auto;
 import com.alibaba.fastjson2.JSONArray;
 import com.alibaba.fastjson2.JSONObject;
 import org.frostnova.nova.core.plugin.NovaComponent;
-import org.frostnova.nova.core.service.NovaStateStore;
+import org.frostnova.nova.core.plugin.data.StateStore;
 import org.frostnova.nova.interact.danmaku.DanmakuResult;
 import org.frostnova.nova.interact.danmaku.LiveDanmakuService.Room;
 
@@ -28,9 +28,9 @@ public class InteractStore {
     public static final int PAGE_SIZE = 20;
     public enum Outcome { SENT, NOT_SENT, UNCERTAIN, DROPPED }
 
-    private final NovaStateStore store;
+    private final StateStore store;
 
-    public InteractStore(NovaStateStore store) {
+    public InteractStore(StateStore store) {
         this.store = store;
     }
 

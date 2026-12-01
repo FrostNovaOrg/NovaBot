@@ -4,6 +4,7 @@ import org.frostnova.nova.core.util.IntervalTask;
 import com.alibaba.fastjson2.JSONArray;
 import com.alibaba.fastjson2.JSONObject;
 import org.frostnova.nova.core.config.NovaCoreProperties;
+import org.frostnova.nova.core.plugin.data.StateStore;
 import org.frostnova.nova.core.util.DurableFiles;
 import lombok.NonNull;
 import lombok.extern.slf4j.Slf4j;
@@ -41,7 +42,7 @@ import java.util.function.Function;
  */
 @Slf4j
 @Service
-public class NovaStateStore {
+public class NovaStateStore implements StateStore {
     private final NovaCoreProperties properties;
 
     private final ScheduledExecutorService scheduler = Executors.newSingleThreadScheduledExecutor();
@@ -259,6 +260,7 @@ public class NovaStateStore {
      * @return 值，不存在时为空
      * @param <T> 值类型
      */
+    @Override
     public <T> Optional<T> read(@NonNull String namespace, @NonNull String key, @NonNull Function<JSONObject, T> reader) {
         ensureLoaded();
         synchronized (lock) {
@@ -273,6 +275,7 @@ public class NovaStateStore {
      * @param namespace 命名空间
      * @param writer 修改方式，入参为该命名空间的 JSON 对象
      */
+    @Override
     public void write(@NonNull String namespace, @NonNull Consumer<JSONObject> writer) {
         ensureLoaded();
         synchronized (lock) {
@@ -418,6 +421,7 @@ public class NovaStateStore {
     /**
      * 立即落盘
      */
+    @Override
     public void save() {
         trySave();
     }
@@ -428,6 +432,7 @@ public class NovaStateStore {
      * 与 {@link #save} 同一件事，多交回一个结果。写不进时内存不动，之后的自动保存照常再试。
      * @return 写进了磁盘，或从没写过东西、无须写盘时为 true；本轮停写或写盘出错时为 false
      */
+    @Override
     public boolean trySave() {
         ensureLoaded();
         synchronized (writeLock) {

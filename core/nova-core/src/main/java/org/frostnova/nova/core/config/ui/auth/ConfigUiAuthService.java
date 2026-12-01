@@ -1,6 +1,7 @@
 package org.frostnova.nova.core.config.ui.auth;
 
 import org.frostnova.nova.core.plugin.console.ConfigUiAccount;
+import org.frostnova.nova.core.plugin.console.ConfigurationFile;
 import org.frostnova.nova.core.config.NovaCoreProperties;
 import org.frostnova.nova.core.config.ui.ConfigurationFileService;
 import org.frostnova.nova.core.config.ui.ConfigurationKeyAliases;
@@ -1165,6 +1166,22 @@ public class ConfigUiAuthService implements SmartLifecycle, EnvironmentAware {
             return false;
         }
         return false;
+    }
+
+    /**
+     * 同 {@link #isMainConfigurationSource(Environment, ConfigurationFileService, String)}，给只拿到
+     * {@link ConfigurationFile} 的插件用
+     * <p>
+     * 比对要用主配置文件的完整路径，只有核心的实现给得出；别的实现一律当作来源无法确认，不写回。
+     * @param environment 绑定配置时使用的环境
+     * @param fileService 主配置文件
+     * @param key 标准配置键
+     * @return 实际生效的一项明确来自主配置文件时为 true
+     */
+    public static boolean isMainConfigurationSource(Environment environment,
+                                                    ConfigurationFile fileService, String key) {
+        return fileService instanceof ConfigurationFileService service
+                && isMainConfigurationSource(environment, service, key);
     }
 
     /**
