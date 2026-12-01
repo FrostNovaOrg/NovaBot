@@ -17,7 +17,6 @@ import org.frostnova.nova.core.plugin.console.ConsoleVocabulary;
 import org.frostnova.nova.core.datasource.AbstractDataSource;
 import org.frostnova.nova.core.datasource.DataSourceServiceRegistry;
 import org.frostnova.nova.core.plugin.health.HealthProbe;
-import org.frostnova.nova.core.health.PushActivityRecorder;
 import org.frostnova.nova.core.sender.NovaMessageSender;
 import org.frostnova.nova.core.sender.PushGate;
 import org.frostnova.nova.core.plugin.data.LiveDataService;
@@ -53,7 +52,6 @@ public final class ConfigUiControllerFixture {
     private NovaSenderService senderService = mock(NovaSenderService.class);
     private NovaMessageSender messageSender = mock(NovaMessageSender.class);
     private ObjectProvider<AccountLoginProvider> loginProviders = emptyProvider(AccountLoginProvider.class);
-    private PushActivityRecorder activityRecorder = mock(PushActivityRecorder.class);
     private NovaEventHandlerService handlerService = mock(NovaEventHandlerService.class);
     private ConfigurationLevelResolver levelResolver = mock(ConfigurationLevelResolver.class);
     private ConfigurationLabelResolver labelResolver = new ConfigurationLabelResolver(emptyContext);
@@ -121,11 +119,6 @@ public final class ConfigUiControllerFixture {
 
     public ConfigUiControllerFixture loginProviders(ObjectProvider<AccountLoginProvider> loginProviders) {
         this.loginProviders = loginProviders;
-        return this;
-    }
-
-    public ConfigUiControllerFixture activityRecorder(PushActivityRecorder activityRecorder) {
-        this.activityRecorder = activityRecorder;
         return this;
     }
 
@@ -234,8 +227,6 @@ public final class ConfigUiControllerFixture {
                 validator,
                 senderService,
                 messageSender,
-                loginProviders,
-                activityRecorder,
                 handlerService,
                 mock(DataSourceServiceRegistry.class),
                 levelResolver,
@@ -256,9 +247,20 @@ public final class ConfigUiControllerFixture {
                 emptyProvider(ConsoleVocabulary.class),
                 aliasContributors,
                 alertService,
-                botConnections,
                 backupClock,
                 new StreamerNames(new LiveSessionArchive(properties)));
+    }
+
+    public ConfigUiAccountLoginController buildAccountLogin() {
+        return new ConfigUiAccountLoginController(loginProviders);
+    }
+
+    public ConfigUiTestMessageController buildTestMessage() {
+        return new ConfigUiTestMessageController(messageSender);
+    }
+
+    public ConfigUiBotConnectionController buildBotConnection() {
+        return new ConfigUiBotConnectionController(connectionTesters, botConnections, fileService);
     }
 
     private static <T> ObjectProvider<T> emptyProvider(Class<T> type) {

@@ -30,7 +30,7 @@ import java.util.List;
  * 当成一次可以随手重试的读取——而每一次「重试」都是别人手机上多响一声。
  *
  * <h2>路径为什么挂在控制台底下</h2>
- * 与 {@link ConfigUiController#BASE_PATH} 同源，因此来源 IP 白名单、令牌或口令、
+ * 与 {@link ConsolePaths#BASE_PATH} 同源，因此来源 IP 白名单、令牌或口令、
  * 使用协议三道闸一道不少。另起一套鉴权的下场是两套规则迟早对不上，
  * 而对不上的那一侧通常是新写的这一套。
  *

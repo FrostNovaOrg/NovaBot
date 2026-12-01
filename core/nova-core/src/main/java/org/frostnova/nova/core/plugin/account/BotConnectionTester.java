@@ -92,7 +92,7 @@ public interface BotConnectionTester {
      * 已配置的连接信息
      * <p>
      * 有意不含 token：回填 token 只能省几次输入，却让凭据白白多经过一次浏览器。
-     * 保存端对空白字段是「保持原值」语义（见 ConfigUiController#putIfPresent），
+     * 保存端对空白字段是「保持原值」语义（见 {@link BotConnectionTester#apply}），
      * 因此留空即可，不影响修改其余字段。
      *
      * @param address 地址

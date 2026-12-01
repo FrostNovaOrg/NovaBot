@@ -26,8 +26,7 @@ import org.frostnova.nova.core.assistant.AssistantUsageStore;
 import org.frostnova.nova.core.config.NovaCoreProperties;
 import org.frostnova.nova.core.config.RestTemplateConfig;
 import org.frostnova.nova.core.config.ui.ConfigUiAccess;
-import org.frostnova.nova.core.config.ui.ConfigUiController;
-import org.frostnova.nova.core.config.ui.ConfigurationFileService;
+import org.frostnova.nova.core.config.ui.ConfigUiControllerFixture;
 import org.frostnova.nova.core.config.ui.ConfigurationMetadataService;
 import org.frostnova.nova.core.config.ui.ConsoleCredentialLogAdvice;
 import org.frostnova.nova.core.config.ui.ConsoleCredentialLogFilter;
@@ -48,7 +47,6 @@ import org.springframework.context.annotation.AnnotationConfigApplicationContext
 import org.springframework.http.MediaType;
 import org.springframework.scheduling.concurrent.ThreadPoolTaskExecutor;
 import org.springframework.scheduling.concurrent.ThreadPoolTaskScheduler;
-import org.springframework.test.util.ReflectionTestUtils;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 import org.springframework.web.servlet.mvc.method.annotation.RequestMappingHandlerMapping;
@@ -76,7 +74,6 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertInstanceOf;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
-import static org.mockito.Mockito.CALLS_REAL_METHODS;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
@@ -205,14 +202,12 @@ class OutboundCredentialLoggingTest {
 
             var metadata = mock(ConfigurationMetadataService.class);
             when(metadata.getKnownTypes()).thenReturn(Map.of());
-            var config = mock(ConfigUiController.class, CALLS_REAL_METHODS);
             @SuppressWarnings("unchecked")
             ObjectProvider<BotConnectionTester> testers = mock(ObjectProvider.class);
             when(testers.orderedStream()).thenAnswer(invocation -> Stream.of(tester));
-            ReflectionTestUtils.setField(config, "metadataService", metadata);
-            ReflectionTestUtils.setField(config, "connectionTesters", testers);
-            ReflectionTestUtils.setField(config, "botConnections", mock(ObjectProvider.class));
-            ReflectionTestUtils.setField(config, "fileService", mock(ConfigurationFileService.class));
+            var connections = ConfigUiControllerFixture.builder(new NovaCoreProperties())
+                    .connectionTesters(testers)
+                    .buildBotConnection();
 
             var properties = new AssistantProperties();
             properties.setBaseUrl("http://" + UNREACHABLE_HOST + ":" + UNREACHABLE_PORT + "/v1");
@@ -220,7 +215,7 @@ class OutboundCredentialLoggingTest {
                     new AssistantUsageStore(directory.resolve("assistant"), Clock.systemUTC()),
                     RestTemplateConfig.buildTemplate(Duration.ofSeconds(5), Duration.ofSeconds(5)));
 
-            console = MockMvcBuilders.standaloneSetup(config, new AssistantController(assistant, null, null))
+            console = MockMvcBuilders.standaloneSetup(connections, new AssistantController(assistant, null, null))
                     .setControllerAdvice(new ConsoleCredentialLogAdvice(metadata)).build();
         }
 

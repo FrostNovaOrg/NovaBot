@@ -82,7 +82,8 @@ class ConsoleAccountsTest extends OidcTestSupport {
                         new ConfigUiPasskeyController(new PasskeyService(new PasskeyStore(state), auth), properties, auth),
                         new ConfigUiAccountController(accounts, auth, client, platforms,
                                 new org.frostnova.nova.core.api.NovaApiTokenStore(state)),
-                        new ConfigUiOidcController(client, auth, accounts, properties), values(files))
+                        new ConfigUiOidcController(client, auth, accounts, properties), values(files),
+                        ConfigUiControllerFixture.builder(properties).fileService(files).buildBotConnection())
                 .addInterceptors(interceptor)
                 .addFilters(filter).build();
     }

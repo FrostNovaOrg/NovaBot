@@ -2,18 +2,10 @@ package org.frostnova.nova.core.config.ui;
 
 import com.alibaba.fastjson2.JSONObject;
 import org.frostnova.nova.core.config.NovaCoreProperties;
-import org.frostnova.nova.core.datasource.AbstractDataSource;
-import org.frostnova.nova.core.plugin.health.HealthProbe;
-import org.frostnova.nova.core.service.NovaSenderService;
 import org.frostnova.nova.core.sender.NovaMessageSender;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
-import org.junit.jupiter.api.io.TempDir;
-import org.springframework.beans.factory.ObjectProvider;
-
-import java.nio.file.Path;
-import java.util.stream.Stream;
 
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
@@ -32,32 +24,13 @@ import static org.mockito.Mockito.when;
  */
 @DisplayName("试发失败排查提示指向连接页")
 class TestMessageAdviceTest {
-    @TempDir
-    Path dir;
-
-    private ConfigUiController controller;
+    private ConfigUiTestMessageController controller;
 
     @BeforeEach
     void setUp() {
-        NovaCoreProperties properties = new NovaCoreProperties();
-        properties.getDatasource().setJsonPath(dir.resolve("datasource.json").toString());
-
-        NovaSenderService senderService = mock(NovaSenderService.class);
-        when(senderService.getSenderNames()).thenReturn(java.util.Set.of());
-
-        AbstractDataSource dataSource = mock(AbstractDataSource.class);
-        when(dataSource.getAllUsers()).thenReturn(java.util.List.of());
-
-        @SuppressWarnings("unchecked")
-        ObjectProvider<HealthProbe> healthProbes = mock(ObjectProvider.class);
-        when(healthProbes.orderedStream()).thenReturn(Stream.empty());
-
-        controller = ConfigUiControllerFixture.builder(properties)
-                .dataSource(dataSource)
-                .healthProbes(healthProbes)
-                .senderService(senderService)
+        controller = ConfigUiControllerFixture.builder(new NovaCoreProperties())
                 .messageSender(messageSenderFailingWith("group not found"))
-                .build();
+                .buildTestMessage();
     }
 
     /**

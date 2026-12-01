@@ -267,11 +267,10 @@ class ChannelSettingsIntegrationTest {
                     new org.frostnova.nova.core.plugin.account.BotConnectionTester.Applied(true, "已连接", Map.of("name", "qq")));
             ObjectProvider<org.frostnova.nova.core.plugin.account.BotConnectionTester> testers = mock(ObjectProvider.class);
             when(testers.orderedStream()).thenAnswer(call -> java.util.stream.Stream.of(tester));
-            ReflectionTestUtils.setField(config, "connectionTesters", testers);
             ObjectProvider<BotConnectionContributor> connections = mock(ObjectProvider.class);
             when(connections.orderedStream()).thenAnswer(call -> java.util.stream.Stream.of((BotConnectionContributor) () -> "adapter.connections"));
-            ReflectionTestUtils.setField(config, "botConnections", connections);
-            assertTrue(config.saveBot(JSONObject.of("address", "localhost", "httpPort", "3000", "httpToken", "bot-token-secret"))
+            var botConnection = new ConfigUiBotConnectionController(testers, connections, configFile);
+            assertTrue(botConnection.saveBot(JSONObject.of("address", "localhost", "httpPort", "3000", "httpToken", "bot-token-secret"))
                     .getBooleanValue("success"));
             assertAudit(logs, "本地管理员", "机器人连接", "存了");
 
@@ -279,12 +278,13 @@ class ChannelSettingsIntegrationTest {
             when(login.platform()).thenReturn("bilibili");
             ObjectProvider<org.frostnova.nova.core.plugin.account.AccountLoginProvider> providers = mock(ObjectProvider.class);
             when(providers.orderedStream()).thenAnswer(call -> java.util.stream.Stream.of(login));
-            ReflectionTestUtils.setField(config, "loginProviders", providers);
-            assertTrue(config.logout(JSONObject.of("platform", "bilibili")).getBooleanValue("success"));
+            var accountLogin = new ConfigUiAccountLoginController(providers);
+            assertTrue(accountLogin.logout(JSONObject.of("platform", "bilibili")).getBooleanValue("success"));
             assertAudit(logs, "本地管理员", "bilibili", "退出");
-            var messageSender = (NovaMessageSender) ReflectionTestUtils.getField(config, "messageSender");
+            var messageSender = mock(NovaMessageSender.class);
             when(messageSender.sendNow(any())).thenReturn(JSONObject.of("code", 0));
-            assertTrue(config.testMessage(JSONObject.of("platform", "qq", "type", 1, "num", 100, "content", "message-secret"))
+            var testMessage = new ConfigUiTestMessageController(messageSender);
+            assertTrue(testMessage.testMessage(JSONObject.of("platform", "qq", "type", 1, "num", 100, "content", "message-secret"))
                     .getBooleanValue("success"));
             assertAudit(logs, "本地管理员", "qq:1:100", "测试消息");
 

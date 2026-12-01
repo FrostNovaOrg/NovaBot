@@ -247,7 +247,7 @@ class ConfigUiOperationIntegrationTest {
 
     @Test @DisplayName("页面轮询刷满操作记录：成功读取平台登录状态不算一次操作")
     void successfulLoginStatePollingIsNotAnOperation() throws Exception {
-        mvc(controller(properties)).perform(get("/config/api/login").requestAttr(ConfigUiAccess.ACCOUNT, admin))
+        mvc(ConfigUiControllerFixture.builder(properties).buildAccountLogin()).perform(get("/config/api/login").requestAttr(ConfigUiAccess.ACCOUNT, admin))
                 .andExpect(jsonPath("$.success").value(true));
         assertFalse(Files.exists(directory.resolve("console-audit")), "普通状态轮询不能生成操作记录");
     }

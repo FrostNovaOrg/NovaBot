@@ -1,6 +1,5 @@
 package org.frostnova.nova.core.config.ui;
 
-import org.frostnova.nova.core.plugin.console.BotConnectionContributor;
 import org.frostnova.nova.core.plugin.console.ConfigurationGroup;
 import org.frostnova.nova.core.plugin.console.ConfigurationGroupContributor;
 import org.frostnova.nova.core.plugin.console.ConfigurationKeyAliasContributor;
@@ -27,17 +26,13 @@ import org.frostnova.nova.core.config.NovaCoreProperties;
 import org.frostnova.nova.core.datasource.AbstractDataSource;
 import org.frostnova.nova.core.datasource.DataSourceServiceRegistry;
 import org.frostnova.nova.core.datasource.MonitorLimit;
-import org.frostnova.nova.core.plugin.account.AccountLoginProvider;
 import org.frostnova.nova.core.plugin.account.BotConnectionTester;
 import org.frostnova.nova.core.enums.PushTargetType;
 import org.frostnova.nova.core.plugin.health.HealthProbe;
 import org.frostnova.nova.core.plugin.health.HealthStatus;
-import org.frostnova.nova.core.health.PushActivityRecorder;
-import org.frostnova.nova.core.model.Message;
 import org.frostnova.nova.core.sender.PushGate;
 import org.frostnova.nova.core.sender.AtMode;
 import org.frostnova.nova.core.sender.NovaMessageSender;
-import org.frostnova.nova.core.plugin.push.PlatformDeliveryGate;
 import org.frostnova.nova.core.plugin.data.LiveDataService;
 import org.frostnova.nova.core.service.PushTemplateDefaults;
 import org.frostnova.nova.core.service.NovaEventHandlerService;
@@ -46,8 +41,6 @@ import org.frostnova.nova.core.service.StreamerNames;
 import org.frostnova.nova.core.plugin.data.TimelineEvent;
 import org.frostnova.nova.core.plugin.data.TimelineEventType;
 import org.frostnova.nova.core.timeline.TimelineStore;
-import org.frostnova.nova.core.plugin.data.TimelineWriter;
-import org.frostnova.nova.core.util.QrCodeUtil;
 import org.frostnova.nova.core.lang.StringUtil;
 import jakarta.servlet.http.HttpServletRequest;
 import lombok.extern.slf4j.Slf4j;
@@ -76,7 +69,6 @@ import java.lang.management.ManagementFactory;
 import java.nio.charset.StandardCharsets;
 import java.time.Clock;
 import java.time.Duration;
-import java.time.Instant;
 import java.time.LocalDate;
 import java.time.ZoneId;
 import java.nio.file.Files;
@@ -112,14 +104,6 @@ import java.util.stream.Stream;
 @ConditionalOnProperty(name = "novabot.core.config-ui.enabled", havingValue = "true", matchIfMissing = true)
 public class ConfigUiController {
     /**
-     * 机器人连接信息在配置文件里所处的列表，由适配器申报。
-     * <p>
-     * 元素内部有哪几个键不写在这里——那由适配器答（见 {@link BotConnectionTester.Applied}）。
-     * 没有适配器申报时为空，保存连接那一步按「无连接列表」走。
-     */
-    private final ObjectProvider<BotConnectionContributor> botConnections;
-
-    /**
      * 允许的静态资源文件名
      * <p>
      * 只接受字母数字、下划线、连字符与一个扩展名。**不含点号序列**，
@@ -140,14 +124,6 @@ public class ConfigUiController {
             "css", MediaType.valueOf("text/css;charset=UTF-8"),
             "js", MediaType.valueOf("text/javascript;charset=UTF-8"),
             "svg", MediaType.valueOf("image/svg+xml;charset=UTF-8"));
-
-    /**
-     * 界面上展示的二维码边长，单位：像素
-     * <p>
-     * 终端里打印时用的是 62，那是为了让每个码元恰好占一个字符位；网页上若沿用该值，
-     * 每个码元只有一个像素，放大后模糊到扫不出来。此处按实际显示尺寸取值。
-     */
-    private static final int QR_CODE_IMAGE_SIZE = 320;
 
     private final ConfigurationMetadataService metadataService;
 
@@ -170,10 +146,6 @@ public class ConfigUiController {
     private final NovaSenderService senderService;
 
     private final NovaMessageSender messageSender;
-
-    private final ObjectProvider<AccountLoginProvider> loginProviders;
-
-    private final PushActivityRecorder activityRecorder;
 
     private final NovaEventHandlerService handlerService;
 
@@ -302,8 +274,6 @@ public class ConfigUiController {
                               ConfigurationValidator validator,
                               NovaSenderService senderService,
                               NovaMessageSender messageSender,
-                              ObjectProvider<AccountLoginProvider> loginProviders,
-                              PushActivityRecorder activityRecorder,
                               NovaEventHandlerService handlerService,
                               DataSourceServiceRegistry dataSourceServiceRegistry,
                               ConfigurationLevelResolver levelResolver,
@@ -324,14 +294,13 @@ public class ConfigUiController {
                               ObjectProvider<ConsoleVocabulary> vocabProviders,
                               ObjectProvider<ConfigurationKeyAliasContributor> aliasContributors,
                               AlertService alertService,
-                              ObjectProvider<BotConnectionContributor> botConnections,
                               StreamerNames streamerNames) {
         this(metadataService, fileService, properties, dataSource, healthProbes, validator,
-                senderService, messageSender, loginProviders, activityRecorder, handlerService,
+                senderService, messageSender, handlerService,
                 dataSourceServiceRegistry, levelResolver, labelResolver, effectResolver, dangerResolver, runtimeApplier,
                 connectionTesters, pageProviders, buildProperties, pushGate,
                 liveDataService, timeline, authService, templateDefaults, updateCheck,
-                groupContributors, vocabProviders, aliasContributors, alertService, botConnections,
+                groupContributors, vocabProviders, aliasContributors, alertService,
                 Clock.systemDefaultZone(), streamerNames);
     }
 
@@ -343,8 +312,6 @@ public class ConfigUiController {
                        ConfigurationValidator validator,
                        NovaSenderService senderService,
                        NovaMessageSender messageSender,
-                       ObjectProvider<AccountLoginProvider> loginProviders,
-                       PushActivityRecorder activityRecorder,
                        NovaEventHandlerService handlerService,
                        DataSourceServiceRegistry dataSourceServiceRegistry,
                        ConfigurationLevelResolver levelResolver,
@@ -365,7 +332,6 @@ public class ConfigUiController {
                        ObjectProvider<ConsoleVocabulary> vocabProviders,
                        ObjectProvider<ConfigurationKeyAliasContributor> aliasContributors,
                        AlertService alertService,
-                       ObjectProvider<BotConnectionContributor> botConnections,
                        Clock backupClock,
                        StreamerNames streamerNames) {
         this.streamerNames = streamerNames;
@@ -387,7 +353,6 @@ public class ConfigUiController {
         this.levelResolver = levelResolver;
         this.labelResolver = labelResolver;
         this.connectionTesters = connectionTesters;
-        this.activityRecorder = activityRecorder;
         this.handlerService = handlerService;
         this.dataSourceServiceRegistry = dataSourceServiceRegistry;
         this.metadataService = metadataService;
@@ -398,55 +363,7 @@ public class ConfigUiController {
         this.validator = validator;
         this.senderService = senderService;
         this.messageSender = messageSender;
-        this.loginProviders = loginProviders;
-        this.botConnections = botConnections;
         this.backupClock = backupClock;
-    }
-
-    /**
-     * 无贡献者：旧构造与测试直接 new 时走核心表。
-     * @return 空的 ObjectProvider
-     */
-    private static ObjectProvider<ConfigurationGroupContributor> noGroupContributors() {
-        return emptyProvider(ConfigurationGroupContributor.class);
-    }
-
-    /**
-     * 无词表供方：旧构造与测试直接 new 时走空表。
-     * @return 空的 ObjectProvider
-     */
-    private static ObjectProvider<ConsoleVocabulary> noVocabularies() {
-        return emptyProvider(ConsoleVocabulary.class);
-    }
-
-    /**
-     * 无连接列表申报：旧构造与测试直接 new 时按「无连接列表」走。
-     * @return 空的 ObjectProvider
-     */
-    private static ObjectProvider<BotConnectionContributor> noBotConnectionContributors() {
-        return emptyProvider(BotConnectionContributor.class);
-    }
-
-    /**
-     * 无别名贡献者：旧构造与测试直接 new 时走核心表。
-     * @return 空的 ObjectProvider
-     */
-    private static ObjectProvider<ConfigurationKeyAliasContributor> noAliasContributors() {
-        return emptyProvider(ConfigurationKeyAliasContributor.class);
-    }
-
-    /**
-     * 测试直接 new 时没有告警通道
-     * @param properties 核心配置
-     * @return 空通道的告警服务
-     */
-    private static AlertService defaultAlertService(NovaCoreProperties properties) {
-        // 一路通道都没有的告警服务本来就报不出任何东西，时间线上也就没有可记的
-        return new AlertService(properties, noAlertChannels(), TimelineWriter.NONE);
-    }
-
-    private static ObjectProvider<AlertChannel> noAlertChannels() {
-        return emptyProvider(AlertChannel.class);
     }
 
     private static <T> ObjectProvider<T> emptyProvider(Class<T> type) {
@@ -1202,406 +1119,6 @@ public class ConfigUiController {
         return connectionTesters.orderedStream().findFirst().flatMap(BotConnectionTester::channelSwitch);
     }
 
-    /**
-     * 查询当前已配置的机器人连接信息
-     * <p>
-     * 用于界面回填，免得每次改一个字段都要把整套地址端口重敲一遍。
-     * 响应中<strong>不含 token</strong>，详见 {@link BotConnectionTester.Connection}。
-     * @return 连接信息
-     */
-    @GetMapping("/api/setup/bot")
-    public JSONObject currentBot() {
-        JSONObject result = new JSONObject();
-
-        Optional<BotConnectionTester.Connection> current = connectionTesters.orderedStream()
-                .findFirst()
-                .flatMap(BotConnectionTester::current);
-
-        result.put("configured", current.isPresent());
-        current.ifPresent(connection -> {
-            result.put("address", connection.address());
-            result.put("httpPort", connection.httpPort());
-            result.put("websocketPort", connection.websocketPort());
-        });
-
-        return result;
-    }
-
-    /**
-     * 测试机器人连接
-     * @param body 请求体，含 address、httpPort、httpToken
-     * @return 测试结果
-     */
-    @PostMapping("/api/setup/test-bot")
-    public JSONObject testBot(@RequestBody JSONObject body) {
-        JSONObject result = new JSONObject();
-
-        Optional<BotConnectionTester> tester = connectionTesters.orderedStream().findFirst();
-        if (tester.isEmpty()) {
-            result.put("success", false);
-            result.put("message", "未找到可用的机器人适配器，请确认对应插件已加载");
-            return result;
-        }
-
-        BotConnectionTester.Result outcome = tester.get().test(
-                body.getString("address"),
-                body.getIntValue("httpPort"),
-                body.getString("httpToken"));
-
-        result.put("success", outcome.ok());
-        result.put("message", outcome.detail());
-        result.put("advice", outcome.advice());
-        return result;
-    }
-
-    /**
-     * 保存机器人连接信息
-     * <p>
-     * 这些字段位于 senders 列表的元素内部，常规配置页按设计不展示列表元素，
-     * 但它们恰恰是唯一一批「不配置就跑不起来」的配置项，因此单独提供写入入口。
-     *
-     * <h2>先接上，再落盘</h2>
-     * 顺序是有意的：<b>要写进文件里的那一条，正是适配器接上之后的现状</b>。
-     * 反着来（先写那一条再去接）的话，核心得自己猜这条元素长什么样——而元素里有哪几个键、
-     * 平台叫什么名字、推送接口挂在哪个路径，都是适配器一侧的事。
-     * （「文件不在就先建一份」是另一回事，它得排在最前面，理由见下面那一段。）
-     * <p>
-     * 因此写文件失败时，连接<b>已经是接上的</b>。这时如实说「已经接上、但没存下来，
-     * 重启后会恢复原状」，而不是笼统报一句保存失败——后者会让人以为什么都没发生，
-     * 于是照着一个其实已经通了的连接反复重试。
-     * @param body 请求体，含连接信息
-     * @return 保存结果
-     */
-    @PostMapping("/api/setup/bot")
-    public JSONObject saveBot(@RequestBody JSONObject body) {
-        JSONObject result = new JSONObject();
-
-        Optional<BotConnectionTester> tester = connectionTesters.orderedStream().findFirst();
-        if (tester.isEmpty()) {
-            result.put("success", false);
-            result.put("message", "未找到可用的机器人适配器，请确认对应插件已加载");
-            return result;
-        }
-
-        String address = trimmed(body.getString("address"));
-        String httpToken = trimmed(body.getString("httpToken"));
-        String websocketToken = trimmed(body.getString("websocketToken"));
-
-        int httpPort;
-        int websocketPort;
-        try {
-            httpPort = port(body.getString("httpPort"));
-            websocketPort = port(body.getString("websocketPort"));
-        } catch (NumberFormatException e) {
-            result.put("success", false);
-            result.put("message", "端口必须为数字：" + e.getMessage());
-            return result;
-        }
-
-        if (address.isEmpty() && httpToken.isEmpty() && websocketToken.isEmpty()
-                && httpPort == 0 && websocketPort == 0) {
-            result.put("success", false);
-            result.put("message", "没有需要保存的内容");
-            return result;
-        }
-
-        try {
-            // 文件不在时先建出来，且必须赶在适配器去动运行中的配置之前。
-            // 这一份是按配置面现算渲染出来的；适配器接下来要往配置面里添一条连接。
-            // 顺序反过来的话，渲染的就是一份已经含着刚添那条连接的配置面——
-            // 对象列表现在按字段写得出，但那条连接里可能带着本次运行才生成的推送 Token，
-            // 写进文件等于替人把「每次启动换一把」改成了「固定一把」。
-            fileService.createIfAbsent();
-        } catch (IOException e) {
-            log.error("建立配置文件失败", e);
-            result.put("success", false);
-            result.put("message", "保存失败: " + fileService.describeSaveFailure(e));
-            return result;
-        }
-
-        BotConnectionTester.Applied applied =
-                tester.get().apply(address, httpPort, websocketPort, httpToken, websocketToken);
-        result.put("live", applied.live());
-
-        String listKey = connectionListKey();
-        if (listKey.isEmpty()) {
-            result.put("success", false);
-            result.put("message", applied.live()
-                    ? "连接已建立，但没有适配器声明连接列表的位置，无法写入配置文件"
-                    : "没有适配器声明连接列表的位置");
-            return result;
-        }
-
-        try {
-            fileService.writeListItemFields(listKey, 0, applied.configuration());
-            log.info("{} 存了机器人连接", ConfigUiAccess.actor());
-            result.put("success", true);
-            result.put("message", applied.disabled() ? "已保存，" + applied.detail() : applied.live()
-                    ? "已保存，此连接已建立：" + applied.detail()
-                    : "已保存，重启后生效：" + applied.detail());
-        } catch (IOException e) {
-            log.error("保存机器人连接信息失败", e);
-            result.put("success", applied.live());
-            result.put("message", applied.live()
-                    ? "连接已建立，但未能写入配置文件，重启后将恢复原状: " + fileService.describeSaveFailure(e)
-                    : "保存失败: " + fileService.describeSaveFailure(e));
-        }
-
-        return result;
-    }
-
-    /**
-     * 把端口读成一个数
-     * @param value 请求体里的端口，可为 null 或空白
-     * @return 端口号，没填时为 0（语义是「这一项不改」）
-     */
-    private int port(String value) {
-        String text = trimmed(value);
-        return text.isEmpty() ? 0 : Integer.parseInt(text);
-    }
-
-    private String trimmed(String value) {
-        return value == null ? "" : value.trim();
-    }
-
-    /**
-     * 账号登录状态
-     * <p>
-     * 二维码在服务端渲染成图片返回：界面页面刻意不引入任何外部依赖，客户端无法自行绘制二维码。
-     * @return 各平台的登录状态与待扫描的二维码
-     */
-    @GetMapping("/api/login")
-    public JSONObject login() {
-        JSONObject result = new JSONObject();
-        result.put("success", true);
-
-        JSONArray accounts = new JSONArray();
-        loginProviders.orderedStream().forEach(provider -> {
-            JSONObject item = new JSONObject();
-            item.put("platform", provider.platform());
-            // 同一个平台上可以有几个账号，界面按 id 把账号与连接卡配上对、按 id 退出登录
-            item.put("id", accountIdOf(provider));
-            item.put("optional", provider.optional());
-            item.put("onDemand", provider.loginOnDemand());
-            item.put("notice", provider.loginNotice().orElse(null));
-            item.put("displayName", provider.displayName());
-            item.put("loggedIn", provider.isLoggedIn());
-            item.put("accountId", provider.accountId().orElse(null));
-            item.put("accountName", provider.accountName().orElse(null));
-            item.put("disabledReason", provider.disabledReason().orElse(null));
-            // 凭据还能用多久，以及到期之后会不会自己续上。答不上的平台给 null，
-            // 界面那一侧就不写「还剩几天」——两个字段都写死成一个字段的话，
-            // 「没有到期时刻」与「到期时刻是 0」在浏览器里长得一样
-            item.put("expiresAt", provider.credentialExpiresAt().map(Instant::toEpochMilli).orElse(null));
-            item.put("credentialNote", provider.credentialNote().orElse(null));
-
-            provider.pendingQrCodeContent()
-                    .flatMap(content -> QrCodeUtil.generateQrCodeAndGetBase64(content, QR_CODE_IMAGE_SIZE))
-                    .ifPresent(base64 -> item.put("qrCode", base64));
-
-            accounts.add(item);
-        });
-
-        result.put("accounts", accounts);
-        return result;
-    }
-
-    /**
-     * 退出登录
-     * <p>
-     * 按账号标识找人。请求里只有 platform 时（早先的页面脚本就是这么发的），把它当作标识：
-     * 平台主账号的标识缺省就是平台名，这样找到的仍是原来那一个，而不是同一平台上恰好排在前面的另一个账号。
-     * @param body 请求体，id 字段为账号标识；没有 id 时读 platform
-     * @return 退出结果
-     */
-    @PostMapping("/api/login/logout")
-    public JSONObject logout(@RequestBody JSONObject body) {
-        JSONObject result = new JSONObject();
-        String id = accountIdOf(body);
-
-        Optional<AccountLoginProvider> provider = loginProvider(id);
-
-        if (provider.isEmpty()) {
-            result.put("success", false);
-            result.put("message", "未找到平台 " + id);
-            return result;
-        }
-
-        try {
-            AccountLoginProvider account = provider.get();
-            // 按需扫码的账号被配置停用时，退出什么都不做：如实说没清，不说「已清除」
-            Optional<String> disabled = account.loginOnDemand() ? account.disabledReason() : Optional.empty();
-            account.logout();
-            result.put("success", true);
-            result.put("message", disabled.isPresent()
-                    ? "这个账号已停用，没有清除任何东西：" + disabled.get()
-                    : account.loginOnDemand()
-                    ? "已退出登录，本机保存的凭据已清除"
-                    : "已退出登录，请扫描新的二维码重新登录");
-            log.info("{} 退出了平台 {} 的登录", ConfigUiAccess.actor(), id);
-        } catch (Exception e) {
-            log.error("退出 {} 的登录失败", id, e);
-            result.put("success", false);
-            result.put("message", "退出登录失败: " + e.getMessage());
-        }
-
-        return result;
-    }
-
-    /**
-     * 开始一轮扫码登录
-     * <p>
-     * 只给按需扫码的账号用（见 {@link AccountLoginProvider#loginOnDemand()}）：它们平时不备二维码，
-     * 有人点了才去取。立即返回，二维码随后出现在 {@code /api/login} 里。
-     * @param body 请求体，id 字段为账号标识
-     * @return 结果
-     */
-    @PostMapping("/api/login/start")
-    public JSONObject startLogin(@RequestBody JSONObject body) {
-        JSONObject result = new JSONObject();
-        String id = accountIdOf(body);
-
-        Optional<AccountLoginProvider> provider = loginProvider(id);
-        if (provider.isEmpty() || !provider.get().loginOnDemand()) {
-            result.put("success", false);
-            result.put("message", provider.isEmpty() ? "未找到账号 " + id : "这个账号无需在此发起扫码");
-            return result;
-        }
-
-        try {
-            result.put("message", provider.get().startLogin());
-            result.put("success", true);
-            log.info("{} 发起了账号 {} 的扫码登录", ConfigUiAccess.actor(), id);
-        } catch (Exception e) {
-            log.error("发起 {} 的扫码登录失败", id, e);
-            result.put("success", false);
-            result.put("message", "发起扫码登录失败: " + e.getMessage());
-        }
-        return result;
-    }
-
-    private static String accountIdOf(JSONObject body) {
-        if (body == null) {
-            return "";
-        }
-        String id = body.getString("id");
-        return id == null || id.isBlank() ? String.valueOf(body.getString("platform")) : id;
-    }
-
-    private Optional<AccountLoginProvider> loginProvider(String id) {
-        return loginProviders.orderedStream()
-                .filter(item -> accountIdOf(item).equals(id))
-                .findFirst();
-    }
-
-    /**
-     * 账号标识；实现没给（返回空）时退回平台名，与接口的缺省一致
-     */
-    private static String accountIdOf(AccountLoginProvider provider) {
-        String id = provider.id();
-        return id == null || id.isBlank() ? String.valueOf(provider.platform()) : id;
-    }
-
-    /**
-     * 发送测试消息
-     * <p>
-     * 配置完成后若无法当场验证，群号写错、Token 不匹配、OneBot 未启动、机器人不在群里这四类错误的
-     * 表现完全一样：什么都不发生。此处直接发一条消息并把推送接口的原始响应回显出来，
-     * 让使用者立刻知道通没通、卡在哪。
-     * @param body 请求体，含 platform、type、num，可选 content
-     * @return 发送结果与原始响应
-     */
-    @PostMapping("/api/test-message")
-    public JSONObject testMessage(@RequestBody JSONObject body) {
-        JSONObject result = new JSONObject();
-
-        String platform = body.getString("platform");
-        Integer type = body.getInteger("type");
-        Long num = body.getLong("num");
-
-        if (platform == null || platform.isBlank() || type == null || num == null) {
-            result.put("success", false);
-            result.put("message", "请填写完整的推送平台、类型与号码");
-            return result;
-        }
-
-        // of() 对未知取值返回 UNKNOWN 而非抛异常，必须显式判断，否则会带着「未知类型」一路发下去
-        PushTargetType targetType = PushTargetType.of(type);
-        if (targetType == PushTargetType.UNKNOWN) {
-            result.put("success", false);
-            result.put("message", "推送类型必须为 " + PushTargetType.GROUP.getCode() + "（群聊）或 "
-                    + PushTargetType.FRIEND.getCode() + "（私聊）");
-            return result;
-        }
-
-        String content = body.getString("content");
-        if (content == null || content.isBlank()) {
-            content = "这是一条来自 NovaBot 的测试消息，收到即表示推送链路正常。";
-        }
-
-        // 必须走 create：它负责填充顺序号与创建时间，并处理 {next} 分条，直接 new 会漏字段
-        List<Message> messages = Message.create(platform, targetType, num, content);
-        if (messages.isEmpty()) {
-            result.put("success", false);
-            result.put("message", "消息内容为空");
-            return result;
-        }
-
-        log.info("{} 向会话 {}:{}:{} 发送测试消息", ConfigUiAccess.actor(), platform, type, num);
-        try {
-            JSONObject raw = null;
-            JSONObject failure = null;
-            int sent = 0;
-            int skipped = 0;
-
-            for (Message message : messages) {
-                JSONObject current = messageSender.sendNow(message);
-
-                // 返回 null 表示这一条被**有意跳过**，不是失败：拦截器取消，
-                // 或 @全体成员 因无权限、超配额被摘掉后整条为空。
-                // 此时必须继续发后面的分条——{next} 会把「{at=all}」与正文拆成两条，
-                // 跳过前者就中断的话，正文会一起没了（这个坑真踩过）
-                if (current == null) {
-                    skipped++;
-                    continue;
-                }
-
-                raw = current;
-                if (!Integer.valueOf(0).equals(current.getInteger("code"))) {
-                    failure = current;
-                    break;
-                }
-                sent++;
-            }
-
-            boolean ok = failure == null && sent > 0;
-            result.put("success", ok);
-            result.put("raw", raw);
-
-            if (ok) {
-                result.put("message", skipped == 0
-                        ? "已发送，请到对应会话中确认是否收到"
-                        : "已发送（有 " + skipped + " 条被跳过，多为 @全体成员 无权限或超出每日配额），请到对应会话中确认");
-            } else if (failure != null && failure.getBooleanValue(PlatformDeliveryGate.BLOCKED)) {
-                result.put("message", failure.getString("message"));
-            } else if (failure != null) {
-                result.put("message", "发送失败：" + failure.getString("message"));
-                result.put("advice", "常见原因：目标号填错、机器人不在该群、机器人程序未启动、Token 不匹配。"
-                        + "可到「连接」页的「机器人」卡查看连接状态");
-            } else {
-                result.put("message", "消息全部被跳过，未实际发出");
-                result.put("advice", "可能是推送被拦截器取消，或消息只含 @全体成员 而机器人没有该权限。"
-                        + "详情见日志");
-            }
-        } catch (Exception e) {
-            log.error("发送测试消息失败", e);
-            result.put("success", false);
-            result.put("message", "发送失败：" + e.getMessage());
-        }
-
-        return result;
-    }
-
     /*
      * 列出历史备份与回滚到某一份的那两个端点曾经在这里，5.1 随编辑器一并撤掉。
      *
@@ -2226,17 +1743,6 @@ public class ConfigUiController {
         NovaCoreProperties.Alert alert = properties.getAlert();
         json.put("webhook", StringUtil.isNotBlank(alert.getWebhookUrl()));
         return json;
-    }
-
-    /**
-     * 适配器申报的连接列表路径。没有申报时为空。
-     */
-    private String connectionListKey() {
-        return botConnections.orderedStream()
-                .map(BotConnectionContributor::connectionListKey)
-                .filter(key -> key != null && !key.isBlank())
-                .findFirst()
-                .orElse("");
     }
 
     /**
