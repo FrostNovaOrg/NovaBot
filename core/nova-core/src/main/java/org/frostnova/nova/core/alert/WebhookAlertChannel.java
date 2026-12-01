@@ -2,6 +2,7 @@ package org.frostnova.nova.core.alert;
 
 import org.frostnova.nova.core.plugin.health.AlertChannel;
 import com.alibaba.fastjson2.JSONObject;
+import org.frostnova.nova.core.config.AlertProperties;
 import org.frostnova.nova.core.config.NovaCoreProperties;
 import org.frostnova.nova.core.util.HttpUtil;
 import org.frostnova.nova.core.util.UrlRedactor;
@@ -66,10 +67,10 @@ public class WebhookAlertChannel implements AlertChannel {
 
     @Override
     public void send(String subject, String content) {
-        NovaCoreProperties.Alert alert = properties.getAlert();
+        AlertProperties alert = properties.getAlert();
         String url = alert.getWebhookUrl();
         // 请求方式与两个字段名保存即生效，可能在同一次保存里一起改：这一条从头到尾用同一组
-        NovaCoreProperties.Alert.WebhookFormat format = alert.webhookFormat();
+        AlertProperties.WebhookFormat format = alert.webhookFormat();
         String host = UrlRedactor.hostOf(url);
 
         // GET 一支在解析地址之前先看有没有空白：URI.create 抛出的原文带着整条地址，而剥地址
@@ -241,7 +242,7 @@ public class WebhookAlertChannel implements AlertChannel {
      * 往外那句只带主机名、写「地址写法不对」，起因不带地址原文——
      * URI.create 的报错原文带着整条地址，路径里可能正是推送密钥。
      */
-    private URI parseGetUri(String url, NovaCoreProperties.Alert.WebhookFormat format, String subject, String content) {
+    private URI parseGetUri(String url, AlertProperties.WebhookFormat format, String subject, String content) {
         String full = appendQuery(url, format.titleField(), subject, format.contentField(), content);
         try {
             return URI.create(full);

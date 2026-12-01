@@ -5,6 +5,7 @@ import ch.qos.logback.classic.Logger;
 import ch.qos.logback.classic.spi.ILoggingEvent;
 import ch.qos.logback.core.read.ListAppender;
 import com.alibaba.fastjson2.JSON;
+import org.frostnova.nova.core.config.ExecRuleProperties;
 import org.frostnova.nova.core.config.NovaCoreProperties;
 import org.frostnova.nova.core.event.live.common.LiveOnEvent;
 import org.frostnova.nova.core.model.LiveStreamerInfo;
@@ -152,7 +153,7 @@ class EventCommandFormsTest {
 
     private List<String> startupNotices(List<String> template) {
         properties.getExec().setEnabled(true);
-        var rule = new NovaCoreProperties.ExecRule();
+        var rule = new ExecRuleProperties();
         rule.setEvent("LiveOnEvent");
         rule.setCommand(template);
         properties.getExec().getRules().add(rule);

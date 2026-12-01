@@ -1,5 +1,6 @@
 package org.frostnova.nova.core.exec;
 
+import org.frostnova.nova.core.config.ExecRuleProperties;
 import org.frostnova.nova.core.config.NovaCoreProperties;
 import org.frostnova.nova.core.event.live.common.LiveOnEvent;
 import org.frostnova.nova.core.event.live.common.SuperChatEvent;
@@ -53,8 +54,8 @@ class EventCommandRunnerTest {
         return new LiveOnEvent(PLATFORM, new LiveStreamerInfo(19142561034510L, uname, 47121903112096L));
     }
 
-    private NovaCoreProperties.ExecRule rule(String eventName, String... command) {
-        NovaCoreProperties.ExecRule rule = new NovaCoreProperties.ExecRule();
+    private ExecRuleProperties rule(String eventName, String... command) {
+        ExecRuleProperties rule = new ExecRuleProperties();
         rule.setEvent(eventName);
         rule.setCommand(List.of(command));
         return rule;
@@ -106,7 +107,7 @@ class EventCommandRunnerTest {
     @DisplayName("单条规则被停用时不该执行")
     void disabledRuleIsSkipped() throws Exception {
         Path marker = dir.resolve("should-not-exist");
-        NovaCoreProperties.ExecRule rule = rule("LiveOnEvent", touchScript().toString(), marker.toString());
+        ExecRuleProperties rule = rule("LiveOnEvent", touchScript().toString(), marker.toString());
         rule.setEnabled(false);
         properties.getExec().setEnabled(true);
         properties.getExec().getRules().add(rule);

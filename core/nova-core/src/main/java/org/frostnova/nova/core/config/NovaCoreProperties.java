@@ -7,7 +7,6 @@ import org.frostnova.nova.core.plugin.config.ConfigDanger;
 import org.frostnova.nova.core.plugin.config.ConfigEffect;
 import org.frostnova.nova.core.plugin.config.ConfigLabel;
 import org.frostnova.nova.core.plugin.config.ConfigSummary;
-import org.frostnova.nova.core.plugin.config.ConfigFormat;
 import org.frostnova.nova.core.plugin.config.ConfigLevel;
 import org.frostnova.nova.core.properties.DatasourceProperties;
 import org.frostnova.nova.core.properties.LiveProperties;
@@ -15,12 +14,12 @@ import org.frostnova.nova.core.properties.LogProperties;
 import org.frostnova.nova.core.properties.NetworkProperties;
 import org.frostnova.nova.core.properties.NetworkThreadProperties;
 import jakarta.annotation.PostConstruct;
-import lombok.AccessLevel;
 import lombok.Getter;
 import lombok.Setter;
 import lombok.extern.slf4j.Slf4j;
 import org.slf4j.LoggerFactory;
 import org.springframework.boot.context.properties.ConfigurationProperties;
+import org.springframework.boot.context.properties.NestedConfigurationProperty;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 
@@ -40,7 +39,7 @@ import java.util.concurrent.atomic.AtomicBoolean;
  * 各自是不带任何框架注解的纯数据类，用它的地方直接依赖那一件即可，<b>不必再依赖整份配置</b>。
  * 配置键一字未动：它们仍是本类的字段，绑定与装配也仍在本类这一侧完成。
  * <p>
- * 其余各节仍以内部类的形式留在本类内——它们的使用方与本类同属一侧，单独成件换不到任何解耦。
+ * 其余各节随本类装配，使用方通过本类的 getter 访问；其中控制台配置定义在本类内。
  */
 @Getter
 @Setter
@@ -78,378 +77,47 @@ public class NovaCoreProperties {
     private final LiveProperties live = new LiveProperties();
 
     @Getter
-    private final Paint paint = new Paint();
+    @NestedConfigurationProperty
+    private final PaintProperties paint = new PaintProperties();
 
     @Getter
-    private final Mail mail = new Mail();
+    @NestedConfigurationProperty
+    private final CoreMailProperties mail = new CoreMailProperties();
 
     @Getter
     private final ConfigUi configUi = new ConfigUi();
 
     @Getter
-    private final Alert alert = new Alert();
+    @NestedConfigurationProperty
+    private final AlertProperties alert = new AlertProperties();
 
     @Getter
-    private final Push push = new Push();
+    @NestedConfigurationProperty
+    private final PushProperties push = new PushProperties();
 
     /**
      * 聊天命令相关
      */
     @Getter
     @Setter
-    private final Command command = new Command();
+    @NestedConfigurationProperty
+    private final CommandProperties command = new CommandProperties();
 
     /**
      * 事件触发外部命令相关
      */
     @Getter
     @Setter
-    private final Exec exec = new Exec();
+    @NestedConfigurationProperty
+    private final ExecProperties exec = new ExecProperties();
 
     /**
      * 事件时间线相关
      */
     @Getter
     @Setter
-    private final Timeline timeline = new Timeline();
-
-    /**
-     * 事件时间线
-     * <p>
-     * 「刚才那条推了吗」「昨晚为什么没推」这类问题的答案，按日记在
-     * {@code timeline/YYYY-MM-DD.jsonl} 里。
-     */
-    @Getter
-    @Setter
-    public static class Timeline {
-        /**
-         * 事件时间线的保留天数，单位：天，含当天，设为 0 或负数不自动清理。时间线是排障线索，要长期保存的场次数据在 sessions.jsonl 里，不会被删。
-         */
-        // 两周之前「某条推送失败过」已经没有人会再去查，留着只是让日志页越翻越长、磁盘越占越多。
-        @ConfigEffect(ConfigEffect.Effect.IMMEDIATE)
-        @ConfigLabel("事件时间线保留天数")
-        @ConfigSummary("含当天；0 或负数不自动清理。")
-        private volatile int retentionDays = 14;
-    }
-
-    /**
-     * 事件触发外部命令
-     * <p>
-     * 收到事件时执行一个外部程序，用来接那些内置功能覆盖不到的用法——
-     * 开播启动录播、上舰写台账、被切流发提醒。
-     * <p>
-     * <b>默认关闭</b>：这是个能执行任意程序的口子，必须由使用者明确打开。
-     * 执行细节与安全约束见 {@code EventCommandRunner}。
-     */
-    @Getter
-    @Setter
-    public static class Exec {
-        /**
-         * 是否启用事件触发外部命令。
-         */
-        @ConfigEffect(ConfigEffect.Effect.IMMEDIATE)
-        @ConfigDanger(value = "true", title = "开启外部程序触发？",
-                consequence = "这是能执行任意程序的口子：规则里写的程序会以本程序的身份运行，"
-                        + "拿得到它拿得到的一切。")
-        @ConfigLabel("外部程序触发")
-        @ConfigSummary(value = "", details = false)
-        private volatile boolean enabled = false;
-
-        /**
-         * 单条命令的最长执行时间，单位：秒，超时后强制结束命令本身；它拉起的程序不受影响，会继续运行。
-         */
-        @ConfigEffect(ConfigEffect.Effect.IMMEDIATE)
-        @ConfigLabel("外部程序触发 · 超时")
-        @ConfigSummary("超时后仅强制结束命令本身，由它启动的程序可能继续运行。")
-        private volatile int timeout = 30;
-
-        /**
-         * 同时执行的命令数上限，单位：条，超出的直接丢弃；弹幕一秒能来几十条，没有上限一次刷屏就能拖垮机器。
-         */
-        @ConfigEffect(ConfigEffect.Effect.RESTART)
-        @ConfigLabel("外部程序触发 · 并发上限")
-        @ConfigSummary("超过并发上限的命令直接丢弃。")
-        private int maxConcurrent = 4;
-
-        /**
-         * 事件触发外部命令的规则列表。
-         */
-        @ConfigEffect(ConfigEffect.Effect.RESTART)
-        @ConfigLabel("外部程序触发规则")
-        private List<ExecRule> rules = new ArrayList<>();
-    }
-
-    /**
-     * 一条事件命令规则
-     */
-    @Getter
-    @Setter
-    public static class ExecRule {
-        /**
-         * 是否启用该条规则
-         */
-        private boolean enabled = true;
-
-        /**
-         * 事件类名，简名或全限定名皆可
-         * <p>
-         * 沿继承链匹配，因此填 {@code LiveOnEvent} 可同时命中各平台的具体开播事件。
-         */
-        private String event;
-
-        /**
-         * 命令与参数
-         * <p>
-         * <b>第一项是可执行文件，其余各项是独立参数——不是一整行命令。</b>
-         * 程序与脚本路径填写固定值。事件参数的写法见使用说明附录 B。
-         * <p>
-         * 支持的占位符：{@code {event}} {@code {platform}} {@code {uid}}
-         * {@code {uname}} {@code {room_id}} {@code {timestamp}} {@code {json}}。
-         */
-        private List<String> command = new ArrayList<>();
-
-        /**
-         * 为子进程设置 NOVABOT_EVENT_JSON 环境变量，内容与 {json} 相同。
-         */
-        private boolean eventEnvironment = false;
-    }
-
-    /**
-     * 聊天命令相关
-     */
-    @Getter
-    @Setter
-    public static class Command {
-        /**
-         * 超级管理员账号，跨群生效。「禁用命令」这类操作只对管理员开放；群主与群管理员天生有权限，这里填的是额外名单。
-         */
-        // 机器人的主人未必是每个群的管理员，因此有不依赖群角色的这一份名单。
-        @ConfigLevel(ConfigLevel.Level.COMMON)
-        @ConfigEffect(ConfigEffect.Effect.IMMEDIATE)
-        @ConfigLabel("超级管理员")
-        @ConfigSummary("每行一个账号；权限跨群生效。")
-        private volatile List<Long> admins = new ArrayList<>();
-
-        /**
-         * 换上一份新名单
-         * <p>
-         * 存的是不可变的副本：保存设置时整份换掉，判权限的那条线程拿到的要么是旧表、要么是新表。
-         * @param admins 账号表
-         */
-        public void setAdmins(List<Long> admins) {
-            this.admins = admins == null ? List.of() : List.copyOf(admins);
-        }
-    }
-
-    /**
-     * 推送相关
-     */
-    @Getter
-    @Setter
-    public static class Push {
-        /**
-         * 全局推送开关。关闭后所有推送都会被丢弃，用于调试或临时静音。改完立即生效，不必重启。
-         */
-        // 之所以能即时生效：PushGate 每次判断都重新读它。「临时静音」这个诉求本身就要求立刻管用——
-        // 为了让它生效而重启一次，会把正在采集的场次打断
-        @ConfigLevel(ConfigLevel.Level.COMMON)
-        @ConfigEffect(ConfigEffect.Effect.IMMEDIATE)
-        @ConfigLabel("全局推送开关")
-        @ConfigSummary(value = "关闭后机器人不再发送推送、命令回复与告警（已排队的也不再发出）；控制台的发送测试消息、推送接口收到的消息，以及邮件与 Webhook 告警不受此开关控制。", details = false)
-        private volatile boolean enabled = true;
-
-        /**
-         * 默认关闭。开启后，第一次推送到一个群或好友时附一句用法提示，只发一次。改完立即生效，不必重启。
-         */
-        // 关掉之后不把这次算作已经提示过，下次打开时的第一条还会带上。
-        // 之所以能即时生效：每次跟提示前都现读。关掉必须立刻停，否则关了还会再发一句
-        @ConfigLevel(ConfigLevel.Level.COMMON)
-        @ConfigEffect(ConfigEffect.Effect.IMMEDIATE)
-        @ConfigLabel("首次推送用法提示")
-        @ConfigSummary(value = "", details = false)
-        private boolean firstPushTip = false;
-
-        /**
-         * 机器人账号每日最多 @全体成员 的次数，单位：次，0 或负数不限制，额度由该账号推送的全部会话共享。超额时平台会静默忽略——消息照发但 @ 不生效，所以这里先记账，超额改发普通消息。
-         */
-        // 这份额度由该账号推送的全部会话共享（实测：往一个群发一次，其他群看到的
-        // 剩余次数同步减一）。默认 10 与平台实测值一致，它才是真正会先卡住的那一道。
-        @ConfigLevel(ConfigLevel.Level.COMMON)
-        @ConfigEffect(ConfigEffect.Effect.IMMEDIATE)
-        @ConfigLabel("@全体成员 每日上限 · 账号")
-        @ConfigSummary("0 或负数表示不限；此额度由该账号的所有会话共用。")
-        private volatile int atAllDailyLimit = 10;
-
-        /**
-         * 单个群每日最多 @全体成员 的次数，单位：次，0 或负数不限制；与账号那份额度是两个维度，通常先撞到的是账号额度。
-         */
-        // 群的额度由群里所有有权限的人共用，机器人只是其中之一。默认 20 与平台实测值一致，
-        // 本项是第二道保险。
-        @ConfigEffect(ConfigEffect.Effect.IMMEDIATE)
-        @ConfigLabel("@全体成员 每日上限 · 单群")
-        @ConfigLevel(ConfigLevel.Level.COMMON)
-        @ConfigSummary("0 或负数表示不限；同时受账号每日上限约束。")
-        private volatile int atAllSessionDailyLimit = 20;
-
-        /**
-         * 静音时段的开始时间，格式 HH:mm；与结束时间任一为空即不启用全局静音，单独设了静音时段的会话照它自己的来。改完立即生效，不必重启。静音只拦普通推送，告警照发——出了问题要叫人的那条，不该被静音。
-         */
-        // 半夜被机器人吵醒是这类通知产品被投诉最多的点，因此内置该能力。
-        // 之所以能即时生效：PushGate 每条推送都现读一次起止时刻
-        @ConfigLevel(ConfigLevel.Level.COMMON)
-        @ConfigEffect(ConfigEffect.Effect.IMMEDIATE)
-        @ConfigLabel("静音时段 · 开始")
-        @ConfigSummary("任一端留空即停用全局静音（单独设置了静音时段的通道不受影响）；告警照常发送。")
-        @ConfigFormat(ConfigFormat.Format.TIME_OF_DAY)
-        private String quietStart = "";
-
-        /**
-         * 静音时段的结束时间，格式 HH:mm，可跨零点：开始 23:00、结束 08:00 即当晚 23 点至次日 8 点。改完立即生效，不必重启。
-         */
-        @ConfigLevel(ConfigLevel.Level.COMMON)
-        @ConfigEffect(ConfigEffect.Effect.IMMEDIATE)
-        @ConfigLabel("静音时段 · 结束")
-        @ConfigSummary("支持跨零点。")
-        @ConfigFormat(ConfigFormat.Format.TIME_OF_DAY)
-        private String quietEnd = "";
-
-        /**
-         * 消息图片另外允许的内网地址，每行一个 IP 或 CIDR 网段；默认为空。消息里的图片地址默认不许指向本机、内网和链路本地地址：要把地址交给机器人程序或外发箱的取件程序去取时，这类图片和主机名解析不出的图片不交出、不发，消息其余部分照发，日志里记一条警告；写法不对的地址原样留成文字。确实要从内网取图（例如局域网里的图床）时写在这里，尽量只写图床那一台的地址，例如 192.168.1.30；写整段（如 192.168.1.0/24）会把同一网段的其他机器一起放开，包括这台机器自己的局域网地址和路由器后台。
-         */
-        // 机器人自己下载图片前、把图片地址交给机器人程序或取件程序前都按它判（MessageImageAddressPolicy）。
-        // 启动时读这一次；保存时逐条校验、写错一条整份不收（RuntimeConfigurationApplier#validateValues）；
-        // 手改配置文件写错的那条启动时跳过并记一条警告，往不放行的方向走
-        @ConfigEffect(ConfigEffect.Effect.RESTART)
-        @ConfigLabel("消息图片 · 允许的内网网段")
-        @ConfigLevel(ConfigLevel.Level.ADVANCED)
-        @ConfigSummary("消息里的图片地址默认不许指向本机、内网和链路本地地址；确实要从内网取图（例如局域网里的图床）时写在这里，尽量只写图床那一台的地址，例如 192.168.1.30。")
-        private List<String> imageAllowedNetworks = new ArrayList<>();
-    }
-
-    /**
-     * 告警相关
-     */
-    @Getter
-    @Setter
-    public static class Alert {
-        /**
-         * 是否启用告警。关闭后登录失效、连接中断这类问题都不再主动通知。
-         */
-        @ConfigLevel(ConfigLevel.Level.COMMON)
-        @ConfigEffect(ConfigEffect.Effect.IMMEDIATE)
-        @ConfigLabel("启用告警")
-        @ConfigSummary(value = "关闭后，发生故障、直播流被平台切断或直播间被封禁时均不再发送通知。", details = false)
-        private volatile boolean enabled = true;
-
-        /**
-         * 同一问题的最短告警间隔，单位：秒。故障往往持续存在，不收敛会反复推同一条，让人对告警脱敏。
-         */
-        @ConfigEffect(ConfigEffect.Effect.IMMEDIATE)
-        @ConfigLabel("同一问题告警最短间隔")
-        @ConfigLevel(ConfigLevel.Level.COMMON)
-        @ConfigSummary(value = "", details = false)
-        private volatile int convergenceInterval = 3600;
-
-        /**
-         * Webhook 告警地址，留空不启用。它不依赖机器人链路——机器人掉线时恰恰需要它；适配 Bark、Server 酱、钉钉、飞书、Telegram。改完立即生效，不必重启。
-         */
-        @ConfigLevel(ConfigLevel.Level.COMMON)
-        @ConfigEffect(ConfigEffect.Effect.IMMEDIATE)
-        @ConfigLabel("Webhook · 告警地址")
-        private String webhookUrl = "";
-
-        /**
-         * Webhook 请求方式：POST 或 GET。POST 提交 JSON，GET 把标题与内容拼进查询串，适配 Bark 这类服务。
-         */
-        @ConfigEffect(ConfigEffect.Effect.IMMEDIATE)
-        @ConfigLabel("Webhook · 请求方式")
-        @ConfigLevel(ConfigLevel.Level.COMMON)
-        private volatile String webhookMethod = "POST";
-
-        /**
-         * Webhook JSON 里承载标题的字段名；各服务不统一（Server 酱用 title/desp），所以可配。
-         */
-        // 钉钉与飞书用嵌套结构，自建接口各有各的约定，因此做成可配置而非写死。
-        @ConfigEffect(ConfigEffect.Effect.IMMEDIATE)
-        @ConfigLabel("Webhook · 标题字段名")
-        @ConfigLevel(ConfigLevel.Level.COMMON)
-        @ConfigSummary(value = "", details = false)
-        private volatile String webhookTitleField = "title";
-
-        /**
-         * Webhook JSON 里承载内容的字段名。
-         */
-        @ConfigEffect(ConfigEffect.Effect.IMMEDIATE)
-        @ConfigLabel("Webhook · 内容字段名")
-        @ConfigLevel(ConfigLevel.Level.COMMON)
-        @ConfigSummary(value = "", details = false)
-        private volatile String webhookContentField = "content";
-
-        /**
-         * Webhook 附加请求头，用于需要鉴权的服务，形如 Authorization: Bearer xxx。
-         */
-        @ConfigEffect(ConfigEffect.Effect.RESTART)
-        @ConfigLabel("Webhook · 附加请求头")
-        @ConfigLevel(ConfigLevel.Level.ADVANCED)
-        @ConfigSummary("不支持在界面修改，请在配置文件中逐行填写，如 Authorization: Bearer xxx。")
-        private final java.util.Map<String, String> webhookHeaders = new java.util.LinkedHashMap<>();
-
-        /**
-         * 发送失败的告警的重投间隔，单位：秒，设为 0 关闭重投。需要告警时往往正是发不出去的时候，所以失败后要自动重投。
-         */
-        // 出网劣化、机器人掉登录、Webhook 服务抖动都会让告警本身失败，而失败之后
-        // 此前没有下文——「没收到告警」于是被读成「没出事」。
-        @ConfigEffect(ConfigEffect.Effect.IMMEDIATE)
-        @ConfigLabel("失败重发 · 间隔")
-        @ConfigLevel(ConfigLevel.Level.ADVANCED)
-        @ConfigSummary("0 表示失败后不重发。")
-        private volatile int retryInterval = 60;
-
-        /**
-         * 待重投队列的容量上限，单位：条。满了丢最旧的并在日志里说明，不静默截断。
-         */
-        // 悄悄丢掉的告警比没有重投更糟，它会让人以为队列在正常工作。
-        @ConfigEffect(ConfigEffect.Effect.IMMEDIATE)
-        @ConfigLabel("失败重发 · 队列容量")
-        @ConfigLevel(ConfigLevel.Level.ADVANCED)
-        @ConfigSummary(value = "队列满后丢弃最旧的告警，并记录日志。", details = false)
-        private volatile int retryQueueSize = 50;
-
-        /**
-         * 单条告警的最大重投次数，单位：次，超过后放弃并写日志。
-         */
-        @ConfigEffect(ConfigEffect.Effect.IMMEDIATE)
-        @ConfigLabel("失败重发 · 最多次数")
-        @ConfigLevel(ConfigLevel.Level.ADVANCED)
-        @ConfigSummary(value = "超过上限后停止重发，并记录日志。", details = false)
-        private volatile int retryMaxAttempts = 10;
-
-        /**
-         * Webhook 这一次怎么发：请求方式与两个字段名，一起取
-         * <p>
-         * 三项可能在同一次保存里一起改。与保存设置时的写回同一把锁（本对象），
-         * 发一条告警时拿到的不会是新的请求方式配旧的字段名。
-         * @return 此刻的一组取值
-         */
-        public synchronized WebhookFormat webhookFormat() {
-            return new WebhookFormat(webhookMethod, webhookTitleField, webhookContentField);
-        }
-
-        /**
-         * Webhook 的请求方式与两个字段名
-         * @param method 请求方式
-         * @param titleField 标题字段名
-         * @param contentField 内容字段名
-         */
-        public record WebhookFormat(String method, String titleField, String contentField) {
-            /**
-             * @return 是不是 GET
-             */
-            public boolean get() {
-                return "GET".equalsIgnoreCase(method);
-            }
-        }
-    }
+    @NestedConfigurationProperty
+    private final TimelineProperties timeline = new TimelineProperties();
 
     /**
      * 非插件实现的推送平台配置。
@@ -810,93 +478,6 @@ public class NovaCoreProperties {
             @ConfigSummary(value = "反复触发锁定时，时长逐次翻倍。", details = false)
             private volatile int lockoutMinutes = 15;
         }
-    }
-
-    /**
-     * 绘图相关
-     */
-    @Getter
-    @Setter
-    public static class Paint {
-        /**
-         * 绘图字体列表，每行一个：系统里的字体名，或以 .ttf 结尾的字体文件路径；靠前的优先。
-         */
-        @ConfigEffect(ConfigEffect.Effect.IMMEDIATE)
-        @ConfigLabel("图片字体")
-        @ConfigLevel(ConfigLevel.Level.COMMON)
-        @ConfigSummary("每行一个字体名称或 .ttf 文件路径，排在前面的优先使用。")
-        private volatile List<String> fonts = new ArrayList<>();
-
-        /**
-         * 画布不够用时一次扩展的高度，单位：像素；设得过大占内存，设得过小会频繁扩展拖慢速度。
-         */
-        @ConfigEffect(ConfigEffect.Effect.IMMEDIATE)
-        @ConfigLabel("画布扩展步长")
-        @ConfigLevel(ConfigLevel.Level.ADVANCED)
-        @ConfigSummary("")
-        private volatile int autoExpandHeight = 5000;
-
-        /**
-         * 绘图底部附加的自定义版权信息。
-         */
-        @ConfigEffect(ConfigEffect.Effect.RESTART)
-        @ConfigLabel("图片底部附加版权信息")
-        // 同上：结构复杂，控制台改不了，收进高级里
-        @ConfigLevel(ConfigLevel.Level.ADVANCED)
-        @ConfigSummary(value = "", details = false)
-        private List<TextWithStyle> extraCopyrights = new ArrayList<>();
-
-        /**
-         * 挑字真正用的字体表：使用者那张，后接本系统默认表，由 {@link #init()} 排好
-         * <p>
-         * 不写回 {@link #fonts}：配置文件第一次写出时取的是配置对象此刻的值，
-         * 默认表一旦混进 {@code fonts}，就跟着写进文件、在那里定格，以后默认表改了也用不上。
-         * 不给 getter／setter：有 getter 的表会被编译期元数据当成一个配置项，出现在设置页上。
-         */
-        @Getter(AccessLevel.NONE)
-        @Setter(AccessLevel.NONE)
-        private volatile List<String> fontChain;
-
-        /**
-         * 设置页上换了一张字体表：配置项与挑字用的那张一起换
-         * <p>
-         * 挑字的表按启动时那一路重排（{@link NovaCoreProperties#fontChain}），旧版默认表照旧按未设处理、
-         * 本系统默认表照旧接在后面——新表里有装不上的，画图那一侧照旧跳过它，由后面的接着补。
-         * 两张都换成新的对象，画图那一侧比一比对象就知道该重新装字体了。
-         * @param fonts 使用者的字体表
-         */
-        public void replaceFonts(List<String> fonts) {
-            List<String> configured = fonts == null ? new ArrayList<>() : new ArrayList<>(fonts);
-            this.fontChain = List.copyOf(NovaCoreProperties.fontChain(configured, System.getProperty("os.name")));
-            this.fonts = configured;
-        }
-
-        /**
-         * 挑字用的字体表，顺序即优先级
-         * <p>
-         * 没走过启动装配（单测里直接 new 出来）时就是使用者那张表本身。
-         * @return 字体表
-         */
-        public List<String> fontChain() {
-            return fontChain != null ? fontChain : fonts;
-        }
-    }
-
-    /**
-     * 邮件相关
-     */
-    @Getter
-    @Setter
-    public static class Mail {
-        /**
-         * 默认收件邮箱，改完立即生效，不必重启。
-         */
-        // 发件服务那几项（spring.mail.*）不在本对象里：保存时由 NovaMailService 按新值重建发件器
-        @ConfigEffect(ConfigEffect.Effect.IMMEDIATE)
-        @ConfigLabel("邮件告警 · 收件邮箱")
-        @ConfigLevel(ConfigLevel.Level.COMMON)
-        @ConfigSummary(value = "", details = false)
-        private String defaultTo;
     }
 
     /**

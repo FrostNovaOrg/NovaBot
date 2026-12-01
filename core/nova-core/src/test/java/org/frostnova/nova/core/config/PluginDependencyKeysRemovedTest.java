@@ -51,7 +51,7 @@ class PluginDependencyKeysRemovedTest {
     /**
      * 阳性锚：仍在册的一节与一个键，用来证明本格的三种取值方式当真取得到东西
      */
-    private static final String LIVE_NESTED_SECTION = "Paint";
+    private static final String LIVE_NESTED_SECTION = "ConfigUi";
 
     private static final String LIVE_PREFIX = "novabot.core.push";
 
