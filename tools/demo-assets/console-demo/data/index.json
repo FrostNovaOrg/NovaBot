@@ -108,7 +108,7 @@
 			"method":"GET",
 			"path":"/config/api/schema",
 			"query":"",
-			"sha256":"514cbbd01601b7e69b2a6be629f8dffc733af6c1e4da5ac66d92bbcd6d458233",
+			"sha256":"a040d88c8e75fe0d997fdc3da364e399bc4f131996152a7f868d8ab333e25807",
 			"status":200
 		},
 		{

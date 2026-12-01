@@ -283,6 +283,7 @@ META-INF/spring-configuration-metadata.json
 - 配置项的说明**写在 Javadoc 里**，不要写在别处
 - 配置字段注解由 `novacore` 的 `org.frostnova.nova.core.plugin.config` 包提供。用 `@ConfigLevel` 标注分层（`BASIC` / `COMMON` / `ADVANCED`），默认 `ADVANCED`（界面折叠）
 - 在配置类的字段上加同包的 `@ConfigFileOnly`，设置页会略过该项。这个键照常写入配置元数据，也照常从配置文件绑定。
+  标注应写在与配置键末段同名的字段上（如 `cookie-path` 对应 `cookiePath`），使用 Spring `@Name` 改名的字段上的标注不生效，这类键照常显示在设置页。
 - 类型校验也取自同一份元数据，不需要另行维护类型表
 
 ### 三条不变量
