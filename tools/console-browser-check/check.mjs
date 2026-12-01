@@ -712,9 +712,8 @@ async function checkPhoneCanConfirmToEnableAssistant(s, round, screenshot) {
     return response.result.value;
   };
   const open = () => evaluate(`
-    await wait(() => toggle() && !toggle().disabled);
+    await wait(() => visible(row()) && toggle() && !toggle().disabled);
     const label = row().querySelector('label.switch');
-    if (!visible(label)) row().closest('.setgrp').querySelector('.grp-head').click();
     label.scrollIntoView({block: 'center'});
     label.click();
     await wait(() => dialog()?.querySelector('[data-act="yes"]').textContent.includes('开启'));
@@ -738,6 +737,9 @@ async function checkPhoneCanConfirmToEnableAssistant(s, round, screenshot) {
     await evaluate(`
       document.querySelector('#console-demo-banner')?.remove();
       document.querySelector('#console-demo-notice')?.remove();
+      const group = () => document.querySelector('#group-links [data-grp-link="assistant"]');
+      await wait(() => visible(group()));
+      group().click();
     `);
     await open();
     await screenshot?.();

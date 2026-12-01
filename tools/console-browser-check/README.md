@@ -66,7 +66,7 @@ sh tools/console-browser-check/run.sh --chrome /path/to/chrome-headless-shell
   页面脚本运行前写好 localStorage 的 `novabot-palette`；
 - 颜色：浅色、深色。页面脚本运行前写好 localStorage 的 `novabot-theme`，同时把
   prefers-color-scheme 仿真成同色。
-- 配置者说明：在 360×568、844×390 和 1280×760 的粉蓝浅色设置页打开「启用智能助手」。说明正文取自后端源码，确认请求使用本地回包。
+- 配置者说明：在 360×568、844×390 和 1280×760 的粉蓝浅色设置页，从分组目录选中「智能助手」，再点击「启用智能助手」。说明正文取自后端源码，确认请求使用本地回包。
 
 每轮开一个新标签页，并在打开页面前清空该来源的存储，轮与轮互不影响。
 登录页的四轮会在页面脚本运行前设置 `NOVA_CONSOLE_DEMO_SIGNED_OUT`，离线演示因此把登录状态
