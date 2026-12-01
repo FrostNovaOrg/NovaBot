@@ -44,8 +44,9 @@ mvn -Pinstall -f plugins/nova-bilibili/pom.xml test
 mvn -Pinstall test
 ```
 
-**改配置类时可能被 `ConfigurationConsistencyTest` 拦下。** 它在构建期强制三条：
-不存在「声明了却从未生效」的配置项、模板文件里不含已删除的配置项、每个配置项都有中文说明。
+**改配置类时可能被 `nova-console` 的 `ConfigurationConsistencyTest` 拦下。**
+单独运行它之前，先用 `mvn -B -Pinstall -DskipTests install` 打包各模块。
+它会检查配置项是否生效、模板是否还有已删除的配置项，以及中文说明是否齐全。
 它红了先看是不是真的漏了什么，而不是先想怎么让它变绿——这个测试已经拦下过两次真实的回归。
 详见[架构说明](docs/architecture.md#三条不变量)。
 

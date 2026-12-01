@@ -286,8 +286,11 @@ META-INF/spring-configuration-metadata.json
 
 ### 三条不变量
 
-`ConfigurationConsistencyTest`（在 `nova-bilibili` 模块，因为它在反应堆中最后构建，
-能读到全部模块的元数据）在构建时强制以下三条，破坏任一条都会让构建失败：
+`nova-console` 模块的 `ConfigurationConsistencyTest` 读取全模块的配置元数据。
+控制台对其余插件都有测试依赖，反应堆会先构建这些插件。`build.sh` 在全模块打包后运行该测试。
+如果单独运行该测试，请先用 `mvn -B -Pinstall -DskipTests install` 打包，供首次保存的配置文件检查使用。
+
+以下三条是构建时检查的不变量，破坏任一条都会让构建失败。
 
 1. **不存在声明了却从未生效的配置项**——即改了没反应的虚空配置
 2. **`dist/templates/application.example.yml` 中不含已删除的配置项**

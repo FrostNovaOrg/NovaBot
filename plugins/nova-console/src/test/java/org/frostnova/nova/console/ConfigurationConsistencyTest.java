@@ -1,4 +1,4 @@
-package org.frostnova.nova.bilibili;
+package org.frostnova.nova.console;
 
 import org.frostnova.nova.core.plugin.console.ConfigurationGroup;
 import com.alibaba.fastjson2.JSON;
@@ -50,6 +50,7 @@ import java.nio.file.Path;
 import java.nio.file.SimpleFileVisitor;
 import java.nio.file.attribute.BasicFileAttributes;
 import java.util.ArrayList;
+import java.util.Enumeration;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
@@ -76,14 +77,17 @@ import static org.junit.jupiter.api.Assertions.fail;
  *   <li>每个配置项都标了生效时机，且标成即时生效的那些真的会被写回运行中的配置</li>
  * </ol>
  * <p>
- * 本测试放在反应堆中最后构建的模块，以便读取到全部模块编译期生成的配置元数据。
+ * 控制台模块对其余插件都有测试依赖，反应堆按依赖顺序先构建它们。
+ * 本测试读取各模块的编译期配置元数据，首次保存的检查还需要各插件已打包的 jar。
  */
 @DisplayName("配置项一致性")
 class ConfigurationConsistencyTest {
+    private static final String METADATA_RESOURCE = "META-INF/spring-configuration-metadata.json";
+
     /**
      * 各模块生成的配置元数据相对仓库根目录的路径
      */
-    private static final String METADATA_PATH = "target/classes/META-INF/spring-configuration-metadata.json";
+    private static final String METADATA_PATH = "target/classes/" + METADATA_RESOURCE;
 
     /**
      * 生成件写到这里再读回来
@@ -244,12 +248,9 @@ class ConfigurationConsistencyTest {
     /**
      * 能看到全部模块编译产物的类加载器
      * <p>
-     * 本测试所在模块的类路径上<b>没有适配器那两个插件模块</b>——它们不是本模块的依赖，
-     * 也不该为了一把尺去变成依赖。但生效时机标在它们的配置类字段上，读不到就等于
-     * 那 20 个配置项自动免检，而尺照样报绿。
-     * <p>
-     * 采用双亲优先的普通委派：核心与本模块的类仍从测试类路径加载，因此
-     * {@code ConfigEffect} 只有一份，注解比对不会因为「同名不同类」而恒不相等。
+     * 从反应堆模块目录补充编译产物，以便查找各模块配置字段上的注解。
+     * 采用双亲优先的委派，测试类路径上的类优先加载，保证比对注解时共用同一个
+     * {@code ConfigEffect} 类型。
      * @return 类加载器
      */
     private ClassLoader modulesClassLoader() {
@@ -440,10 +441,7 @@ class ConfigurationConsistencyTest {
     }
 
     /**
-     * 核心自有前缀加上本插件与适配器申报的前缀。
-     * <p>
-     * 适配器不在本模块的编译依赖里。分母含适配器键，须把适配器申报并进来，
-     * 否则核心表抽走那些前缀之后适配器键会全部变成未归组。
+     * 合并核心自有前缀和各插件申报的前缀。
      * @return 合并后的分组表
      */
     private ConfigurationGroups groups() {
@@ -452,8 +450,6 @@ class ConfigurationConsistencyTest {
         contributors.add(oneBotContributor());
         contributors.addAll(loadOptionalContributor(ConfigurationGroupContributor.class,
                 "org.frostnova.nova.adapter.outbox.OutboxPluginAutoConfiguration"));
-        // 直播间互动插件同样不在本模块的编译依赖里，它的两项归组也得并进来；
-        // 单独构建本模块、那个插件还没产物时，它的配置项也不在分母里，缺席即跳过
         contributors.addAll(loadOptionalContributor(ConfigurationGroupContributor.class,
                 "org.frostnova.nova.interact.config.InteractConfigurationGroups"));
         return ConfigurationGroups.of(contributors);
@@ -491,7 +487,6 @@ class ConfigurationConsistencyTest {
                 "org.frostnova.nova.adapter.onebot.config.OneBotRuntimeAppliers"));
         contributors.addAll(loadOptionalContributor(RuntimeConfigurationApplierContributor.class,
                 "org.frostnova.nova.adapter.outbox.OutboxRuntimeAppliers"));
-        // 直播间互动插件的弹幕三项：与它的配置项同进同出，插件没产物时两边都不在分母里
         contributors.addAll(loadOptionalContributor(RuntimeConfigurationApplierContributor.class,
                 "org.frostnova.nova.interact.config.InteractRuntimeAppliers"));
         return contributors;
@@ -1195,19 +1190,17 @@ class ConfigurationConsistencyTest {
     /**
      * 首次保存写出的那份 application.yml，键集必须涵盖全部模块——含插件键
      *
-     * <h2>为什么放在插件侧的模块里量</h2>
-     * 核心侧 {@code ConfigurationTemplateTest} 的键集判据只跑在核心模块的类路径上，
-     * 而插件键（{@code novabot.bilibili.*}、{@code novabot.adapter.onebot.*}）不在那条
-     * 类路径上——<b>那几格量不到它们，生成件真缺了插件键也照样绿</b>。本类站在反应堆里
-     * 最后构建的模块，读得到全部模块的编译期元数据，正好把分母补全。生产码本身不缺：
-     * {@link ConfigurationMetadataService} 在运行时从这一条类路径读核心与插件的元数据。
+     * <h2>为什么放在控制台模块</h2>
+     * 核心侧 {@code ConfigurationTemplateTest} 的类路径只覆盖核心配置。
+     * 控制台的测试依赖使其余插件在反应堆中先于控制台构建。全部模块先打包，再运行此测试，
+     * 就能验证 {@link ConfigurationMetadataService} 从核心与插件的元数据读出的完整键集。
      *
      * <h2>两侧各走什么路</h2>
      * 期望一侧用本类现成的多模块聚合（{@link #displayedProperties()}），不另抄清单；
      * 实际一侧把同一批插件 jar 交给生产加载器读的那个类加载器，
      * 再走生产渲染器写出（{@code ConfigurationTemplate} 是 config.ui 包的包私有件，
      * 不为这一格把它放宽成 public，从外头借一口）。比对只量「期望的每一键都有它的一行」，
-     * 不量「一行不多」：期望侧读各模块的源码元数据、实际侧读那条类路径，来路不同，
+     * 不量「一行不多」：期望侧读各模块编译生成的元数据、实际侧读那条类路径，来路不同，
      * 实际侧带出旧构建残留的键不构成使用者的损失——判红只该发生在「设置页上有、文件里没有」。
      */
     @Test
@@ -1313,8 +1306,7 @@ class ConfigurationConsistencyTest {
             red.add("② " + t.getMessage());
         }
         try {
-            // 按「模块名-版本号」认：只认前缀的话，名字以本模块名开头的兄弟插件（nova-bilibili-interact）
-            // 会被认成本模块自己的 jar
+            // 按「模块名-版本号」认，区分名称有共同前缀的插件，如 nova-bilibili 和 nova-bilibili-interact。
             List<String> selfJars = names.stream()
                     .filter(name -> name.matches(java.util.regex.Pattern.quote(selfName) + "-[0-9].*"))
                     .toList();
@@ -1354,11 +1346,8 @@ class ConfigurationConsistencyTest {
     /**
      * 会把 jar 交给类加载器的插件模块
      * <p>
-     * 按 {@code target/plugin.json} 认定：插件处理器只给插件模块生成它，与部署形态同源，
-     * 不手写名单。手写名单的失败形态是「新插件不在名单里，它的键悄悄免检」；
-     * 现算的失败形态是「新插件的键在期望侧、不在实际侧，这一格当场红」——红的才是对的。
-     * 整盘跑到本模块的测试时，本模块自己的 jar 还没打出来；
-     * {@link #withPluginJars} 跳过本模块，它的键走类路径那条来路取到。
+     * 按插件处理器生成的 {@code target/plugin.json} 从反应堆模块中识别插件。
+     * {@link #withPluginJars} 直接读取控制台模块的编译产物，并要求其余插件已经打包。
      * @return 模块目录名
      */
     private List<String> pluginModules() {
@@ -1517,10 +1506,10 @@ class ConfigurationConsistencyTest {
     }
 
     /**
-     * 拿除本模块以外的插件 jar 建一个类加载器再跑，跑完关掉。
+     * 使用核心和控制台的类路径位置及其余插件打好的 jar 读取配置元数据。
      * <p>
-     * 父加载器是本测试类自己的。本模块的键走那条类路径，不把本模块的 jar 再交进去。
-     * console／report 没有 novabot 元数据条目，照旧交进去。
+     * 类仍由双亲优先的委派机制加载。配置元数据只从指定产物枚举，
+     * 以便检验工作区里打好的插件 jar，即使测试类路径上还有插件的其他副本。
      */
     private <T> T withPluginJars(PluginWork<T> work) throws Exception {
         List<Path> jars = new ArrayList<>();
@@ -1531,26 +1520,38 @@ class ConfigurationConsistencyTest {
                 continue;
             }
             Path target = root.resolve(module).resolve("target");
-            if (!Files.isDirectory(target)) {
-                continue;
-            }
             try (Stream<Path> listed = Files.list(target)) {
-                for (Path jar : listed.filter(path -> path.getFileName().toString().endsWith(".jar")).toList()) {
-                    jars.add(jar);
+                List<Path> moduleJars = listed.filter(Files::isRegularFile)
+                        .filter(path -> path.getFileName().toString().endsWith(".jar"))
+                        .toList();
+                if (moduleJars.isEmpty()) {
+                    throw new AssertionError("插件模块 " + module + " 的 target/ 下没有打好的 jar，请先打包该模块。");
                 }
+                jars.addAll(moduleJars);
             }
         }
         assertFalse(jars.isEmpty(),
                 "一个插件 jar 都没交给类加载器 —— 单模块跑这一格前先整盘构建一次");
 
         List<URL> urls = new ArrayList<>();
+        urls.add(ConfigEffect.class.getProtectionDomain().getCodeSource().getLocation());
+        urls.add(ConfigurationMetadataService.class.getProtectionDomain().getCodeSource().getLocation());
+        urls.add(ConsolePluginAutoConfiguration.class.getProtectionDomain().getCodeSource().getLocation());
         List<String> names = new ArrayList<>();
         for (Path jar : jars) {
             urls.add(jar.toUri().toURL());
             names.add(jar.getFileName().toString());
         }
 
-        try (URLClassLoader loader = new URLClassLoader(urls.toArray(new URL[0]), getClass().getClassLoader())) {
+        try (URLClassLoader loader = new URLClassLoader(urls.toArray(new URL[0]), getClass().getClassLoader()) {
+            @Override
+            public Enumeration<URL> getResources(String name) throws IOException {
+                if (METADATA_RESOURCE.equals(name)) {
+                    return findResources(name);
+                }
+                return super.getResources(name);
+            }
+        }) {
             return work.run(metadataService(loader), names);
         }
     }
