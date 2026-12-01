@@ -8,12 +8,4 @@ public final class NovaBotPrefixes {
     }
 
     public static final String CORE = "novabot.core";
-
-    public static final String ADAPTER = "novabot.adapter.onebot";
-
-    public static final String ADAPTER_ALERT = "novabot.adapter.onebot.alert";
-
-    public static final String ADAPTER_NAPCAT = "novabot.adapter.onebot.napcat";
-
-    public static final String NAPCAT_EXT = "novabot.adapter.onebot.extension.napcat";
 }

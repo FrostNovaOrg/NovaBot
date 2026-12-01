@@ -3,19 +3,26 @@ package org.frostnova.nova.core.config;
 import ch.qos.logback.classic.Logger;
 import ch.qos.logback.classic.spi.ILoggingEvent;
 import ch.qos.logback.core.read.ListAppender;
+import org.frostnova.nova.core.plugin.console.RetiredConfigurationKeyContributor;
+import org.frostnova.nova.core.plugin.console.RetiredConfigurationKeyContributor.MovedSection;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.api.io.TempDir;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.Arguments;
+import org.junit.jupiter.params.provider.MethodSource;
 import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.BeanCreationException;
 import org.springframework.boot.SpringApplication;
 import org.springframework.boot.WebApplicationType;
 import org.springframework.boot.autoconfigure.EnableAutoConfiguration;
 import org.springframework.boot.test.context.TestConfiguration;
 import org.springframework.boot.test.system.CapturedOutput;
 import org.springframework.boot.test.system.OutputCaptureExtension;
+import org.springframework.context.annotation.AnnotationConfigApplicationContext;
 import org.springframework.context.annotation.Import;
 import org.springframework.core.env.MapPropertySource;
 import org.springframework.core.env.SimpleCommandLinePropertySource;
@@ -29,10 +36,13 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.regex.Pattern;
+import java.util.stream.Stream;
 
 import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertInstanceOf;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
@@ -99,46 +109,6 @@ class RetiredConfigurationKeyCheckTest {
                 .map(String::stripTrailing)
                 .toList();
         assertEquals(List.of(), redisDiagnostics, "启动时旧 Redis 设置应被静默忽略");
-    }
-
-    @Test
-    @ExtendWith(OutputCaptureExtension.class)
-    void startsWithRetiredEventSettings(@TempDir Path dir, CapturedOutput output) throws IOException {
-        Path config = dir.resolve("application.yml");
-        Files.writeString(config, """
-                novabot:
-                  core:
-                    event-stream:
-                      enabled: true
-                      path: /legacy/events
-                      require-token: true
-                      allowed-origins:
-                        - https://panel.example
-                      buffer-size: 2000
-                      max-connections: 256
-                      max-pending-connections: 128
-                      max-connections-per-source: 128
-                      max-concurrent-handshakes: 64
-                      handshake-timeout-ms: 10000
-                      io-timeout-ms: 10000
-                  bilibili:
-                    event-stream:
-                      allowed-origins:
-                        - https://older.example
-                """);
-        SpringApplication application = new SpringApplication(StartupConfiguration.class);
-        application.setWebApplicationType(WebApplicationType.NONE);
-        application.setRegisterShutdownHook(false);
-        try (var context = application.run("--spring.config.location=" + config.toUri())) {
-            assertTrue(context.isActive());
-            for (String prefix : List.of("novabot.core.event-stream", "novabot.bilibili.event-stream")) {
-                List<String> warnings = output.getAll().lines()
-                        .filter(line -> line.contains("WARN") && line.contains(prefix)).toList();
-                assertEquals(1, warnings.size(), prefix);
-                assertTrue(warnings.get(0).contains("不再使用") && warnings.get(0).contains("可以删掉"),
-                        warnings.get(0));
-            }
-        }
     }
 
     @Test
@@ -269,39 +239,60 @@ class RetiredConfigurationKeyCheckTest {
         assertEquals(List.of(), warnings());
     }
 
-    @Test
-    @DisplayName("两节写在 5.3 挪位前的旧位置时各报一行，说清这一节没被读、该挪到哪，不贴值")
-    void warnsOnceForEachMovedSection() {
-        MockEnvironment environment = new MockEnvironment()
-                .withProperty("novabot.core.alert.qq-platform", "moved-alert-value")
-                .withProperty("novabot.core.config-ui.napcat.address", "moved-napcat-value");
+    private record Declaration(Map<String, String> retiredKeys, List<String> retiredPrefixes,
+                               List<MovedSection> movedSections) implements RetiredConfigurationKeyContributor {}
 
-        new RetiredConfigurationKeyCheck(environment).check();
+    static Stream<Arguments> duplicateDeclarations() {
+        String key = "example.old";
+        String prefix = "example.old.";
+        return Stream.of(
+                Arguments.of(key, "firstPlugin", new Declaration(Map.of(key, "停用"), List.of(), List.of())),
+                Arguments.of(prefix, "firstPlugin", new Declaration(Map.of(), List.of(prefix), List.of())),
+                Arguments.of(prefix, "firstPlugin", new Declaration(Map.of(), List.of(),
+                        List.of(new MovedSection(prefix, "example.new.", "")))),
+                Arguments.of("spring.data.redis.host", "核心", new Declaration(
+                        Map.of("spring.data.redis.host", "停用"), List.of(), List.of())),
+                Arguments.of("novabot.core.event-stream.", "核心", new Declaration(
+                        Map.of(), List.of("novabot.core.event-stream."), List.of())));
+    }
 
-        List<String> warnings = warnings();
-        assertEquals(2, warnings.size(), "两节应各报一行, 实际: " + warnings);
-        assertTrue(warnings.stream().anyMatch(line -> line.contains("novabot.adapter.onebot.alert")),
-                "告警那行要写清挪到 novabot.adapter.onebot.alert: " + warnings);
-        assertTrue(warnings.stream().anyMatch(line -> line.contains("novabot.adapter.onebot.napcat")),
-                "NapCat 那行要写清挪到 novabot.adapter.onebot.napcat: " + warnings);
-        for (String line : warnings) {
-            assertTrue(line.contains("没有被读取"), "要说清这一节没被读取: " + line);
-            assertFalse(line.contains("moved-alert-value") || line.contains("moved-napcat-value"),
-                    "不得贴出配置值: " + line);
+    @ParameterizedTest
+    @MethodSource("duplicateDeclarations")
+    void duplicateDeclarationFailsStartupAndNamesBothSources(String oldName, String firstSource,
+                                                             Declaration declaration) {
+        try (var context = new AnnotationConfigApplicationContext()) {
+            if (!"核心".equals(firstSource)) {
+                context.registerBean(firstSource, Declaration.class, () -> declaration);
+            }
+            context.registerBean("secondPlugin", Declaration.class, () -> declaration);
+            context.register(RetiredConfigurationKeyCheck.class);
+
+            var failure = assertThrows(BeanCreationException.class, context::refresh);
+            var cause = assertInstanceOf(IllegalStateException.class, failure.getMostSpecificCause());
+            for (String part : List.of(oldName, firstSource, "secondPlugin")) {
+                assertTrue(cause.getMessage().contains(part), cause.getMessage());
+            }
         }
     }
 
     @Test
-    @DisplayName("挪位节里留着口令类设置时补一句改完请删掉，不贴值")
-    void movedSectionWithSecretMentionsLeftoverSecret() {
-        new RetiredConfigurationKeyCheck(new MockEnvironment()
-                .withProperty("novabot.core.config-ui.napcat.token", "moved-secret-value")).check();
+    void warnsForCoreEventSettingsWithEmptyPluginDeclaration() {
+        var environment = new MockEnvironment().withProperty("novabot.core.event-stream.enabled", "true");
+        new RetiredConfigurationKeyCheck(environment,
+                Map.of("emptyPlugin", new RetiredConfigurationKeyContributor() {})).check();
 
-        List<String> warnings = warnings();
-        assertEquals(1, warnings.size(), "应当只报一行, 实际: " + warnings);
-        assertTrue(warnings.get(0).contains("novabot.adapter.onebot.napcat"), warnings.get(0));
-        assertTrue(warnings.get(0).contains("旧位置还留着口令类设置，改完请删掉"), warnings.get(0));
-        assertFalse(warnings.get(0).contains("moved-secret-value"), "不得贴出口令值: " + warnings.get(0));
+        assertEquals(List.of("配置项 novabot.core.event-stream.* 已撤销：这组设置已不再使用，可以删掉"), warnings());
+    }
+
+    @Test
+    void staysQuietWithoutPluginDeclarations() {
+        new RetiredConfigurationKeyCheck(new MockEnvironment()
+                .withProperty("novabot.bilibili.ranking.top-n", "3")
+                .withProperty("novabot.bilibili.event-stream.enabled", "true")
+                .withProperty("novabot.core.alert.qq-platform", "old")
+                .withProperty("novabot.core.config-ui.napcat.address", "old")).check();
+
+        assertEquals(List.of(), warnings());
     }
 
     @Test
@@ -315,16 +306,6 @@ class RetiredConfigurationKeyCheckTest {
         assertTrue(warnings.get(0).contains("novabot.core.command.prefix"), warnings.get(0));
         assertTrue(warnings.get(0).contains("已撤销"), warnings.get(0));
         assertTrue(warnings.get(0).contains("@"), "得写清现在靠什么触发命令: " + warnings.get(0));
-    }
-
-    @Test
-    @DisplayName("阴性：同样两节的键写在挪位后的新位置时不出声")
-    void staysQuietWhenMovedSectionsAreAtNewPosition() {
-        new RetiredConfigurationKeyCheck(new MockEnvironment()
-                .withProperty("novabot.adapter.onebot.alert.platform", "new-alert-value")
-                .withProperty("novabot.adapter.onebot.napcat.address", "new-napcat-value")).check();
-
-        assertEquals(List.of(), warnings());
     }
 
     @Test

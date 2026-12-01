@@ -3,7 +3,6 @@ package org.frostnova.nova.adapter.onebot.config;
 import org.frostnova.nova.adapter.onebot.service.OneBotConnectionManager;
 import org.frostnova.nova.core.plugin.console.RuntimeConfigurationApplierContributor;
 import org.frostnova.nova.core.plugin.NovaComponent;
-import org.frostnova.nova.core.properties.NovaBotPrefixes;
 import org.frostnova.nova.core.util.IpMatcher;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.ObjectProvider;
@@ -201,7 +200,7 @@ public class OneBotRuntimeAppliers implements RuntimeConfigurationApplierContrib
     @Override
     public Map<String, String> appliedElsewhere() {
         Map<String, String> elsewhere = new LinkedHashMap<>();
-        elsewhere.put(NovaBotPrefixes.ADAPTER + ".senders",
+        elsewhere.put(OneBotPrefixes.ADAPTER + ".senders",
                 "/api/setup/bot 保存时经 BotConnectionTester#apply 当场重建连接");
         return elsewhere;
     }

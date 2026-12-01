@@ -2,7 +2,6 @@ package org.frostnova.nova.adapter.onebot.config;
 
 import org.frostnova.nova.core.plugin.console.BotConnectionContributor;
 import org.frostnova.nova.core.plugin.NovaComponent;
-import org.frostnova.nova.core.properties.NovaBotPrefixes;
 
 import java.util.LinkedHashSet;
 import java.util.Set;
@@ -14,7 +13,7 @@ import java.util.Set;
 public class OneBotBotConnections implements BotConnectionContributor {
     @Override
     public String connectionListKey() {
-        return NovaBotPrefixes.ADAPTER + ".senders";
+        return OneBotPrefixes.ADAPTER + ".senders";
     }
 
     @Override

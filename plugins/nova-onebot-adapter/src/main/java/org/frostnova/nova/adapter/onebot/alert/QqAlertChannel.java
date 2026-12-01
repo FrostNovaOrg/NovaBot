@@ -7,7 +7,7 @@ import org.frostnova.nova.core.alert.AlertBlockedException;
 import org.frostnova.nova.core.plugin.health.AlertChannel;
 import org.frostnova.nova.core.plugin.health.AlertRecipientField;
 import org.frostnova.nova.core.enums.PushTargetType;
-import org.frostnova.nova.core.properties.NovaBotPrefixes;
+import org.frostnova.nova.adapter.onebot.config.OneBotPrefixes;
 import org.frostnova.nova.core.model.Message;
 import org.frostnova.nova.core.plugin.NovaComponent;
 import org.frostnova.nova.core.sender.NovaMessageSender;
@@ -64,11 +64,11 @@ public class QqAlertChannel implements AlertChannel {
     @Override
     public List<AlertRecipientField> recipientFields() {
         return List.of(
-                new AlertRecipientField(NovaBotPrefixes.ADAPTER + ".alert.platform",
+                new AlertRecipientField(OneBotPrefixes.ADAPTER_ALERT + ".platform",
                         "", "hidden", "", "", "sender"),
-                new AlertRecipientField(NovaBotPrefixes.ADAPTER + ".alert.type",
+                new AlertRecipientField(OneBotPrefixes.ADAPTER_ALERT + ".type",
                         "", "hidden", "", "", "kind"),
-                new AlertRecipientField(NovaBotPrefixes.ADAPTER + ".alert.num",
+                new AlertRecipientField(OneBotPrefixes.ADAPTER_ALERT + ".num",
                         "发给谁", "select", "", "^\\d+$", "num"));
     }
 
