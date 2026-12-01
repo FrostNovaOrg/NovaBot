@@ -9,6 +9,8 @@ let loadError = '';
 let request = 0;
 let pageRequest = 0;
 let stateVersion = 0;
+let summaryErrorRequest = 0;
+const summaryWarning = '设置已保存，但上面的摘要没能更新。刷新页面可重新读取。';
 let target = null;
 let pageActive = false;
 let view = '';
@@ -126,7 +128,7 @@ export function render(section) {
         <span id="li-summary-text" role="status">正在读取发送账号与主播设置…</span>
         <a class="lnkbtn" href="#/links">去连接页改 →</a>
       </p>
-      <p class="hint" id="li-load-error" hidden></p>
+      <p class="hint" id="li-load-error" role="status" hidden></p>
       <p class="hint" id="li-drafts" role="status" hidden></p>
       <div class="li-content" id="li-content"></div>
     </div>`;
@@ -244,7 +246,7 @@ export function refresh(route) {
     replaceView('loading', '<p class="hint">正在读取直播间互动…</p>');
     target = next;
     room = null;
-    part('li-load-error').hidden = true;
+    drawLoadError('');
     drawHeading();
     drawOtherDrafts();
   }
@@ -303,30 +305,38 @@ async function load({refreshSettings = true, summaryOnly = false} = {}) {
   const mine = ++request;
   if (!summaryOnly) pageRequest = mine;
   const currentPageRequest = pageRequest;
+  let res;
+  let failure;
   try {
-    const res = await api('/interact/danmaku/state');
-    if (currentPageRequest !== pageRequest || !isCurrentTarget(requested)) return;
-    if (!res || !res.success) {
-      if (summaryOnly) return;
-      loadError = (res && res.message) || '没取到直播间互动的状态';
-    } else {
-      if (!summaryOnly) loadError = '';
-      // 只刷新摘要的请求可以和页面载入并行；迟到的状态不能盖过已显示的更新。
-      if (mine > stateVersion) {
-        if (state && (state.choice !== res.choice || state.account?.uid !== res.account?.uid)) {
-          Object.keys(limits).forEach(uid => delete limits[uid]);
-          limitRequests.clear();
-        }
-        state = res;
-        stateVersion = mine;
-        drawSummary();
-      }
-    }
+    res = await api('/interact/danmaku/state');
   } catch (e) {
-    if (summaryOnly || currentPageRequest !== pageRequest || !isCurrentTarget(requested)) return;
-    loadError = '没取到直播间互动的状态：' + e.message;
+    failure = '没取到直播间互动的状态：' + e.message;
+  }
+  if (currentPageRequest !== pageRequest || !isCurrentTarget(requested)) return;
+  if (res?.success) {
+    if (!summaryOnly) loadError = '';
+    // 只刷新摘要的请求可以和页面载入并行；迟到的状态不能盖过已显示的更新。
+    if (mine > stateVersion) {
+      if (state && (state.choice !== res.choice || state.account?.uid !== res.account?.uid)) {
+        Object.keys(limits).forEach(uid => delete limits[uid]);
+        limitRequests.clear();
+      }
+      state = res;
+      stateVersion = mine;
+      if (mine > summaryErrorRequest) summaryErrorRequest = 0;
+      drawSummary();
+    }
+  } else if (summaryOnly) {
+    if (mine > stateVersion) {
+      summaryErrorRequest = Math.max(mine, summaryErrorRequest);
+      drawLoadError();
+    }
+    return;
+  } else {
+    loadError = failure || res?.message || '没取到直播间互动的状态';
   }
   if (!summaryOnly || view === 'list') draw(refreshSettings);
+  else drawLoadError();
 }
 
 function drawSummary() {
@@ -337,10 +347,14 @@ function drawSummary() {
     + '　|　自动发弹幕：' + (active.join('、') || '全部关闭');
 }
 
-function draw(refreshSettings) {
+function drawLoadError(message = loadError) {
   const error = part('li-load-error');
-  error.hidden = !loadError;
-  error.textContent = loadError;
+  error.textContent = [message, summaryErrorRequest && summaryWarning].filter(Boolean).join(' ');
+  error.hidden = !error.textContent;
+}
+
+function draw(refreshSettings) {
+  drawLoadError();
   if (loadError && view === 'loading') {
     part('li-content').textContent = '';
     return;
@@ -946,8 +960,15 @@ export async function save() {
   if (savingSettings) return;
   savingSettings = true;
   try {
+    const refreshes = new Map();
     for (const [uid, change] of [...settingsDrafts]) {
-      if (settingsDrafts.get(uid) === change) await saveSettings(uid, change);
+      if (settingsDrafts.get(uid) !== change) continue;
+      const refresh = await saveSettings(uid, change);
+      if (refresh) refreshes.set(uid, refresh);
+    }
+    if (refreshes.size && isCurrentTarget(target)) {
+      if (refreshes.get(room?.uid) === 'page') await load({refreshSettings: false});
+      else await load({summaryOnly: true});
     }
   } finally {
     savingSettings = false;
@@ -976,12 +997,12 @@ async function saveSettings(uid, change) {
   if (visible) drawOtherDrafts();
   if (!isCurrentTarget(requested) || !room) {
     // 离页时记下结果，成功的回来时再读取服务端的当前值。
-    if (save.error) settingsSaves.delete(uid);
-    else {
-      settingsSaves.set(uid, {pending: false});
-      if (visible) await load({summaryOnly: true});
+    if (save.error) {
+      settingsSaves.delete(uid);
+      return;
     }
-    return;
+    settingsSaves.set(uid, {pending: false});
+    return 'summary';
   }
   if (save.error && !settingsDrafts.has(uid)) {
     settingsSaves.delete(uid);
@@ -989,7 +1010,7 @@ async function saveSettings(uid, change) {
     return;
   }
   drawSave(save);
-  if (!save.error) await load({refreshSettings: false});
+  if (!save.error) return 'page';
 }
 
 async function readHistory() {

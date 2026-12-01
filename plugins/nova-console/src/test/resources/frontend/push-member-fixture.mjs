@@ -275,7 +275,7 @@ const cases = {
       [['qq-onebot', 'NapCat 机器人'], ['qq-official', '官方机器人']]);
     noDirectory();
   },
-  // 成员照旧去查别人的群，加不上也不知道为什么；查到不是自己的号时页面另说机器人在不在；移除唯一用着的通道前没被提醒加不回来。
+  // 成员查号被拒时同一句话出现两遍；查到不是自己的号时不能另说机器人在不在；移除唯一用着的通道前要提醒加不回来。
   scope: async () => {
     const rule = '这里只能添加已经在你名下主播上用着的群、好友或外发会话。要加新的，请联系管理员。';
     const removeDialog = async () => {
@@ -290,11 +290,25 @@ const cases = {
       return body;
     };
     await reset(); await addDrawer();
-    assert.ok(text(drawer()).includes(rule), '成员加通道处要先说明规矩');
+    const scope = drawer().querySelector('.member-target-scope');
+    const result = drawer().querySelector('[aria-live="polite"]');
+    assert.equal(scope.textContent, rule, '成员加通道处要先说明规矩');
+    assert.equal(scope.hidden, false);
     await lookup('85005');
-    assert.ok(text(drawer()).includes(OUTSIDE), text(drawer()));
-    assert.equal(text(drawer()).replace(rule, '').includes('机器人'), false, '不能另说机器人在不在');
+    assert.equal(result.textContent, OUTSIDE, '结果区应只显示服务端的拒绝语');
+    assert.equal(scope.hidden, true, '成员查号被拒时同一句话出现两遍');
     assert.equal(button(drawer(), '加上'), undefined);
+    const number = drawer().querySelector('input');
+    number.value = '84004';
+    await number.dispatchEvent({type: 'input', target: number});
+    assert.equal(result.textContent, '');
+    assert.equal(scope.hidden, false, '改动号码后应重新说明规矩');
+    await lookup('84004');
+    assert.match(result.textContent, /机器人不在这个群/);
+    assert.equal(scope.hidden, false);
+    await lookup('82002');
+    assert.ok(button(drawer(), '加上'));
+    assert.equal(scope.hidden, false);
     const member = await removeDialog();
     assert.ok(member.includes('移除后如果名下没有别的主播在用它，要再加回来需要联系管理员。'), member);
     noDirectory();
