@@ -16,14 +16,14 @@
 
 插件要读写主配置文件 `application.yml` 时注入 `org.frostnova.nova.core.plugin.console.ConfigurationFile`：`write` 写前留备份，`writeWithoutBackup` 只给把明文凭据换成哈希写回用，不留含明文的副本。要改 `datasource.json` 里某个推送通道的设置时注入 `org.frostnova.nova.core.plugin.console.PushTargetStore`，改完有变化即写盘。核心里的 `org.frostnova.nova.core.config.ui.ConfigurationFileService`、`org.frostnova.nova.core.service.state.DatasourceChannelStore` 是它们的内部实现，直接引用仍能用，但不保证兼容，请改为注入上面两个接口。
 
+插件可注册 `org.frostnova.nova.core.plugin.console.ConfigUiPermissionProvider` Bean，通过其内部类型 `Permission` 为自己的控制台接口申报成员访问权限。
+
 | 旧全限定名 | 新全限定名 |
 | --- | --- |
 | `org.frostnova.nova.core.config.ui.BotConnectionContributor` | `org.frostnova.nova.core.plugin.console.BotConnectionContributor` |
 | `org.frostnova.nova.core.config.ui.ConfigUiController.BASE_PATH` | `org.frostnova.nova.core.plugin.console.ConsolePaths.BASE_PATH` |
 | `org.frostnova.nova.core.config.ui.ConfigUiOperationProvider` | `org.frostnova.nova.core.plugin.console.ConfigUiOperationProvider` |
 | `org.frostnova.nova.core.config.ui.ConfigUiOperationProvider.Operation` | `org.frostnova.nova.core.plugin.console.ConfigUiOperationProvider.Operation` |
-| `org.frostnova.nova.core.config.ui.ConfigUiPermissionProvider` | `org.frostnova.nova.core.plugin.console.ConfigUiPermissionProvider` |
-| `org.frostnova.nova.core.config.ui.ConfigUiPermissionProvider.Permission` | `org.frostnova.nova.core.plugin.console.ConfigUiPermissionProvider.Permission` |
 | `org.frostnova.nova.core.config.ui.ConfigUiPermissions.Access` | `org.frostnova.nova.core.plugin.console.Access` |
 | `org.frostnova.nova.core.config.ui.ConfigUiPermissions.Subject` | `org.frostnova.nova.core.plugin.console.Subject` |
 | `org.frostnova.nova.core.config.ui.ConfigurationGroupContributor` | `org.frostnova.nova.core.plugin.console.ConfigurationGroupContributor` |
@@ -223,3 +223,50 @@
 | `org.frostnova.nova.core.service.WeeklyReportDeliveryService` | `org.frostnova.nova.core.service.report.WeeklyReportDeliveryService` |
 | `org.frostnova.nova.core.service.WeeklyReportDeliveryStore` | `org.frostnova.nova.core.service.report.WeeklyReportDeliveryStore` |
 | `org.frostnova.nova.core.service.NovaMailService` | `org.frostnova.nova.core.alert.NovaMailService` |
+
+## 其他核心内部类型
+
+以下类型不在插件可引用的范围内，也不保证兼容。下表供直接引用过这些类型的插件作者查找去向。
+
+### 配置前缀 `NovaBotPrefixes`
+
+`org.frostnova.nova.core.properties.NovaBotPrefixes` 现在只保留 `CORE`。
+
+| 6.2.2 的常量 | 现在的位置 |
+| --- | --- |
+| `NovaBotPrefixes.EVENT_STREAM` | 随对外事件输出功能撤下 |
+| `NovaBotPrefixes.BILIBILI` | `nova-bilibili` 的 `org.frostnova.nova.bilibili.config.BilibiliConfigurationGroups.PREFIX`（私有常量），同一前缀也用于 `NovaBilibiliProperties` 的 `@ConfigurationProperties` |
+| `NovaBotPrefixes.ADAPTER` | `nova-onebot-adapter` 的 `org.frostnova.nova.adapter.onebot.config.OneBotPrefixes.ADAPTER` |
+| `NovaBotPrefixes.ADAPTER_ALERT` | `nova-onebot-adapter` 的 `org.frostnova.nova.adapter.onebot.config.OneBotPrefixes.ADAPTER_ALERT` |
+| `NovaBotPrefixes.ADAPTER_NAPCAT` | `nova-onebot-adapter` 的 `org.frostnova.nova.adapter.onebot.config.OneBotPrefixes.ADAPTER_NAPCAT` |
+| `NovaBotPrefixes.NAPCAT_EXT` | `nova-onebot-adapter` 的 `org.frostnova.nova.adapter.onebot.config.OneBotPrefixes.NAPCAT_EXT` |
+
+### 配置总表 `NovaCoreProperties`
+
+原来的内部类拆成 `org.frostnova.nova.core.config` 包里的独立类。源码里通过总表的 getter 取值的写法不受影响，例如 `properties.getPush()`，显式引用旧类型时才需要更新类型名。
+
+| 6.2.2 的写法 | 新全限定名 |
+| --- | --- |
+| `NovaCoreProperties.Push` | `org.frostnova.nova.core.config.PushProperties` |
+| `NovaCoreProperties.Alert` | `org.frostnova.nova.core.config.AlertProperties` |
+| `NovaCoreProperties.Paint` | `org.frostnova.nova.core.config.PaintProperties` |
+| `NovaCoreProperties.Exec` | `org.frostnova.nova.core.config.ExecProperties` |
+| `NovaCoreProperties.ExecRule` | `org.frostnova.nova.core.config.ExecRuleProperties` |
+| `NovaCoreProperties.Command` | `org.frostnova.nova.core.config.CommandProperties` |
+| `NovaCoreProperties.Mail` | `org.frostnova.nova.core.config.CoreMailProperties` |
+| `NovaCoreProperties.Timeline` | `org.frostnova.nova.core.config.TimelineProperties` |
+
+### 控制台控制器 `ConfigUiController`
+
+`org.frostnova.nova.core.config.ui.ConfigUiController` 仍负责设置字段、设置值和会话检查。其余职责中的下列部分已拆到同包的控制器。
+
+| 新控制器 | 职责 |
+| --- | --- |
+| `ConfigUiAccountLoginController` | 平台账号的登录状态、扫码登录和退出 |
+| `ConfigUiBotConnectionController` | 初始设置中的机器人连接查询、测试和保存 |
+| `ConfigUiDatasourceController` | 可用直播平台清单、推送配置及按主播读写配置 |
+| `ConfigUiPageController` | 控制台页面、静态资源、插件页面清单和界面用语 |
+| `ConfigUiStatusController` | 控制台状态与健康自检、版本更新提醒 |
+| `ConfigUiTestMessageController` | 向会话发送测试消息 |
+
+拆出的功能现在用各自的控制器类名写日志。按类名筛日志时，请改用表中对应的类名。
