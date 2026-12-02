@@ -13,7 +13,9 @@ import org.springframework.context.ApplicationEventPublisher;
 
 import java.time.Duration;
 import java.time.Instant;
+import java.util.ArrayList;
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.regex.Pattern;
 
 import static org.frostnova.nova.adapter.qqbot.QqBotDirectory.ProactiveStatus.DISABLED;
@@ -28,6 +30,7 @@ final class QqBotInboundEvents implements QqBotEventListener {
     private static final long REPLAY_WINDOW_MILLIS = Duration.ofHours(1).toMillis();
     private static final int MAX_RECENT_EVENTS = 5000;
     private static final Pattern WORD = Pattern.compile("\\P{IsWhite_Space}+");
+    private static final String EVERYONE_TOKEN = "<@all>";
     private static final String INVALID_CODE = "认领码不对或已过期";
     private static final String MALFORMED_CLAIM = "这个认领码格式不对，已作废，请到控制台重新生成";
 
@@ -67,11 +70,8 @@ final class QqBotInboundEvents implements QqBotEventListener {
         if (!credentials.configured() || !credentials.appId().equals(appId)) return;
         try {
             switch (name) {
-                case "GROUP_AT_MESSAGE_CREATE" -> {
-                    JSONObject message = requireObject(data);
-                    publishGroupMessage(credentials, message, text(message.get("content")));
-                }
-                case "GROUP_MESSAGE_CREATE" -> publishMentionedGroupMessage(credentials, requireObject(data));
+                case "GROUP_AT_MESSAGE_CREATE", "GROUP_MESSAGE_CREATE" ->
+                        routeGroupMessage(credentials, name, requireObject(data));
                 case "GROUP_ADD_ROBOT", "GROUP_DEL_ROBOT", "GROUP_MSG_RECEIVE", "GROUP_MSG_REJECT" ->
                         updateDirectory(credentials, name, requireObject(data), eventId);
                 case "FRIEND_ADD", "FRIEND_DEL", "C2C_MESSAGE_CREATE", "C2C_MSG_REJECT", "C2C_MSG_RECEIVE" ->
@@ -84,19 +84,48 @@ final class QqBotInboundEvents implements QqBotEventListener {
         }
     }
 
-    private void publishMentionedGroupMessage(QqBotSettings.Credentials credentials, JSONObject message) {
-        if (!(message.get("mentions") instanceof JSONArray mentions)) return;
+    private void routeGroupMessage(QqBotSettings.Credentials credentials, String name, JSONObject message) {
+        boolean dedicatedEvent = "GROUP_AT_MESSAGE_CREATE".equals(name);
+        List<?> mentions = message.get("mentions") instanceof JSONArray items ? items : List.of();
+        JSONObject selfMention = null;
+        boolean mentionsEveryone = false;
+        List<String> details = log.isDebugEnabled() ? new ArrayList<>(mentions.size()) : null;
         for (Object item : mentions) {
-            if (item instanceof JSONObject mention && Boolean.TRUE.equals(mention.get("is_you"))) {
-                String content = text(message.get("content"));
-                String memberOpenId = text(mention.get("member_openid"));
-                if (content != null && memberOpenId != null && !memberOpenId.isBlank()) {
-                    content = content.replace("<@" + memberOpenId + ">", "");
-                }
-                publishGroupMessage(credentials, message, content == null ? null : content.strip());
-                return;
+            JSONObject mention = item instanceof JSONObject object ? object : null;
+            Object scope = mention == null ? null : mention.get("scope");
+            Object isYou = mention == null ? null : mention.get("is_you");
+            if ("all".equals(scope)) {
+                mentionsEveryone = true;
+            } else if (selfMention == null && Boolean.TRUE.equals(isYou)) {
+                selfMention = mention;
+            }
+            if (details != null) {
+                Object safeScope = scope == null || "all".equals(scope) || "single".equals(scope) ? scope : "unknown";
+                details.add("{scope=" + safeScope + ", is_you=" + (isYou instanceof Boolean ? isYou : null) + "}");
             }
         }
+
+        String content = text(message.get("content"));
+        boolean hasEveryoneToken = content != null && content.contains(EVERYONE_TOKEN);
+        // 专用事件可以省略机器人的提及项，但已有全体提及时不能靠事件名认定。
+        boolean mentionsBot = selfMention != null || (dedicatedEvent && !mentionsEveryone && !hasEveryoneToken);
+        if (details != null) {
+            log.debug("QQ 群消息提及判定 {} mentions={} details={} mentionsBot={}",
+                    name, mentions.size(), details, mentionsBot);
+        }
+        if (!mentionsBot) return;
+
+        if (content != null) {
+            if (hasEveryoneToken) content = content.replace(EVERYONE_TOKEN, " ");
+            if (!dedicatedEvent) {
+                String memberOpenId = text(selfMention.get("member_openid"));
+                if (memberOpenId != null && !memberOpenId.isBlank()) {
+                    content = content.replace("<@" + memberOpenId + ">", "");
+                }
+                content = content.strip();
+            }
+        }
+        publishGroupMessage(credentials, message, content);
     }
 
     private void publishGroupMessage(QqBotSettings.Credentials credentials, JSONObject message, String content) {
