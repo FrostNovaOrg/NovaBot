@@ -25,6 +25,8 @@ public final class Socks5RestTemplate extends RestTemplate implements AutoClosea
             throw new IllegalArgumentException("SOCKS5 client timeouts must be at least one millisecond");
         }
         this.client = client;
+        // 预签名上传可能要求省略 Content-Type，保留调用方的选择。
+        client.setDefaultRequestContentType(null);
         var factory = new JettyClientHttpRequestFactory(client);
         factory.setConnectTimeout(connectTimeout);
         client.setAddressResolutionTimeout(connectTimeout.toMillis());
