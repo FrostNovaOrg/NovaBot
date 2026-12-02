@@ -31,7 +31,7 @@
 | 无应用前缀 | `https://console.example.com/config/api/oidc/callback` |
 | 应用前缀为 `/app` | `https://console.example.com/app/config/api/oidc/callback` |
 
-在「设置 → 高级选项 → 登录与安全 · 高级」里的“统一登录 · 回调地址”填上面登记的同一个完整地址，保存后重启。启用统一登录却未填写时，启动日志和管理员控制台各页顶部都会提醒填写；填好并重启后提醒消失。只有在本机试用、用 `localhost`、`127.0.0.1` 或 `::1` 打开控制台时可以留空，此时从收到请求的协议、主机名、端口，加上应用配置的前缀及 `/config/api/oidc/callback` 推导，例如 `http://localhost:8080/config/api/oidc/callback`；HTTPS 的 443、HTTP 的 80 会省略，其他端口会保留。留空而用别的地址打开控制台时，点“使用统一登录”会提示“统一登录的客户端配置有误”，日志里有一条 WARN 指明要填 `redirect-uri`。HTTP 回调只允许 `127.0.0.1`、`::1`、`localhost` 这些回环地址，其余必须 HTTPS；**这不代表账户中心可以用 HTTP**。
+在「设置 → 登录与安全 → 更多设置」里的“统一登录 · 回调地址”填上面登记的同一个完整地址，保存后重启。启用统一登录却未填写时，启动日志和管理员控制台各页顶部都会提醒填写；填好并重启后提醒消失。只有在本机试用、用 `localhost`、`127.0.0.1` 或 `::1` 打开控制台时可以留空，此时从收到请求的协议、主机名、端口，加上应用配置的前缀及 `/config/api/oidc/callback` 推导，例如 `http://localhost:8080/config/api/oidc/callback`；HTTPS 的 443、HTTP 的 80 会省略，其他端口会保留。留空而用别的地址打开控制台时，点“使用统一登录”会提示“统一登录的客户端配置有误”，日志里有一条 WARN 指明要填 `redirect-uri`。HTTP 回调只允许 `127.0.0.1`、`::1`、`localhost` 这些回环地址，其余必须 HTTPS；**这不代表账户中心可以用 HTTP**。
 
 反向代理后面同样填浏览器能访问的完整 HTTPS 回调地址，并在账户中心登记完全相同的值；NovaBot 不会自行解析 `Forwarded`、`X-Forwarded-*` 请求头来还原对外地址。应用前缀以本程序的 `server.servlet.context-path` 为准。
 

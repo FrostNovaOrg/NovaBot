@@ -35,7 +35,7 @@ public record ConfigurationGroup(String id, String title, String description, bo
             "智能助手的模型连接、主播额度与每周总额。", false);
 
     /**
-     * 高级两组，整组默认收起
+     * 以下两组列在目录分隔线之后，选中后直接显示组内字段。
      */
     public static final ConfigurationGroup LOG_DEBUG = new ConfigurationGroup("logdbg", "日志与调试",
             "通常仅在排查问题时需要修改。", true);
