@@ -4,6 +4,7 @@ import ch.qos.logback.classic.Level;
 import ch.qos.logback.classic.Logger;
 import ch.qos.logback.classic.spi.ILoggingEvent;
 import ch.qos.logback.core.read.ListAppender;
+import org.eclipse.jetty.io.Transport;
 import org.junit.jupiter.api.Test;
 import org.slf4j.LoggerFactory;
 import org.springframework.http.HttpEntity;
@@ -13,10 +14,13 @@ import org.springframework.web.client.ResourceAccessException;
 
 import java.io.IOException;
 import java.net.ConnectException;
+import java.net.InetSocketAddress;
+import java.net.SocketAddress;
 import java.net.URI;
 import java.nio.ByteBuffer;
 import java.time.Duration;
 import java.util.List;
+import java.util.Map;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ConcurrentLinkedQueue;
 import java.util.concurrent.ExecutionException;
@@ -55,13 +59,7 @@ class Socks5ExchangeTest {
         @Override
         public void connect(SocketAddress address, Map<String, Object> context) {
             var peer = new MemoryProxy();
-            try {
-                var connection = newConnection(peer, context);
-                peer.setConnection(connection);
-                connection.onOpen();
-            } catch (IOException e) {
-                throw new UncheckedIOException(e);
-            }
+            peer.connect(address, context);
             opened.add(peer);
         }
 
