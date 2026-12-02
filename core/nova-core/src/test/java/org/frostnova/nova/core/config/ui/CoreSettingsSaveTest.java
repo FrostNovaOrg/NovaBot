@@ -1,5 +1,6 @@
 package org.frostnova.nova.core.config.ui;
 
+import ch.qos.logback.classic.Level;
 import com.alibaba.fastjson2.JSON;
 import com.alibaba.fastjson2.JSONObject;
 import org.frostnova.nova.core.plugin.health.AlertChannel;
@@ -202,6 +203,40 @@ class CoreSettingsSaveTest {
                 () -> assertEquals(before, Files.readString(config), "配置文件不应改动"),
                 () -> assertEquals(3600, properties.getAlert().getConvergenceInterval()),
                 () -> assertEquals("POST", properties.getAlert().getWebhookMethod()));
+    }
+
+    @Test
+    @DisplayName("手写的 debug 和 ALL 打开设置后仍能选择和保存")
+    void savedLogLevelsCanRoundTripThroughSettings() throws Exception {
+        String console = "novabot.core.log.console";
+        String file = "novabot.core.log.file";
+        Files.writeString(config, """
+                novabot:
+                  core:
+                    log:
+                      console: debug
+                      file: ALL
+                """);
+        JSONObject shown = settings.values().getJSONObject("values");
+        JSONObject saved = save(Map.of(console, shown.getString(console), file, shown.getString(file)), 200);
+        var bound = boundFromFile().getLog();
+        assertAll(
+                () -> assertTrue(saved.getBooleanValue("success"), saved::toJSONString),
+                () -> assertEquals("DEBUG", shown.getString(console)),
+                () -> assertEquals("ALL", shown.getString(file)),
+                () -> assertEquals(Level.DEBUG, bound.getConsole()),
+                () -> assertEquals(Level.ALL, bound.getFile()));
+    }
+
+    @Test
+    @DisplayName("日志级别填错时提示含全部可保存的值，防止把有效的 ALL 误报为不可用")
+    void invalidLogLevelListsAllAcceptedValues() throws Exception {
+        String key = "novabot.core.log.console";
+        for (String value : List.of("all", "trace", "debug", "info", "warn", "error", "off")) {
+            assertTrue(save(Map.of(key, value), 200).getBooleanValue("success"), value);
+        }
+        String message = save(Map.of(key, "LOUD"), 400).getString("message");
+        assertTrue(message.contains("ALL、TRACE、DEBUG、INFO、WARN、ERROR、OFF"), message);
     }
 
     @ParameterizedTest(name = "{0} = {1}")

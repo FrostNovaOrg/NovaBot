@@ -481,7 +481,8 @@ public class ConfigurationMetadataService implements BeanFactoryAware {
                 return "integer";
             }
             if (type.equals("java.lang.Double") || type.equals("double")
-                    || type.equals("java.lang.Float") || type.equals("float")) {
+                    || type.equals("java.lang.Float") || type.equals("float")
+                    || type.equals("java.math.BigDecimal")) {
                 return "number";
             }
             if (type.startsWith("java.util.List") || type.startsWith("java.util.Set") || type.endsWith("[]")) {

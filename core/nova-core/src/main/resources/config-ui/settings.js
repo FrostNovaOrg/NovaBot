@@ -339,6 +339,7 @@ function buildControl(field, value, cell) {
 
   const input = el('input');
   input.type = (field.widget === 'integer' || field.widget === 'number') ? 'number' : 'text';
+  if (field.widget === 'number') input.step = 'any';
   // 文件位置用等宽字：l 与 1、O 与 0 认得出来。认法看服务端给的 format，机密与否不在这里判
   if (field.format === 'PATH') input.classList.add('setting-path');
   input.value = value;
@@ -482,8 +483,12 @@ function buildRow(field, groupAllRestart) {
   input.setAttribute('aria-label', field.label);
   const timed = field.format === 'TIME_OF_DAY';
   // 时间框交出去之前收成 HH:mm：服务端只认这一种写法（或空串＝停用）
-  const read = () => field.widget === 'boolean' ? String(input.checked)
-    : (timed ? timeOfDayValue(input.value) : input.value);
+  const read = () => {
+    if (field.widget === 'boolean') return String(input.checked);
+    // 浏览器把输到一半的数字读成空串，交给服务端时要与主动清空区分开。
+    if (field.widget === 'number' && input.validity?.badInput) return 'NaN';
+    return timed ? timeOfDayValue(input.value) : input.value;
+  };
   const write = value => {
     if (field.widget === 'boolean') {
       input.checked = String(value) === 'true';

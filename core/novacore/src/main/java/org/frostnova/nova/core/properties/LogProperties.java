@@ -3,6 +3,7 @@ package org.frostnova.nova.core.properties;
 import ch.qos.logback.classic.Level;
 import lombok.Getter;
 import lombok.Setter;
+import org.frostnova.nova.core.plugin.config.ConfigChoices;
 import org.frostnova.nova.core.plugin.config.ConfigEffect;
 import org.frostnova.nova.core.plugin.config.ConfigLabel;
 import org.frostnova.nova.core.plugin.config.ConfigSummary;
@@ -28,6 +29,8 @@ public class LogProperties {
     @ConfigEffect(ConfigEffect.Effect.IMMEDIATE)
     @ConfigLabel("控制台日志级别")
     @ConfigSummary(value = "", details = false)
+    @ConfigChoices(value = {"TRACE", "DEBUG", "INFO", "WARN", "ERROR", "OFF"}, labels = {
+            "TRACE（最详）", "DEBUG（调试）", "INFO（常规）", "WARN（警告及以上）", "ERROR（仅错误）", "OFF（不输出）"})
     private volatile Level console;
 
     /**
@@ -36,6 +39,8 @@ public class LogProperties {
     @ConfigEffect(ConfigEffect.Effect.IMMEDIATE)
     @ConfigLabel("日志文件级别")
     @ConfigSummary(value = "", details = false)
+    @ConfigChoices(value = {"TRACE", "DEBUG", "INFO", "WARN", "ERROR", "OFF"}, labels = {
+            "TRACE（最详）", "DEBUG（调试）", "INFO（常规）", "WARN（警告及以上）", "ERROR（仅错误）", "OFF（不输出）"})
     private volatile Level file;
 
     /**

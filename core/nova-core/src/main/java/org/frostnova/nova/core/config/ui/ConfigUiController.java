@@ -1,5 +1,6 @@
 package org.frostnova.nova.core.config.ui;
 
+import ch.qos.logback.classic.Level;
 import org.frostnova.nova.core.plugin.console.ConfigurationGroup;
 import org.frostnova.nova.core.plugin.console.ConfigurationKeyAliasContributor;
 import org.frostnova.nova.core.plugin.console.ConsolePaths;
@@ -13,6 +14,7 @@ import org.frostnova.nova.core.config.ui.auth.ConfigUiAuthService;
 import org.frostnova.nova.core.config.ui.auth.oidc.OidcClient;
 import org.frostnova.nova.core.config.ui.auth.oidc.OidcException;
 import org.frostnova.nova.core.config.NovaCoreProperties;
+import org.frostnova.nova.core.converter.LogLevelConverter;
 import org.frostnova.nova.core.plugin.account.BotConnectionTester;
 import jakarta.servlet.http.HttpServletRequest;
 import lombok.extern.slf4j.Slf4j;
@@ -56,6 +58,8 @@ public class ConfigUiController {
      * 从说明里抽出单位。单位不进名字，界面在输入框旁单独显示。
      */
     private static final Pattern UNIT_IN_DESCRIPTION = Pattern.compile("单位：([^；，。\\s）]+)");
+    private static final Set<String> LOG_LEVEL_KEYS = Set.of("novabot.core.log.console", "novabot.core.log.file");
+    private static final LogLevelConverter LOG_LEVEL_CONVERTER = new LogLevelConverter();
 
     private final ConfigurationMetadataService metadataService;
 
@@ -174,7 +178,8 @@ public class ConfigUiController {
             item.put("choices", markedChoices == null ? null : new JSONArray(markedChoices));
             item.put("choiceLabels", choiceLabels.get(field.name()));
             item.put("unit", unitOf(field.description()));
-            item.put("defaultValue", field.defaultValue());
+            // 未配置日志级别时，下拉框沿用 logback.xml 的生效值。
+            item.put("defaultValue", LOG_LEVEL_KEYS.contains(field.name()) ? Level.INFO.toString() : field.defaultValue());
             // 未标注的一律按高级处理：新增配置项默认收进高级区，避免常用区随时间不断膨胀
             item.put("level", levels.getOrDefault(field.name(), ConfigLevel.Level.ADVANCED).name());
             // 生效时机没有默认值可取。这里回 null 而不是补一个「重启生效」：
@@ -294,6 +299,7 @@ public class ConfigUiController {
         try {
             result.put("success", true);
             Map<String, String> values = fileService.read();
+            LOG_LEVEL_KEYS.forEach(key -> values.computeIfPresent(key, (ignored, value) -> logLevelText(value)));
             ConfigUiAgreement.hideStaleActor(values);
             String backupKeepKey = "novabot.core.config-ui.backup-keep";
             if (values.containsKey(backupKeepKey)) {
@@ -318,6 +324,15 @@ public class ConfigUiController {
         }
 
         return result;
+    }
+
+    private static String logLevelText(String value) {
+        try {
+            Level level = LOG_LEVEL_CONVERTER.convert(value);
+            return level == null ? value : level.toString();
+        } catch (IllegalArgumentException invalid) {
+            return value;
+        }
     }
 
     /** 成图字体表的配置键 */

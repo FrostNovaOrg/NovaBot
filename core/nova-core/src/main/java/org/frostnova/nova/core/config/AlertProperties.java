@@ -2,6 +2,7 @@ package org.frostnova.nova.core.config;
 
 import lombok.Getter;
 import lombok.Setter;
+import org.frostnova.nova.core.plugin.config.ConfigChoices;
 import org.frostnova.nova.core.plugin.config.ConfigEffect;
 import org.frostnova.nova.core.plugin.config.ConfigFileOnly;
 import org.frostnova.nova.core.plugin.config.ConfigLabel;
@@ -46,6 +47,7 @@ public class AlertProperties {
     @ConfigEffect(ConfigEffect.Effect.IMMEDIATE)
     @ConfigLabel("Webhook · 请求方式")
     @ConfigLevel(ConfigLevel.Level.COMMON)
+    @ConfigChoices({"POST", "GET"})
     private volatile String webhookMethod = "POST";
 
     /**

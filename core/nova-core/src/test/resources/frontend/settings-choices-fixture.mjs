@@ -221,6 +221,19 @@ caught('目标类型的显示名与存值分开', () => {
   eq(p.store.dirty[name], undefined, '选回好友不再有改动');
 });
 
+caught('金额可输入小数，不完整的数字不会以空值保存', () => {
+  const name = 'novabot.assistant.weekly-budget-yuan';
+  const p = page({[name]: '12'});
+  const row = p.build(fieldOf({name, widget: 'number', defaultValue: '10'}));
+  const input = collect(row, 'input')[0];
+  eq({type: input.type, step: input.step}, {type: 'number', step: 'any'}, '金额可输入小数');
+  choose(input, '0.125');
+  eq(p.store.dirty[name], '0.125', '提交的小数保留原精度');
+  input.validity = {badInput: true};
+  choose(input, '');
+  eq(p.store.dirty[name], 'NaN', '浏览器读不到数值时，交给原有金额校验报错');
+});
+
 console.log('跑了 ' + checks + ' 格，红 ' + failures.length + ' 格');
 for (const line of failures) console.log('  红：' + line);
 process.exit(failures.length ? 1 : 0);

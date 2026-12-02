@@ -139,7 +139,10 @@ class AssistantSettingsSaveTest {
             price-input-yuan-per-million | -1 | 单价
             price-cached-input-yuan-per-million | -1 | 单价
             price-output-yuan-per-million | -1 | 单价
+            price-output-yuan-per-million | NaN | 单价请填写数字
             weekly-budget-yuan | 0 | 大于 0
+            weekly-budget-yuan | -1 | 大于 0
+            weekly-budget-yuan | NaN | 金额上限请填写数字
             streamer-daily-budget-yuan | -1 | 不能小于 0
             streamer-weekly-budget-yuan | -1 | 不能小于 0
             """)
