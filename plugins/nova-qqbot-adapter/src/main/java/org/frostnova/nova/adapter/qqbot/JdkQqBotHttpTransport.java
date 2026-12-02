@@ -1,7 +1,5 @@
 package org.frostnova.nova.adapter.qqbot;
 
-import org.frostnova.nova.core.plugin.NovaComponent;
-
 import java.io.IOException;
 import java.net.URI;
 import java.net.http.HttpClient;
@@ -20,7 +18,7 @@ import java.util.concurrent.TimeUnit;
 import java.util.concurrent.TimeoutException;
 import java.util.concurrent.atomic.AtomicBoolean;
 
-@NovaComponent
+/** 直连 QQ 开放平台的传输，由 {@link QqBotNetwork} 在没启用代理时创建并持有。 */
 class JdkQqBotHttpTransport implements QqBotHttpTransport, QqBotWebSocketTransport {
     private static final Duration REQUEST_TIMEOUT = Duration.ofSeconds(20);
 

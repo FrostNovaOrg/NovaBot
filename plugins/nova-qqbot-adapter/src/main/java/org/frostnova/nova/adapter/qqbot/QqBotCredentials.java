@@ -10,11 +10,13 @@ public class QqBotCredentials {
     private final QqBotTokenService tokens;
     private final QqBotGateway gateway;
     private final QqBotSender sender;
+    private final QqBotNetwork network;
 
-    QqBotCredentials(QqBotTokenService tokens, QqBotGateway gateway, QqBotSender sender) {
+    QqBotCredentials(QqBotTokenService tokens, QqBotGateway gateway, QqBotSender sender, QqBotNetwork network) {
         this.tokens = tokens;
         this.gateway = gateway;
         this.sender = sender;
+        this.network = network;
     }
 
     public synchronized void save(String appId, String secret) {
@@ -51,6 +53,8 @@ public class QqBotCredentials {
     }
 
     private void verifyAndStart() {
+        // 代理设置有问题时不取令牌、不连网关；原因由探针显示。
+        if (network.configurationProblem() != null) return;
         tokens.verifyConfigured();
         gateway.start();
     }

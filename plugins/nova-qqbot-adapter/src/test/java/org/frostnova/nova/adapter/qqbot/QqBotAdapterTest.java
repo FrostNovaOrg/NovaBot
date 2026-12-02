@@ -523,8 +523,9 @@ class QqBotAdapterTest {
         QqBotApiClient api = new QqBotApiClient(transport, tokens);
         var gateway = new QqBotGateway(api, tokens, (uri, listener) -> fail("不应连接网关"),
                 new QqBotGatewayTest.ManualScheduler(), new DefaultListableBeanFactory().getBeanProvider(QqBotEventListener.class));
-        var credentials = new QqBotCredentials(tokens, gateway, mock(QqBotSender.class));
-        var probe = new QqBotHealthProbe(tokens, gateway, mock(QqBotDirectory.class), Optional.empty());
+        var network = new QqBotNetwork(new QqBotProxyProperties());
+        var credentials = new QqBotCredentials(tokens, gateway, mock(QqBotSender.class), network);
+        var probe = new QqBotHealthProbe(tokens, gateway, mock(QqBotDirectory.class), Optional.empty(), network);
         return new Rig(clock, tokens, credentials, probe, api);
     }
 
