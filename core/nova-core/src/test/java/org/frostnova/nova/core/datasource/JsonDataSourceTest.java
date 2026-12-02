@@ -1,6 +1,8 @@
 package org.frostnova.nova.core.datasource;
 
+import com.alibaba.fastjson2.JSONArray;
 import com.alibaba.fastjson2.JSON;
+import com.alibaba.fastjson2.JSONObject;
 import org.mockito.Mockito;
 import java.util.Optional;
 import org.frostnova.nova.core.config.NovaCoreProperties;
@@ -22,6 +24,9 @@ import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
+import java.util.function.Consumer;
+import java.util.stream.LongStream;
+import static org.frostnova.nova.core.datasource.MonitorLimit.MAX_STREAMERS;
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.mock;
 
@@ -44,16 +49,8 @@ class JsonDataSourceTest {
     // 抓的问题：只保存甲的三个名单后，运行中的甲仍用旧值，乙也被改动。
     @Test
     void savedStreamerListsReplaceRunningUserWithoutRestart(@TempDir Path dir) throws IOException {
-        NovaCoreProperties core = new NovaCoreProperties();
-        core.getDatasource().setJsonAutoReload(false);
         Path file = dir.resolve("datasource.json");
-        core.getDatasource().setJsonPath(file.toString());
-        DataSourceServiceRegistry registry = mock(DataSourceServiceRegistry.class);
-        Mockito.when(registry.getDataSourceService("bilibili")).thenReturn(
-                Optional.of(mock(DataSourceService.class)));
-        JsonDataSource running = new JsonDataSource(mock(ApplicationEventPublisher.class), registry,
-                new NovaEventHandlerPushMessageInitializer(mock(NovaEventHandlerService.class), new PushTemplateDefaults(core)),
-                core.getDatasource());
+        JsonDataSource running = newReloadableDataSource(file);
         Files.writeString(file, "[{\"uid\":1,\"platform\":\"bilibili\"},{\"uid\":2,\"platform\":\"bilibili\"}]");
         try {
             running.load();
@@ -71,6 +68,50 @@ class JsonDataSourceTest {
                 assertSame(other, running.getUser("bilibili", 2L).orElseThrow());
             }
         } finally { running.shutdown(); }
+    }
+
+    @Test
+    void reloadReplacesOneStreamerAtCapacity(@TempDir Path dir) throws IOException {
+        List<Long> loaded = reloadStreamers(dir, fullStreamerRoster(), users -> {
+            users.remove(0);
+            users.add(streamer(MAX_STREAMERS + 1, true));
+        });
+
+        assertEquals(streamerUids(2, MAX_STREAMERS + 1), loaded, "换一位后的监控主播");
+    }
+
+    @Test
+    void reloadReplacesTwoStreamersAtCapacity(@TempDir Path dir) throws IOException {
+        List<Long> loaded = reloadStreamers(dir, fullStreamerRoster(), users -> {
+            users.subList(0, 2).clear();
+            users.add(streamer(MAX_STREAMERS + 1, true));
+            users.add(streamer(MAX_STREAMERS + 2, true));
+        });
+
+        assertEquals(streamerUids(3, MAX_STREAMERS + 2), loaded, "换两位后的监控主播");
+    }
+
+    @Test
+    void reloadSwapsEnabledStreamersAtCapacity(@TempDir Path dir) throws IOException {
+        JSONArray roster = fullStreamerRoster();
+        roster.add(streamer(MAX_STREAMERS + 1, false));
+        List<Long> loaded = reloadStreamers(dir, roster, users -> {
+            users.getJSONObject(0).put("enabled", false);
+            users.getJSONObject(MAX_STREAMERS).put("enabled", true);
+        });
+
+        assertEquals(streamerUids(2, MAX_STREAMERS + 1), loaded, "切换启用状态后的监控主播");
+    }
+
+    @Test
+    void reloadPreservesOverLimitBehaviorAtCapacity(@TempDir Path dir) throws IOException {
+        List<Long> loaded = reloadStreamers(dir, fullStreamerRoster(), users -> {
+            users.remove(0);
+            users.add(streamer(MAX_STREAMERS + 1, true));
+            users.add(streamer(MAX_STREAMERS + 2, true));
+        });
+
+        assertEquals(streamerUids(2, MAX_STREAMERS), loaded, "超限重载后的监控主播");
     }
 
     // 抓的问题：主播自己的名单未读入，或者未参与配置变更判断。
@@ -308,6 +349,54 @@ class JsonDataSourceTest {
         properties.getDatasource().setJsonAutoReload(false);
 
         assertThrows(DataSourceException.class, () -> newDataSource(properties).load());
+    }
+
+    private JsonDataSource newReloadableDataSource(Path file) {
+        NovaCoreProperties core = new NovaCoreProperties();
+        core.getDatasource().setJsonAutoReload(false);
+        core.getDatasource().setJsonPath(file.toString());
+        DataSourceServiceRegistry registry = mock(DataSourceServiceRegistry.class);
+        Mockito.when(registry.getDataSourceService("bilibili")).thenReturn(
+                Optional.of(mock(DataSourceService.class)));
+        return new JsonDataSource(mock(ApplicationEventPublisher.class), registry,
+                new NovaEventHandlerPushMessageInitializer(mock(NovaEventHandlerService.class), new PushTemplateDefaults(core)),
+                core.getDatasource());
+    }
+
+    private List<Long> reloadStreamers(Path dir, JSONArray roster, Consumer<JSONArray> edit) throws IOException {
+        Path file = dir.resolve("datasource.json");
+        Files.writeString(file, roster.toJSONString());
+        JsonDataSource running = newReloadableDataSource(file);
+        try {
+            running.load();
+            assertEquals(streamerUids(1, MAX_STREAMERS), loadedStreamerUids(running), "重载前的监控主播");
+            edit.accept(roster);
+            Files.writeString(file, roster.toJSONString());
+            running.reload();
+            return loadedStreamerUids(running);
+        } finally {
+            running.shutdown();
+        }
+    }
+
+    private static JSONArray fullStreamerRoster() {
+        JSONArray roster = new JSONArray();
+        for (long uid : streamerUids(1, MAX_STREAMERS)) {
+            roster.add(streamer(uid, true));
+        }
+        return roster;
+    }
+
+    private static JSONObject streamer(long uid, boolean enabled) {
+        return new JSONObject().fluentPut("uid", uid).fluentPut("platform", "bilibili").fluentPut("enabled", enabled);
+    }
+
+    private static List<Long> streamerUids(long first, long last) {
+        return LongStream.rangeClosed(first, last).boxed().toList();
+    }
+
+    private static List<Long> loadedStreamerUids(JsonDataSource running) {
+        return running.getAllUsers().stream().map(PushUser::getUid).sorted().toList();
     }
 
     /**
