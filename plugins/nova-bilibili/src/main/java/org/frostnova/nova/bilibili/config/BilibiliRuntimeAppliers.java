@@ -192,7 +192,7 @@ public class BilibiliRuntimeAppliers implements RuntimeConfigurationApplierContr
         }));
         String host = PREFIX + "network.proxy.host";
         validators.put(host, value -> {
-            if (value == null) return null;
+            if (value == null || value.isEmpty()) return null;
             try {
                 new Socks5ProxySettings(value, 1080, null, null);
                 return null;

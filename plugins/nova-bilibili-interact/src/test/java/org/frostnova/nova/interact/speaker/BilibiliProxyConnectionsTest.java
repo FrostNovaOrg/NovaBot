@@ -42,6 +42,7 @@ import org.junit.jupiter.params.provider.CsvSource;
 import org.springframework.boot.test.system.CapturedOutput;
 import org.springframework.boot.test.system.OutputCaptureExtension;
 import org.springframework.context.annotation.AnnotationConfigApplicationContext;
+import org.springframework.http.client.ClientHttpRequestFactory;
 import org.springframework.scheduling.TaskScheduler;
 import org.springframework.scheduling.concurrent.ThreadPoolTaskExecutor;
 import org.springframework.test.util.ReflectionTestUtils;
@@ -52,6 +53,7 @@ import org.springframework.web.socket.client.standard.StandardWebSocketClient;
 import javax.imageio.ImageIO;
 import java.awt.image.BufferedImage;
 import java.io.ByteArrayOutputStream;
+import java.io.IOException;
 import java.io.PrintWriter;
 import java.io.StringWriter;
 import java.net.ConnectException;
@@ -65,6 +67,7 @@ import java.util.Map;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicInteger;
 import java.util.function.Supplier;
 
 import static java.nio.charset.StandardCharsets.UTF_8;
@@ -137,7 +140,15 @@ class BilibiliProxyConnectionsTest {
                                             CapturedOutput output) {
         var config = configured(host, port, username, password);
         try (var context = start(config)) {
-            var direct = MockRestServiceServer.bindTo(context.getBean(RestTemplate.class)).build();
+            var directRequests = new AtomicInteger();
+            ClientHttpRequestFactory direct = (uri, method) -> {
+                directRequests.incrementAndGet();
+                throw new IOException("意外的直连请求");
+            };
+            context.getBean(RestTemplate.class).setRequestFactory(direct);
+            RestTemplate timed = ReflectionTestUtils.invokeMethod(context.getBean(HttpUtil.class),
+                    "timedTemplate", Duration.ofSeconds(5));
+            timed.setRequestFactory(direct);
             var clients = context.getBean(BilibiliNetworkClients.class);
             var listener = context.getBean(BilibiliApiUtil.class);
             var speaker = context.getBean(BilibiliSpeakerAccount.class).api();
@@ -154,7 +165,7 @@ class BilibiliProxyConnectionsTest {
             assertTrue(new BilibiliLoginHealthProbe(account(listener, config), config).check().summary().contains("设置不完整"));
             assertTrue(new BilibiliLiveRoomHealthProbe(rooms(listener, config, clients), config).check()
                     .summary().contains("设置不完整"));
-            direct.verify();
+            assertEquals(0, directRequests.get(), "代理设置不完整时，普通和限时模板都不该发起直连");
         }
         assertFalse(output.getAll().contains(PASSWORD));
     }

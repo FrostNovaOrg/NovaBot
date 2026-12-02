@@ -87,6 +87,30 @@ class BilibiliProxySettingsTest {
         }
     }
 
+    @Test
+    @DisplayName("设置页允许清空已填写的代理主机，保存后文件里的主机也为空")
+    void clearsPreviouslySavedProxyHost() throws Exception {
+        try (var context = new AnnotationConfigApplicationContext(NovaBilibiliProperties.class, BilibiliConfigurationGroups.class)) {
+            Path file = dir.resolve("application.yml");
+            Files.writeString(file, """
+                    novabot:
+                      bilibili:
+                        network:
+                          proxy:
+                            enabled: true
+                            host: gateway
+                    """);
+            String host = PREFIX + "host";
+            var saved = controller(context, file).save(Map.of(host, ""));
+            assertEquals(200, saved.getStatusCode().value(), saved.getBody()::toJSONString);
+            assertTrue(saved.getBody().getBooleanValue("success"));
+            assertEquals(List.of(host), saved.getBody().getList("restartRequired", String.class));
+            var stored = configFiles(file).read();
+            assertEquals("", stored.getOrDefault(host, ""));
+            assertEquals("true", stored.get(PREFIX + "enabled"));
+        }
+    }
+
     @ParameterizedTest
     @ValueSource(strings = {"1080", "bad-port"})
     @DisplayName("绑定有效或损坏的 B 站代理配置后仍能启动，NapCat 和 Webhook 使用唯一的全局客户端")

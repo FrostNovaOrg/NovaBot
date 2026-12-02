@@ -207,13 +207,13 @@ class BilibiliSettingsSaveTest {
     void proxyAddressValidatedOnSave() {
         String host = PREFIX + "network.proxy.host";
         String port = PREFIX + "network.proxy.port";
-        for (String invalid : List.of("socks5://gateway", "127.1", "主机", "user@gateway", "")) {
+        for (String invalid : List.of("socks5://gateway", "gateway:1080", "gateway/path", "127.1", "主机", "user@gateway", " ")) {
             assertFalse(save(Map.of(host, invalid)).problems().isEmpty(), "不应接受主机 " + invalid);
         }
         for (String invalid : List.of("0", "65536", "x", "1.5")) {
             assertFalse(save(Map.of(port, invalid)).problems().isEmpty(), "不应接受端口 " + invalid);
         }
-        for (String valid : List.of("gateway_1", "xn--fsqu00a.example", "127.0.0.1", "[::1]")) {
+        for (String valid : List.of("gateway_1", "xn--fsqu00a.example", "127.0.0.1", "[::1]", "")) {
             assertEquals(List.of(host), save(Map.of(host, valid)).restartRequired());
         }
         for (String valid : List.of("1", "65535")) {
