@@ -61,10 +61,9 @@ class OneBotFragmentedMessageTest {
     private static final long PATIENCE_SECONDS = 10;
 
     /**
-     * 不收尾的分片推到多少个字符为止：适配器的上限是 8M 字符，推到它的两倍，
-     * 没有上限的实现会一声不吭地全收下
+     * 只发送比 8 MiB 上限多一个字符的分片，末片仍不带结束位
      */
-    private static final long ENDLESS_CHARS = 16L * 1024 * 1024;
+    private static final int UNFINISHED_MESSAGE_CHARS = 8 * 1024 * 1024 + 1;
 
     /**
      * 每一片的字符数
@@ -108,10 +107,14 @@ class OneBotFragmentedMessageTest {
                 first.set(frames);
                 firstConnected.countDown();
                 // 开了头就再不收尾：一条群消息的前半截，后面全是填充
-                frames.fragment("{\"post_type\":\"message\",\"raw_message\":\"", true, false);
+                String opening = "{\"post_type\":\"message\",\"raw_message\":\"";
+                frames.fragment(opening, true, false);
                 String filler = "a".repeat(FRAGMENT_CHARS);
-                while (frames.sentChars() < ENDLESS_CHARS && !frames.isClosed()) {
-                    frames.fragment(filler, false, false);
+                int remaining = UNFINISHED_MESSAGE_CHARS - opening.length();
+                while (remaining > 0) {
+                    int length = Math.min(remaining, FRAGMENT_CHARS);
+                    frames.fragment(filler.substring(0, length), false, false);
+                    remaining -= length;
                 }
             } else {
                 // 重连之后是一条正常的、分成两片的命令
@@ -135,10 +138,8 @@ class OneBotFragmentedMessageTest {
 
         assertTrue(firstConnected.await(PATIENCE_SECONDS, TimeUnit.SECONDS), "第一条连接该连上");
         FakeOneBotWebsocketServer.Frames endless = first.get();
-        assertTrue(endless.awaitClosed(PATIENCE_SECONDS, TimeUnit.SECONDS),
-                "对端推了 " + endless.sentChars() + " 个字符的不收尾分片，这条连接仍没被断开——缓冲还在跟着涨");
-        assertTrue(endless.sentChars() < ENDLESS_CHARS,
-                "推满 " + ENDLESS_CHARS + " 个字符才断，说明断开不是因为累计超了上限");
+        assertEquals(CloseStatus.TOO_BIG_TO_PROCESS.getCode(), endless.awaitCloseCode(PATIENCE_SECONDS, TimeUnit.SECONDS),
+                "第一条连接未按分片累计上限断开（应收到 WebSocket 关闭码 1009）");
 
         assertTrue(commandReceived.await(PATIENCE_SECONDS, TimeUnit.SECONDS),
                 "断开之后该照常重连并收到下一条命令，已接入 " + websocket.accepted() + " 条连接");
