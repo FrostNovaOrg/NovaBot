@@ -1,5 +1,9 @@
 package org.frostnova.nova.adapter.qqbot;
 
+import ch.qos.logback.classic.Level;
+import ch.qos.logback.classic.Logger;
+import ch.qos.logback.classic.spi.ILoggingEvent;
+import ch.qos.logback.core.read.ListAppender;
 import com.alibaba.fastjson2.JSONArray;
 import com.alibaba.fastjson2.JSONObject;
 import org.frostnova.nova.core.config.NovaCoreProperties;
@@ -10,6 +14,8 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.api.io.TempDir;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
+import org.junit.jupiter.params.provider.ValueSource;
+import org.slf4j.LoggerFactory;
 import org.springframework.boot.test.context.runner.ApplicationContextRunner;
 import org.springframework.boot.test.system.CapturedOutput;
 import org.springframework.boot.test.system.OutputCaptureExtension;
@@ -129,6 +135,144 @@ class QqBotEventRoutingTest {
             assertTrue(rig.directory.memberNumber(MEMBER).isEmpty());
             assertTrue(rig.posts.isEmpty());
         });
+    }
+
+    @ParameterizedTest
+    @CsvSource({
+            "GROUP_AT_MESSAGE_CREATE, false, false", "GROUP_AT_MESSAGE_CREATE, false, true",
+            "GROUP_AT_MESSAGE_CREATE, true, false", "GROUP_AT_MESSAGE_CREATE, true, true",
+            "GROUP_MESSAGE_CREATE, false, false", "GROUP_MESSAGE_CREATE, false, true",
+            "GROUP_MESSAGE_CREATE, true, false", "GROUP_MESSAGE_CREATE, true, true"
+    })
+    void everyoneMentionDoesNotTriggerTheMenu(String eventName, boolean isYou, boolean hasOpenId) {
+        var rig = new Rig();
+        rig.run(listener -> {
+            var everyone = JSONObject.of("scope", "all", "is_you", isYou);
+            if (hasOpenId) everyone.put("member_openid", "fixture-everyone");
+            listener.onEvent(eventName, rig.message("everyone", "早上好")
+                    .fluentPut("mentions", JSONArray.of(everyone)), null, 1L);
+
+            assertTrue(rig.events.isEmpty(), "全体提及不应进入命令分发");
+            assertTrue(rig.posts.isEmpty());
+            assertTrue(rig.directory.groupNumber(GROUP).isEmpty());
+            assertTrue(rig.directory.memberNumber(MEMBER).isEmpty());
+        });
+    }
+
+    @Test
+    void everyoneTokenWithoutMentionsDoesNotTriggerTheMenu() {
+        var rig = new Rig();
+        rig.run(listener -> {
+            listener.onEvent("GROUP_AT_MESSAGE_CREATE", rig.message("everyone", "<@all> 早上好"), null, 1L);
+
+            assertTrue(rig.events.isEmpty(), "只有全体提及标记的消息不应进入命令分发");
+            assertTrue(rig.posts.isEmpty());
+        });
+    }
+
+    @ParameterizedTest
+    @CsvSource({
+            "GROUP_AT_MESSAGE_CREATE, true", "GROUP_AT_MESSAGE_CREATE, false",
+            "GROUP_MESSAGE_CREATE, true", "GROUP_MESSAGE_CREATE, false"
+    })
+    void directBotMentionStillRunsTheCommand(String eventName, boolean hasScope) {
+        var rig = new Rig();
+        rig.run(listener -> {
+            var self = JSONObject.of("member_openid", "fixture-bot", "is_you", true);
+            if (hasScope) self.put("scope", "single");
+            String command = "菜单 <@fixture-other-member>";
+            String content = eventName.equals("GROUP_MESSAGE_CREATE") ? "<@fixture-bot> " + command : command;
+            listener.onEvent(eventName, rig.message("direct", content)
+                    .fluentPut("mentions", JSONArray.of(self)), null, 1L);
+
+            assertEquals(List.of(command), rig.events.stream().map(NovaRemoteMessageEvent::getText).toList());
+            assertTrue(rig.events.get(0).isMentionsBot());
+        });
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"missing", "empty", "other"})
+    void dedicatedEventStillRunsCommandsWithoutAnExplicitBotMention(String mentions) {
+        var rig = new Rig();
+        rig.run(listener -> {
+            String command = "菜单 <@fixture-other-member>";
+            var message = rig.message("dedicated", command);
+            if (mentions.equals("empty")) message.put("mentions", new JSONArray());
+            if (mentions.equals("other")) {
+                message.put("mentions", JSONArray.of(JSONObject.of(
+                        "member_openid", "fixture-other-member", "scope", "single", "is_you", false)));
+            }
+            listener.onEvent("GROUP_AT_MESSAGE_CREATE", message, null, 1L);
+
+            assertEquals(List.of(command), rig.events.stream().map(NovaRemoteMessageEvent::getText).toList());
+            assertTrue(rig.events.get(0).isMentionsBot());
+        });
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"GROUP_AT_MESSAGE_CREATE", "GROUP_MESSAGE_CREATE"})
+    void everyoneMentionDoesNotReplaceTheCommandWhenTheBotIsAlsoMentioned(String eventName) {
+        var rig = new Rig();
+        rig.run(listener -> {
+            var everyone = JSONObject.of("scope", "all", "is_you", true, "member_openid", "fixture-everyone");
+            var self = JSONObject.of("scope", "single", "is_you", true, "member_openid", "fixture-bot");
+            String command = "菜单 开播";
+            String content = (eventName.equals("GROUP_MESSAGE_CREATE") ? "<@fixture-bot> " : "")
+                    + "<@all> " + command + " <@all>";
+            listener.onEvent(eventName, rig.message("mixed", content)
+                    .fluentPut("mentions", JSONArray.of(everyone, self)), null, 1L);
+
+            assertEquals(List.of(command), rig.events.stream().map(NovaRemoteMessageEvent::getText).toList(),
+                    "命令应从使用者写的词开始，并去掉全体提及标记");
+            assertTrue(rig.events.get(0).isMentionsBot());
+        });
+    }
+
+    @Test
+    void mentionDecisionLogsBothOutcomesWithoutOpenIdsOrContent() {
+        Logger logger = (Logger) LoggerFactory.getLogger(QqBotInboundEvents.class);
+        var originalLevel = logger.getLevel();
+        var logs = new ListAppender<ILoggingEvent>();
+        logs.start();
+        logger.addAppender(logs);
+        logger.setLevel(Level.DEBUG);
+        String body = "普通群聊正文";
+        String botOpenId = "fixture-bot-openid";
+        try {
+            var rig = new Rig();
+            rig.run(listener -> {
+                var everyone = JSONObject.of("scope", "all", "is_you", true);
+                var self = JSONObject.of("scope", "single", "is_you", true, "member_openid", botOpenId);
+                var other = JSONObject.of("scope", MEMBER, "is_you", GROUP, "member_openid", MEMBER);
+                listener.onEvent("GROUP_AT_MESSAGE_CREATE", rig.message("only-everyone", body)
+                        .fluentPut("mentions", JSONArray.of(everyone)), null, 1L);
+                listener.onEvent("GROUP_MESSAGE_CREATE", rig.message("mixed", "<@all> <@" + botOpenId + "> " + body)
+                        .fluentPut("mentions", JSONArray.of(everyone, self, other)), null, 2L);
+            });
+        } finally {
+            logger.detachAppender(logs);
+            logger.setLevel(originalLevel);
+            logs.stop();
+        }
+
+        var messages = logs.list.stream().filter(line -> line.getLevel() == Level.DEBUG)
+                .map(ILoggingEvent::getFormattedMessage).toList();
+        assertEquals(2, messages.size());
+        assertTrue(messages.get(0).contains("GROUP_AT_MESSAGE_CREATE"));
+        assertTrue(messages.get(0).contains("mentions=1"));
+        assertTrue(messages.get(0).contains("scope=all, is_you=true"));
+        assertTrue(messages.get(0).contains("mentionsBot=false"));
+        assertTrue(messages.get(1).contains("GROUP_MESSAGE_CREATE"));
+        assertTrue(messages.get(1).contains("mentions=3"));
+        assertTrue(messages.get(1).contains("scope=all, is_you=true"));
+        assertTrue(messages.get(1).contains("scope=single, is_you=true"));
+        assertTrue(messages.get(1).contains("mentionsBot=true"));
+        for (String message : messages) {
+            assertFalse(message.contains(body));
+            assertFalse(message.contains(botOpenId));
+            assertFalse(message.contains(MEMBER));
+            assertFalse(message.contains(GROUP));
+        }
     }
 
     @Test
