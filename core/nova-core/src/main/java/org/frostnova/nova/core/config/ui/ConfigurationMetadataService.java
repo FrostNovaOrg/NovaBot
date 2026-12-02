@@ -29,6 +29,7 @@ import java.util.Map;
 import java.util.Set;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
+import java.util.stream.Collectors;
 
 /**
  * 配置项元数据服务
@@ -129,6 +130,15 @@ public class ConfigurationMetadataService implements BeanFactoryAware {
     public Set<String> getFileOnlyKeys() {
         getFields();
         return fileOnlyKeys;
+    }
+
+    /** 设置页中以时长编辑的字段，包含插件提供的字段。 */
+    Set<String> durationSettingNames() {
+        Set<String> fileOnly = getFileOnlyKeys();
+        return getFields().stream()
+                .filter(field -> DurationSetting.matchesType(field.type()) && !fileOnly.contains(field.name()))
+                .map(ConfigurationField::name)
+                .collect(Collectors.toUnmodifiableSet());
     }
 
     /**

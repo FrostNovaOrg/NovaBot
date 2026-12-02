@@ -164,12 +164,15 @@ public class ConfigUiController {
             item.put("label", labels.getOrDefault(field.name(),
                     field.name().substring(field.name().lastIndexOf('.') + 1)));
             item.put("widget", field.widget());
-            item.put("description", field.description());
+            boolean duration = DurationSetting.matchesType(field.type());
+            String description = duration ? DurationSetting.withExample(field.description()) : field.description();
+            item.put("description", description);
             // 标了短说明的项：行内只摆这一句，整段说明（details 为真时）进问号。
             // 没标的两栏都是 null，界面照旧在行内摆整段——插件不标也不少一个字
             ConfigurationLabelResolver.Summary summary = summaries.get(field.name());
-            item.put("summary", summary == null ? null : summary.text());
-            item.put("help", summary == null || !summary.details() ? null : field.description());
+            item.put("summary", summary == null ? null
+                    : duration ? DurationSetting.withExample(summary.text()) : summary.text());
+            item.put("help", summary == null || !summary.details() ? null : description);
             // 值的种类（一天里的时刻、文件位置）。界面据此换控件或换字体，不另记一张键名表
             ConfigFormat.Format format = formats.get(field.name());
             item.put("format", format == null ? null : format.name());
@@ -480,21 +483,20 @@ public class ConfigUiController {
         // 再由出图那侧兜底，翻配置的人看不见这里出过界。删除不问取值范围——没有新值要验
         Map<String, String> toValidate = new LinkedHashMap<>(normalized);
         toValidate.values().removeIf(Objects::isNull);
-        List<String> outOfRange = new ArrayList<>(runtimeApplier.validateValues(toValidate));
+        // 时长在文件写口确认有改动之后再校验，原样提交的旧值可以继续使用。
+        Map<String, String> otherValues = new LinkedHashMap<>(toValidate);
+        otherValues.keySet().removeAll(metadataService.durationSettingNames());
+        List<String> outOfRange = new ArrayList<>(runtimeApplier.validateValues(otherValues));
         try {
             OidcClient.parseManagementUri(toValidate.get("novabot.core.config-ui.oidc.management-uri"));
         } catch (OidcException error) {
             outOfRange.add("novabot.core.config-ui.oidc.management-uri（统一登录 · 账户管理页）：" + error.getMessage());
         }
         if (!outOfRange.isEmpty()) {
-            result.put("success", false);
-            result.put("issues", outOfRange);
-            // 「本批未保存」说的是这一整批的下场，各条只说各条自己的毛病，整批只说一次
-            result.put("message", String.join("；", outOfRange) + "；本批未保存");
-            return ResponseEntity.badRequest().body(result);
+            return invalidValues(outOfRange);
         }
 
-        // 写错的已在上面整批拒了；剩下的能收，但有几项存之前要先问一句。没问过就一项都不写
+        // 改动需要确认时先询问，确认后才会进入写口。
         Map<String, String> questions = confirmed ? Map.of() : runtimeApplier.confirmationsFor(toValidate);
         if (!questions.isEmpty()) {
             Map<String, String> labels = labelResolver.getLabels();
@@ -516,7 +518,8 @@ public class ConfigUiController {
         // 重启后按文件读到的就不是保存时生效的那个
         Map<String, String> toWrite = RuntimeConfigurationApplier.forFile(normalized);
         try {
-            List<String> changedKeys = fileService.write(toWrite);
+            List<String> changedKeys = otherValues.size() == toValidate.size() ? fileService.write(toWrite)
+                    : fileService.write(toWrite, runtimeApplier::validateValues);
             ConfigUiOperationAdvice.changedKeys(changedKeys);
             if (!changedKeys.isEmpty() && ConfigUiAccess.request() != null) {
                 botChannel().filter(channel -> changedKeys.contains(channel.key())).ifPresent(channel -> {
@@ -548,6 +551,8 @@ public class ConfigUiController {
                 message += "。换了模型，请核对下面三项单价是否还对。";
             }
             result.put("message", message);
+        } catch (DurationSetting.InvalidValue invalid) {
+            return invalidValues(invalid.issues());
         } catch (IOException e) {
             log.error("保存配置文件失败", e);
             result.put("success", false);
@@ -555,6 +560,11 @@ public class ConfigUiController {
         }
 
         return ResponseEntity.ok(result);
+    }
+
+    private static ResponseEntity<JSONObject> invalidValues(List<String> issues) {
+        return ResponseEntity.badRequest().body(JSONObject.of("success", false, "issues", issues,
+                "message", String.join("；", issues) + "；本批未保存"));
     }
 
     /**
