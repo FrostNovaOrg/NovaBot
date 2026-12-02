@@ -106,6 +106,38 @@ class Socks5ExchangeTest {
                 || lower.contains("\r\ncookie:") || lower.contains("\r\nauthorization:");
     }
 
+    @Test
+    void uploadWithoutContentTypeOmitsHeader() throws Exception {
+        assertEquals(List.of(), uploadContentTypes(null));
+    }
+
+    @Test
+    void uploadWithExplicitContentTypeSendsItOnce() throws Exception {
+        String contentType = "image/png; profile=Original";
+        assertEquals(List.of(contentType), uploadContentTypes(contentType));
+    }
+
+    private static List<String> uploadContentTypes(String contentType) throws Exception {
+        var transport = client(null, null);
+        var peer = new MemoryProxy();
+        peer.install(transport);
+        try (var template = new Socks5RestTemplate(transport, TIMEOUT, TIMEOUT)) {
+            var uri = URI.create(URL);
+            var result = CompletableFuture.supplyAsync(() -> template.execute(uri, HttpMethod.PUT, request -> {
+                if (contentType != null) request.getHeaders().set(HttpHeaders.CONTENT_TYPE, contentType);
+                request.getBody().write("chunk".getBytes(UTF_8));
+            }, response -> response.getStatusCode().value()));
+            MemorySocks5Peer.tunnel(peer, uri);
+            String request = peer.httpRequest("chunk");
+            peer.addInput("HTTP/1.1 200 OK\r\nContent-Length: 0\r\n\r\n");
+            assertEquals(200, result.get(6, TimeUnit.SECONDS));
+            return request.lines().takeWhile(line -> !line.isEmpty())
+                    .filter(line -> line.toLowerCase(Locale.ROOT).startsWith("content-type:"))
+                    .map(line -> line.substring("Content-Type:".length()).trim())
+                    .toList();
+        }
+    }
+
     /** 首跳回 302 指向 location；返回下一跳经新隧道发出的原始请求。 */
     private static String followCrossTunnelRedirect(String location, String nextHost, int nextPort) throws Exception {
         var transport = client(null, null);
