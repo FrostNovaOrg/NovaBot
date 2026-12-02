@@ -4,22 +4,37 @@ import ch.qos.logback.classic.Level;
 import ch.qos.logback.classic.Logger;
 import ch.qos.logback.classic.spi.ILoggingEvent;
 import ch.qos.logback.core.read.ListAppender;
+import org.eclipse.jetty.client.Result;
+import org.eclipse.jetty.io.ClientConnector;
 import org.eclipse.jetty.io.Transport;
+import org.eclipse.jetty.util.Callback;
+import org.eclipse.jetty.util.Promise;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.slf4j.LoggerFactory;
 import org.springframework.http.HttpEntity;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpMethod;
+import org.springframework.test.util.ReflectionTestUtils;
 import org.springframework.web.client.ResourceAccessException;
 
+import java.io.EOFException;
 import java.io.IOException;
+import java.io.PrintWriter;
+import java.io.StringWriter;
 import java.net.ConnectException;
 import java.net.InetSocketAddress;
 import java.net.SocketAddress;
+import java.net.SocketException;
+import java.net.SocketTimeoutException;
 import java.net.URI;
+import java.net.UnknownHostException;
 import java.nio.ByteBuffer;
 import java.time.Duration;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ConcurrentLinkedQueue;
@@ -27,6 +42,8 @@ import java.util.concurrent.ExecutionException;
 import java.util.concurrent.TimeUnit;
 
 import static java.nio.charset.StandardCharsets.UTF_8;
+import static org.frostnova.nova.core.config.MemorySocks5Peer.assertPossiblyDelivered;
+import static org.frostnova.nova.core.config.Socks5ConnectException.Stage.*;
 import static org.junit.jupiter.api.Assertions.*;
 
 class Socks5ExchangeTest {
@@ -84,7 +101,7 @@ class Socks5ExchangeTest {
     }
 
     private static boolean carriesCredentials(String request) {
-        String lower = request.toLowerCase(java.util.Locale.ROOT);
+        String lower = request.toLowerCase(Locale.ROOT);
         return lower.contains("caller-cookie") || lower.contains("caller-token")
                 || lower.contains("\r\ncookie:") || lower.contains("\r\nauthorization:");
     }
@@ -111,8 +128,9 @@ class Socks5ExchangeTest {
     }
 
     @Test
+    @DisplayName("同端口跳到别的主机时，登录 Cookie 和授权头都留在原站")
     void redirectToAnotherHostDropsCallerCredentials() throws Exception {
-        String next = followCrossTunnelRedirect("http://other-site.invalid/landing", "other-site.invalid", 80);
+        String next = followCrossTunnelRedirect("http://other-site.invalid:8088/landing", "other-site.invalid", 8088);
         assertTrue(next.startsWith("GET /landing HTTP/1.1\r\n"), next);
         assertTrue(next.contains("X-Caller: kept\r\n"), next);
         assertFalse(carriesCredentials(next), next);
@@ -128,7 +146,7 @@ class Socks5ExchangeTest {
 
     @Test
     void redirectToSameOriginWithOtherHostCaseKeepsCallerCredentials() throws Exception {
-        String lower = DOMAIN.toLowerCase(java.util.Locale.ROOT);
+        String lower = DOMAIN.toLowerCase(Locale.ROOT);
         String next = followCrossTunnelRedirect("http://" + lower + ":8088/landing", lower, 8088);
         assertTrue(next.startsWith("GET /landing HTTP/1.1\r\n"), next);
         assertTrue(next.contains("Cookie: session=caller-cookie\r\n"), next);
@@ -136,6 +154,7 @@ class Socks5ExchangeTest {
     }
 
     @Test
+    @DisplayName("首跳携带凭据后，HTTPS 跳转不复用凭据，建连失败也不能表示首跳未发送")
     void redirectFromHttpToHttpsOnSameHostDropsCallerCredentials() throws Exception {
         var transport = client(null, null);
         var tunnels = new MemoryTunnels();
@@ -153,6 +172,7 @@ class Socks5ExchangeTest {
             tunnels.tunnelTo(DOMAIN, 8088, 4);
             var error = assertThrows(ExecutionException.class, () -> result.get(6, TimeUnit.SECONDS));
             assertTrue(error.getCause().getMessage().contains("SOCKS5 host unreachable"), error::toString);
+            assertPossiblyDelivered(error);
         }
         var hops = List.copyOf(queued);
         assertEquals(2, hops.size());
@@ -165,6 +185,44 @@ class Socks5ExchangeTest {
         assertEquals("kept", next.getHeaders().get("X-Caller"));
         assertNull(next.getHeaders().get(HttpHeaders.COOKIE));
         assertNull(next.getHeaders().get(HttpHeaders.AUTHORIZATION));
+    }
+
+    @ParameterizedTest
+    @ValueSource(booleans = {false, true})
+    @DisplayName("禁止跳转的主模板和限时模板都交还首个 307，不重发带授权的 POST")
+    void noRedirectReturnsFirstResponseWithoutReplayingCredentials(boolean timed) throws Exception {
+        var settings = new Socks5ProxySettings(PROXY, 1080, null, null);
+        try (var root = RestTemplateConfig.buildProxyTemplate(settings, TIMEOUT, TIMEOUT, false)) {
+            var template = timed ? root.withTimeout(TIMEOUT.minusSeconds(1)) : root;
+            // 在公开入口建出的池上替换 TCP，子模板也要使用它自己的池。
+            var peer = new MemoryProxy();
+            var transport = (Socks5HttpClient) ReflectionTestUtils.getField(template, "client");
+            peer.install(transport);
+            var entity = new HttpEntity<>("message", callerCredentials());
+            var result = CompletableFuture.supplyAsync(() -> template.exchange(URL, HttpMethod.POST, entity, String.class));
+            MemorySocks5Peer.tunnel(peer, URI.create(URL));
+            String request = peer.httpRequest("message");
+            assertTrue(request.contains("Authorization: Bearer caller-token"));
+            assertFalse(request.toLowerCase(Locale.ROOT).contains("user-agent:"));
+            assertTrue(request.contains("Accept-Encoding: gzip, deflate"));
+            byte[] body = Socks5RestTemplateTest.compressed("gzip");
+            peer.addInput("HTTP/1.1 307 Temporary Redirect\r\nLocation: /landing\r\nX-Site: first\r\n"
+                    + "Set-Cookie: stored=forbidden; Path=/\r\nContent-Encoding: gzip\r\nContent-Length: " + body.length + "\r\n\r\n");
+            peer.addInput(ByteBuffer.wrap(body));
+            var response = result.get(6, TimeUnit.SECONDS);
+            assertEquals(307, response.getStatusCode().value());
+            assertEquals(URI.create("/landing"), response.getHeaders().getLocation());
+            assertEquals("first", response.getHeaders().getFirst("X-Site"));
+            assertEquals("proxied", response.getBody());
+            assertFalse(peer.takeOutput().hasRemaining(), "redirect replayed the caller's credentials");
+            var explicit = CompletableFuture.supplyAsync(() -> template.getForObject(URL, String.class));
+            String next = peer.httpRequest("");
+            assertTrue(next.startsWith("GET /dir/start "));
+            assertFalse(next.toLowerCase(Locale.ROOT).contains("\r\ncookie:"));
+            peer.addInput("HTTP/1.1 200 OK\r\nContent-Length: 2\r\n\r\nok");
+            assertEquals("ok", explicit.get(6, TimeUnit.SECONDS));
+            assertEquals(List.of(PROXY + ":1080"), List.copyOf(peer.lookups));
+        }
     }
 
     @Test
@@ -217,7 +275,7 @@ class Socks5ExchangeTest {
             peer.connectReply(0);
             String request = peer.httpRequest("");
             assertTrue(request.startsWith("GET /dir/start HTTP/1.1\r\n"));
-            assertFalse(request.toLowerCase(java.util.Locale.ROOT).contains("user-agent:"));
+            assertFalse(request.toLowerCase(Locale.ROOT).contains("user-agent:"));
             assertTrue(request.contains("Accept-Encoding: gzip, deflate\r\n"));
             peer.compressedResponse("gzip");
             assertEquals("proxied", result.get(6, TimeUnit.SECONDS));
@@ -265,22 +323,40 @@ class Socks5ExchangeTest {
         }
     }
 
-    @Test
-    void refusedProxyNamesTheFailedHop() throws Exception {
+    @ParameterizedTest
+    @ValueSource(strings = {"dns", "refused", "timeout"})
+    @DisplayName("代理解析、拨号或等待连接失败时，未发出的消息能被识别")
+    void refusedProxyNamesTheFailedHop(String kind) throws Exception {
         var transport = client("alice", PASSWORD);
         var lookups = new ConcurrentLinkedQueue<String>();
         transport.setSocketAddressResolver((host, port, context, promise) -> {
             lookups.add(host);
-            promise.failed(new ConnectException("refused"));
+            if (kind.equals("dns")) {
+                promise.failed(new UnknownHostException(host));
+                return;
+            }
+            context.put(Transport.CONTEXT_KEY, new Transport() {
+                @Override
+                public void connect(SocketAddress address, Map<String, Object> attempt) {
+                    var socket = (Promise<?>) attempt.get(ClientConnector.CONNECTION_PROMISE_CONTEXT_KEY);
+                    socket.failed(kind.equals("timeout") ? new SocketTimeoutException("connect timed out")
+                            : new ConnectException("refused"));
+                }
+            });
+            promise.succeeded(List.of(InetSocketAddress.createUnresolved(host, port)));
         });
         try (var template = new Socks5RestTemplate(transport, TIMEOUT, TIMEOUT)) {
-            var failure = assertThrows(ResourceAccessException.class, () -> template.getForObject(URL, String.class));
+            var failure = assertThrows(ResourceAccessException.class, () -> template.postForObject(URL, "message", String.class));
+            var connection = assertInstanceOf(Socks5ConnectException.class, failure.getCause());
+            assertEquals(PROXY_CONNECT, connection.getStage());
+            assertEquals(kind.equals("timeout"), connection.isTimedOut());
             assertTrue(failure.getMessage().contains("connect to SOCKS5 proxy"));
             assertEquals(List.of(PROXY), List.copyOf(lookups));
         }
     }
 
     @Test
+    @DisplayName("认证失败能识别为请求未发送，异常链也不暴露各自的代理口令")
     void rejectedAccountsAtSameEndpointStayIsolated() throws Exception {
         var alice = client("alice", PASSWORD);
         var bob = client("乙", " 口令 ");
@@ -307,6 +383,8 @@ class Socks5ExchangeTest {
         assertTrue(password.equals(readString(auth)), "wrong SOCKS5 password");
         peer.reply((byte) 1, (byte) 1);
         var error = assertThrows(ExecutionException.class, () -> result.get(6, TimeUnit.SECONDS));
+        var failure = assertInstanceOf(Socks5ConnectException.class, error.getCause().getCause());
+        assertEquals(PROXY_AUTHENTICATION, failure.getStage());
         assertTrue(error.getCause().getMessage().contains("authentication"));
         for (Throwable cause = error; cause != null; cause = cause.getCause()) {
             assertFalse(cause.toString().contains(password));
@@ -314,8 +392,10 @@ class Socks5ExchangeTest {
         assertEquals(List.of(PROXY + ":1080"), List.copyOf(peer.lookups));
     }
 
-    @Test
-    void rejectedConnectToProxyAddressAlsoRequiresTunnel() throws Exception {
+    @ParameterizedTest
+    @ValueSource(ints = {1, 2, 3, 4, 5, 6, 7, 8, 99})
+    @DisplayName("代理回绝 CONNECT 的所有状态都属于目标建连失败，目标与代理同址也不直连")
+    void rejectedConnectToProxyAddressAlsoRequiresTunnel(int status) throws Exception {
         var transport = client(null, null);
         var peer = new MemoryProxy();
         peer.install(transport);
@@ -324,14 +404,17 @@ class Socks5ExchangeTest {
             assertArrayEquals(new byte[]{5, 1, 0}, peer.frame());
             peer.reply((byte) 5, (byte) 0);
             peer.assertDomain(PROXY, 1080);
-            peer.connectReply(4);
+            peer.connectReply(status);
             var error = assertThrows(ExecutionException.class, () -> result.get(6, TimeUnit.SECONDS));
-            assertTrue(error.getCause().getMessage().contains("SOCKS5 host unreachable"));
+            var failure = assertInstanceOf(Socks5ConnectException.class, error.getCause().getCause());
+            assertEquals(TARGET_CONNECT, failure.getStage());
+            assertFalse(failure.isTimedOut(), "the status came from the proxy");
             assertEquals(List.of(PROXY + ":1080"), List.copyOf(peer.lookups));
         }
     }
 
     @Test
+    @DisplayName("代理不回协商结果耗尽连接限时时，请求可以按未发送处理")
     void connectDeadlineIncludesWaitingForProxyHandshake() throws Exception {
         var transport = client(null, null);
         var peer = new MemoryProxy();
@@ -341,17 +424,253 @@ class Socks5ExchangeTest {
             assertArrayEquals(new byte[]{5, 1, 0}, peer.frame());
             var error = assertThrows(ExecutionException.class, () -> result.get(5, TimeUnit.SECONDS));
             assertTrue(error.getCause().getMessage().contains("SOCKS5"));
+            var failure = assertInstanceOf(Socks5ConnectException.class, error.getCause().getCause());
+            assertEquals(PROXY_AUTHENTICATION, failure.getStage());
+            assertTrue(failure.isTimedOut());
             assertTrue(error.getCause().getMessage().contains("timed out"));
             assertFalse(peer.isOpen());
         }
     }
 
+    @ParameterizedTest
+    @ValueSource(booleans = {false, true})
+    @DisplayName("底层错误或附带的诊断含有代理口令时，打印异常也不会泄露口令")
+    void proxyPasswordStaysOutOfNestedFailures(boolean suppressed) throws Exception {
+        var transport = client("alice", PASSWORD);
+        transport.setSocketAddressResolver((host, port, context, promise) -> {
+            var detail = new IOException("resolver failed");
+            if (suppressed) detail.addSuppressed(new IOException(PASSWORD));
+            else detail.initCause(new IOException(PASSWORD));
+            promise.failed(new IOException("proxy lookup failed", detail));
+        });
+        try (var template = new Socks5RestTemplate(transport, TIMEOUT, TIMEOUT)) {
+            var error = assertThrows(ResourceAccessException.class, () -> template.getForObject(URL, String.class));
+            var trace = new StringWriter();
+            error.printStackTrace(new PrintWriter(trace));
+            assertFalse(trace.toString().contains(PASSWORD), "proxy password in exception chain");
+        }
+    }
+
+    @ParameterizedTest
+    @ValueSource(ints = {255, 0})
+    @DisplayName("代理拒绝所有认证方式或选择未提供的方式时，请求应当归为认证失败")
+    void refusedAuthenticationMethodPreventsDelivery(int method) throws Exception {
+        var transport = client("alice", PASSWORD);
+        var peer = new MemoryProxy();
+        peer.install(transport);
+        try (var template = new Socks5RestTemplate(transport, TIMEOUT, TIMEOUT)) {
+            var result = CompletableFuture.supplyAsync(() -> template.postForObject(URL, "message", String.class));
+            assertArrayEquals(new byte[]{5, 1, 2}, peer.frame());
+            peer.reply((byte) 5, (byte) method);
+            var error = assertThrows(ExecutionException.class, () -> result.get(6, TimeUnit.SECONDS));
+            var failure = assertInstanceOf(Socks5ConnectException.class, error.getCause().getCause());
+            assertEquals(PROXY_AUTHENTICATION, failure.getStage());
+        }
+    }
+
     @Test
-    void readDeadlineIncludesPartialResponseBody() throws Exception {
+    @DisplayName("等长的请求和连接限时在等待 CONNECT 答复时到期，不能误报为可能送达")
+    void requestDeadlineDuringConnectStillPreventsDelivery() throws Exception {
         var transport = client(null, null);
         var peer = new MemoryProxy();
         peer.install(transport);
-        try (var template = new Socks5RestTemplate(transport, TIMEOUT, Duration.ofSeconds(2))) {
+        Duration timeout = Duration.ofSeconds(1);
+        try (var template = new Socks5RestTemplate(transport, timeout, timeout)) {
+            var result = CompletableFuture.supplyAsync(() -> template.postForObject(URL, "message", String.class));
+            MemorySocks5Peer.greeting(peer);
+            peer.assertDomain(DOMAIN, 8088);
+            var error = assertThrows(ExecutionException.class, () -> result.get(6, TimeUnit.SECONDS));
+            var failure = assertInstanceOf(Socks5ConnectException.class, error.getCause().getCause());
+            assertTrue(failure.isTimedOut());
+            assertEquals(TARGET_CONNECT, failure.getStage());
+        }
+    }
+
+    @ParameterizedTest
+    @ValueSource(booleans = {false, true})
+    @DisplayName("代理在选择认证方式或答复 CONNECT 时断线，能及时报告当前环节")
+    void proxyResetBeforeTunnelReportsCurrentStage(boolean afterGreeting) throws Exception {
+        var transport = client(null, null);
+        var peer = new MemoryProxy();
+        peer.install(transport);
+        try (var template = new Socks5RestTemplate(transport, TIMEOUT, TIMEOUT)) {
+            var result = CompletableFuture.supplyAsync(() -> template.getForObject(URL, String.class));
+            assertArrayEquals(new byte[]{5, 1, 0}, peer.frame());
+            if (afterGreeting) {
+                peer.reply((byte) 5, (byte) 0);
+                peer.assertDomain(DOMAIN, 8088);
+            }
+            peer.close(new SocketException("connection reset"));
+            var error = assertThrows(ExecutionException.class, () -> result.get(6, TimeUnit.SECONDS));
+            var failure = assertInstanceOf(Socks5ConnectException.class, error.getCause().getCause());
+            assertEquals(afterGreeting ? TARGET_CONNECT : PROXY_AUTHENTICATION, failure.getStage());
+            assertFalse(failure.isTimedOut());
+        }
+    }
+
+    @Test
+    @DisplayName("轮试代理地址时，最后一次拨号失败不会沿用上一个 IP 的认证环节")
+    void proxyAddressRetryReportsTheLastAddressStage() throws Exception {
+        var transport = client(null, null);
+        var peer = new MemoryProxy();
+        var first = InetSocketAddress.createUnresolved("first.invalid", 1080);
+        var second = InetSocketAddress.createUnresolved("second.invalid", 1080);
+        var attempts = new ConcurrentLinkedQueue<SocketAddress>();
+        transport.setSocketAddressResolver((host, port, context, promise) -> {
+            context.put(Transport.CONTEXT_KEY, new Transport() {
+                @Override
+                public void connect(SocketAddress address, Map<String, Object> attempt) {
+                    attempts.add(address);
+                    if (address.equals(first)) peer.connect(address, attempt);
+                    else ((Promise<?>) attempt.get(ClientConnector.CONNECTION_PROMISE_CONTEXT_KEY))
+                            .failed(new ConnectException("refused"));
+                }
+            });
+            promise.succeeded(List.of(first, second));
+        });
+        try (var template = new Socks5RestTemplate(transport, TIMEOUT, TIMEOUT)) {
+            var result = CompletableFuture.supplyAsync(() -> template.postForObject(URL, "message", String.class));
+            assertArrayEquals(new byte[]{5, 1, 0}, peer.frame());
+            peer.reply((byte) 5, (byte) 255);
+            var error = assertThrows(ExecutionException.class, () -> result.get(6, TimeUnit.SECONDS));
+            var failure = assertInstanceOf(Socks5ConnectException.class, error.getCause().getCause());
+            assertEquals(PROXY_CONNECT, failure.getStage());
+            assertEquals(List.of(first, second), List.copyOf(attempts));
+        }
+    }
+
+    @Test
+    @DisplayName("代理协商和 CONNECT 各自未超时，合计超时时仍能确定 POST 未发送")
+    void negotiationAndTargetConnectShareOneDeadline() throws Exception {
+        var transport = client(null, null);
+        var peer = new MemoryProxy();
+        peer.install(transport);
+        try (var template = new Socks5RestTemplate(transport, Duration.ofSeconds(6), Duration.ofSeconds(15))) {
+            var result = CompletableFuture.supplyAsync(() -> template.postForObject(URL, "message", String.class));
+            assertArrayEquals(new byte[]{5, 1, 0}, peer.frame());
+            transport.getScheduler().schedule(() -> peer.reply((byte) 5, (byte) 0), 4, TimeUnit.SECONDS);
+            peer.assertDomain(DOMAIN, 8088);
+            var reply = transport.getScheduler().schedule(() -> peer.connectReply(0), 4, TimeUnit.SECONDS);
+            try {
+                var error = assertThrows(ExecutionException.class, () -> result.get(8, TimeUnit.SECONDS));
+                var failure = assertInstanceOf(Socks5ConnectException.class, error.getCause().getCause());
+                assertEquals(TARGET_CONNECT, failure.getStage());
+                assertTrue(failure.isTimedOut());
+                assertFalse(peer.isOpen());
+            } finally {
+                reply.cancel();
+            }
+        }
+    }
+
+    @Test
+    @DisplayName("CONNECT 已成功但 HTTPS 服务不回握手时，连接限时仍保护尚未发送的消息")
+    void connectDeadlineIncludesTargetTls() throws Exception {
+        var transport = client(null, null);
+        var peer = new MemoryProxy();
+        peer.install(transport);
+        try (var template = new Socks5RestTemplate(transport, Duration.ofSeconds(1), TIMEOUT)) {
+            var uri = URI.create("https://" + DOMAIN);
+            var result = CompletableFuture.supplyAsync(() -> template.postForObject(uri, "message", String.class));
+            MemorySocks5Peer.tunnel(peer, uri);
+            assertEquals(22, peer.frame()[0]); // ClientHello
+            var error = assertThrows(ExecutionException.class, () -> result.get(6, TimeUnit.SECONDS));
+            var failure = assertInstanceOf(Socks5ConnectException.class, error.getCause().getCause());
+            assertEquals(TARGET_TLS, failure.getStage());
+            assertTrue(failure.isTimedOut());
+        }
+    }
+
+    @ParameterizedTest
+    @ValueSource(booleans = {false, true})
+    @DisplayName("首用或复用隧道上已收到 POST 后断开，不能提示调用方重发")
+    void disconnectAfterPostIsNotAConnectFailure(boolean reused) throws Exception {
+        var transport = client(null, null);
+        var peer = new MemoryProxy();
+        peer.install(transport);
+        try (var template = new Socks5RestTemplate(transport, TIMEOUT, TIMEOUT)) {
+            var first = CompletableFuture.supplyAsync(() -> template.postForObject(URL, "message", String.class));
+            MemorySocks5Peer.tunnel(peer, URI.create(URL));
+            assertTrue(peer.httpRequest("message").startsWith("POST "));
+            if (reused) {
+                peer.addInput("HTTP/1.1 200 OK\r\nContent-Length: 2\r\n\r\nok");
+                assertEquals("ok", first.get(6, TimeUnit.SECONDS));
+                first = CompletableFuture.supplyAsync(() -> template.postForObject(URL, "message", String.class));
+                assertTrue(peer.httpRequest("message").startsWith("POST "));
+            }
+            peer.addInputEOF();
+            var pending = first;
+            var failure = assertThrows(ExecutionException.class, () -> pending.get(6, TimeUnit.SECONDS));
+            assertInstanceOf(ResourceAccessException.class, failure.getCause());
+            assertPossiblyDelivered(failure);
+            assertEquals(List.of(PROXY + ":1080"), List.copyOf(peer.lookups));
+        }
+    }
+
+    @Test
+    @DisplayName("从池中取出的旧连接第一次写就失败时，仍须保留送达不确定状态")
+    void stalePooledSocketWriteIsNotAConnectFailure() throws Exception {
+        var transport = client(null, null);
+        var peer = new MemoryProxy() {
+            volatile boolean stale;
+            final CompletableFuture<Void> attempted = new CompletableFuture<>();
+
+            @Override
+            public void write(Callback callback, ByteBuffer... buffers) {
+                if (stale) {
+                    attempted.complete(null);
+                    callback.failed(new EOFException("stale connection"));
+                } else {
+                    super.write(callback, buffers);
+                }
+            }
+        };
+        peer.install(transport);
+        try (var template = new Socks5RestTemplate(transport, TIMEOUT, TIMEOUT)) {
+            var first = CompletableFuture.supplyAsync(() -> template.getForObject(URL, String.class));
+            MemorySocks5Peer.tunnel(peer, URI.create(URL));
+            peer.httpRequest("");
+            peer.addInput("HTTP/1.1 200 OK\r\nContent-Length: 2\r\n\r\nok");
+            assertEquals("ok", first.get(6, TimeUnit.SECONDS));
+            peer.stale = true;
+            var failure = assertThrows(ResourceAccessException.class, () -> template.postForObject(URL, "message", String.class));
+            assertPossiblyDelivered(failure);
+            assertTrue(peer.attempted.isDone());
+            assertEquals(List.of(PROXY + ":1080"), List.copyOf(peer.lookups));
+        }
+    }
+
+    @Test
+    @DisplayName("池已满时排队超时的 POST 确实未发出，释放连接后也不会补发")
+    void queuedTimeoutRemovesTheUnsentPost() throws Exception {
+        var transport = client(null, null);
+        var peer = new MemoryProxy();
+        peer.install(transport);
+        try (var template = new Socks5RestTemplate(transport, TIMEOUT, Duration.ofSeconds(1))) {
+            transport.start();
+            var first = new CompletableFuture<Result>();
+            transport.newRequest(URL).send(first::complete);
+            MemorySocks5Peer.tunnel(peer, URI.create(URL));
+            peer.httpRequest("");
+            var error = assertThrows(ResourceAccessException.class, () -> template.postForObject(URL, "message", String.class));
+            var failure = assertInstanceOf(Socks5ConnectException.class, error.getCause());
+            assertEquals(WAITING_FOR_CONNECTION, failure.getStage());
+            assertTrue(failure.isTimedOut());
+            peer.addInput("HTTP/1.1 200 OK\r\nContent-Length: 0\r\n\r\n");
+            assertTrue(first.get(6, TimeUnit.SECONDS).isSucceeded());
+            assertFalse(peer.takeOutput().hasRemaining());
+            assertEquals(List.of(PROXY + ":1080"), List.copyOf(peer.lookups));
+        }
+    }
+
+    @ParameterizedTest
+    @ValueSource(booleans = {true, false})
+    @DisplayName("两种跳转策略在收到部分响应体后都保留读超时，避免重发")
+    void readDeadlineIncludesPartialResponseBody(boolean followRedirects) throws Exception {
+        var transport = client(null, null);
+        var peer = new MemoryProxy();
+        peer.install(transport);
+        try (var template = new Socks5RestTemplate(transport, TIMEOUT, Duration.ofSeconds(2), followRedirects)) {
             var result = CompletableFuture.supplyAsync(() -> template.getForObject(URL, String.class));
             assertArrayEquals(new byte[]{5, 1, 0}, peer.frame());
             peer.reply((byte) 5, (byte) 0);
@@ -362,6 +681,7 @@ class Socks5ExchangeTest {
             var error = assertThrows(ExecutionException.class, () -> result.get(6, TimeUnit.SECONDS));
             var failedRead = assertInstanceOf(org.springframework.web.client.RestClientException.class, error.getCause());
             assertInstanceOf(java.util.concurrent.TimeoutException.class, failedRead.getMostSpecificCause());
+            assertPossiblyDelivered(error);
         }
     }
 

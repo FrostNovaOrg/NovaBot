@@ -69,18 +69,6 @@ final class WebSocketTestPeer extends MemorySocks5Peer {
         }
     }
 
-    static void greeting(MemorySocks5Peer peer) throws InterruptedException {
-        assertArrayEquals(new byte[]{5, 1, 0}, peer.frame());
-        peer.reply((byte) 5, (byte) 0);
-    }
-
-    static void tunnel(MemorySocks5Peer peer, URI uri) throws InterruptedException {
-        greeting(peer);
-        int defaultPort = "wss".equals(uri.getScheme()) ? 443 : 80;
-        peer.assertDomain(uri.getHost(), uri.getPort() < 0 ? defaultPort : uri.getPort());
-        peer.connectReply(0);
-    }
-
     static void assertIpTarget(MemorySocks5Peer peer, String literal, int port) throws Exception {
         byte[] address = InetAddress.getByName(literal).getAddress();
         if (literal.startsWith("[") && address.length == 4) {

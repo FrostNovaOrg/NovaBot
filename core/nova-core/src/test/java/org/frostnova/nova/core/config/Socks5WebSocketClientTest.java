@@ -41,6 +41,7 @@ import java.util.concurrent.LinkedBlockingQueue;
 import static java.nio.charset.StandardCharsets.US_ASCII;
 import static java.nio.charset.StandardCharsets.UTF_8;
 import static java.util.concurrent.TimeUnit.SECONDS;
+import static org.frostnova.nova.core.config.Socks5ConnectException.Stage.*;
 import static org.frostnova.nova.core.config.WebSocketTestPeer.*;
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -116,7 +117,10 @@ class Socks5WebSocketClientTest {
             greeting(peer);
             peer.assertDomain("proxy.invalid", 1080);
             peer.connectReply(4);
-            assertTrue(failure(result).contains("SOCKS5 host unreachable"));
+            var error = assertThrows(ExecutionException.class, () -> result.get(6, SECONDS));
+            var failure = assertInstanceOf(Socks5ConnectException.class, error.getCause());
+            assertEquals(TARGET_CONNECT, failure.getStage());
+            assertTrue(failure.getMessage().contains("SOCKS5 host unreachable"));
             assertEquals(List.of("proxy.invalid:1080"), List.copyOf(peer.lookups));
             assertNull(handler.established);
         }
@@ -140,7 +144,10 @@ class Socks5WebSocketClientTest {
         });
         try (var client = new Socks5WebSocketClient(http, TIMEOUT, LIMIT)) {
             var result = client.execute(handler, "ws://127.0.0.1:8080/");
-            assertTrue(failure(result).contains("connect to SOCKS5 proxy"));
+            var error = assertThrows(ExecutionException.class, () -> result.get(6, SECONDS));
+            var failure = assertInstanceOf(Socks5ConnectException.class, error.getCause());
+            assertEquals(PROXY_CONNECT, failure.getStage());
+            assertTrue(failure.getMessage().contains("connect to SOCKS5 proxy"));
             assertEquals(List.of(InetSocketAddress.createUnresolved("proxy.invalid", 1080)), attempts);
         }
     }
@@ -164,6 +171,22 @@ class Socks5WebSocketClientTest {
     }
 
     @ParameterizedTest
+    @ValueSource(booleans = {false, true})
+    @DisplayName("已发升级请求遇到断流或重置时，诊断指出正在等待升级响应")
+    void disconnectBeforeSwitchingProtocolsNamesUpgrade(boolean reset) throws Exception {
+        try (var client = client(TIMEOUT, LIMIT)) {
+            var opening = client.execute(handler, null, URI_WS);
+            tunnel(peer, URI_WS);
+            assertTrue(peer.httpRequest("").contains("Upgrade: websocket"));
+            if (reset) peer.close(new SocketException("connection reset"));
+            else peer.addInputEOF();
+            var failure = assertThrows(ExecutionException.class, () -> opening.get(6, SECONDS));
+            assertTrue(failure.getCause().toString().contains("WebSocket upgrade"), failure::toString);
+            assertPossiblyDelivered(failure);
+        }
+    }
+
+    @ParameterizedTest
     @ValueSource(strings = {"SOCKS5", "TLS", "upgrade"})
     @DisplayName("代理、TLS 或升级沉默时，握手限时能关闭底层连接")
     void stalledHandshakeClosesTheTransport(String stage) throws Exception {
@@ -177,11 +200,36 @@ class Socks5WebSocketClientTest {
                 if ("TLS".equals(stage)) assertEquals(22, peer.frame()[0]); // ClientHello
                 else peer.httpRequest("");
             }
-            String error = failure(result).toLowerCase(Locale.ROOT);
+            var failure = assertThrows(ExecutionException.class, () -> result.get(6, SECONDS)).getCause();
+            if ("upgrade".equals(stage)) {
+                assertTrue(failure.toString().contains("WebSocket upgrade"), failure::toString);
+                assertPossiblyDelivered(failure);
+            } else {
+                var connection = assertInstanceOf(Socks5ConnectException.class, failure);
+                assertTrue(connection.isTimedOut());
+                assertEquals(stage.equals("TLS") ? TARGET_TLS : PROXY_AUTHENTICATION, connection.getStage());
+            }
+            String error = failure.toString().toLowerCase(Locale.ROOT);
             assertTrue(error.contains("timeout") || error.contains("timed out"));
             peer.disconnected.get(5, SECONDS);
             assertFalse(peer.isOpen());
             assertNull(handler.established);
+        }
+    }
+
+    @Test
+    @DisplayName("收到 TLS ClientHello 后代理断线，握手失败应及时报告 TLS 环节")
+    void transportResetDuringTlsFailsTheHandshake() throws Exception {
+        try (var client = client(TIMEOUT, LIMIT)) {
+            var uri = URI.create("wss://" + DOMAIN);
+            var opening = client.execute(handler, null, uri);
+            tunnel(peer, uri);
+            assertEquals(22, peer.frame()[0]);
+            peer.close(new SocketException("connection reset"));
+            var error = assertThrows(ExecutionException.class, () -> opening.get(6, SECONDS));
+            var failure = assertInstanceOf(Socks5ConnectException.class, error.getCause());
+            assertEquals(TARGET_TLS, failure.getStage());
+            assertFalse(failure.isTimedOut());
         }
     }
 
@@ -440,6 +488,8 @@ class Socks5WebSocketClientTest {
             authenticate(peer, first);
             authenticate(otherPeer, second);
             otherPeer.reply((byte) 1, (byte) 1);
+            var failed = assertThrows(ExecutionException.class, () -> rejected.get(6, SECONDS));
+            assertEquals(PROXY_AUTHENTICATION, assertInstanceOf(Socks5ConnectException.class, failed.getCause()).getStage());
             String error = failure(rejected);
             assertTrue(error.contains("authentication"));
             peer.reply((byte) 1, (byte) 0);
