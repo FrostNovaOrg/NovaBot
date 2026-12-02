@@ -6,6 +6,7 @@ import org.frostnova.nova.bilibili.model.Cookies;
 import org.frostnova.nova.bilibili.util.BilibiliApiUtil;
 import org.frostnova.nova.bilibili.util.BilibiliCookieRefreshUtil;
 import org.frostnova.nova.core.plugin.NovaComponent;
+import org.frostnova.nova.core.plugin.health.HealthStatus;
 import org.frostnova.nova.core.util.QrCodeUtil;
 import lombok.Getter;
 import lombok.extern.slf4j.Slf4j;
@@ -257,6 +258,14 @@ public class BilibiliAccountService {
      */
     public boolean isStopping() {
         return shutdownSignal.getCount() == 0;
+    }
+
+    public HealthStatus loginProxyProblem() {
+        return api.loginProxyProblem();
+    }
+
+    public HealthStatus proxyConfigurationProblem() {
+        return api.proxyConfigurationProblem();
     }
 
     /**
@@ -792,6 +801,12 @@ public class BilibiliAccountService {
      * @return 是否登录成功，因停机或已有流程在进行而中止时返回 false
      */
     public boolean loginByQrCode() {
+        HealthStatus proxy = proxyConfigurationProblem();
+        if (proxy != null) {
+            pendingQrCodeContent = null;
+            loginNotice = proxy.summary();
+            return false;
+        }
         if (isAnonymous()) {
             // 界面上的「退出登录」会顺手发起新一轮扫码，匿名模式下必须在这里挡住，
             // 否则点一下就凭空冒出个二维码，扫完还跟配置说的不是一回事

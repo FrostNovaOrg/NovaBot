@@ -1,5 +1,6 @@
 package org.frostnova.nova.interact.speaker;
 
+import org.frostnova.nova.bilibili.config.BilibiliNetworkClients;
 import com.alibaba.fastjson2.JSONObject;
 import org.frostnova.nova.bilibili.config.NovaBilibiliProperties;
 import org.frostnova.nova.bilibili.exception.RiskCooldownException;
@@ -93,7 +94,7 @@ class BilibiliSpeakerIsolationTest {
 
         BilibiliAccountService listener = mock(BilibiliAccountService.class);
         when(listener.getLoginUid()).thenReturn(42L);
-        speaker = new BilibiliSpeakerAccount(http, bilibili, interact, listener);
+        speaker = new BilibiliSpeakerAccount(new BilibiliNetworkClients(http), bilibili, interact, listener);
     }
 
     @AfterEach

@@ -18,8 +18,8 @@ import static java.nio.charset.StandardCharsets.US_ASCII;
 import static java.nio.charset.StandardCharsets.UTF_8;
 
 /** 把成功的 CONNECT 转发给指定的测试 HTTP 服务。口令只用于核对。 */
-final class FakeSocks5Proxy implements AutoCloseable {
-    record Target(int addressType, String host, int port) {}
+public final class FakeSocks5Proxy implements AutoCloseable {
+    public record Target(int addressType, String host, int port) {}
 
     final ConcurrentLinkedQueue<List<Integer>> greetings = new ConcurrentLinkedQueue<>();
     final ConcurrentLinkedQueue<String> users = new ConcurrentLinkedQueue<>();
@@ -31,7 +31,7 @@ final class FakeSocks5Proxy implements AutoCloseable {
     private final Map<String, String> accounts;
     private final int connectReply;
 
-    FakeSocks5Proxy(InetSocketAddress origin, Map<String, String> accounts, int connectReply) throws IOException {
+    public FakeSocks5Proxy(InetSocketAddress origin, Map<String, String> accounts, int connectReply) throws IOException {
         this.origin = origin;
         this.accounts = accounts;
         this.connectReply = connectReply;
@@ -51,7 +51,11 @@ final class FakeSocks5Proxy implements AutoCloseable {
         }
     }
 
-    int port() {
+    public List<Target> requestedTargets() {
+        return List.copyOf(targets);
+    }
+
+    public int port() {
         return listener.getLocalPort();
     }
 

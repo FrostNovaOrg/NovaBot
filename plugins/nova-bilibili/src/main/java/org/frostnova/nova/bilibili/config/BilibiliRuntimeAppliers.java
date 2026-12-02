@@ -4,6 +4,7 @@ import org.frostnova.nova.bilibili.service.BilibiliDynamicService;
 import org.frostnova.nova.core.plugin.console.RuntimeConfigurationApplierContributor;
 import org.frostnova.nova.core.plugin.NovaComponent;
 import lombok.extern.slf4j.Slf4j;
+import org.frostnova.nova.core.config.Socks5ProxySettings;
 import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.convert.ApplicationConversionService;
@@ -189,6 +190,27 @@ public class BilibiliRuntimeAppliers implements RuntimeConfigurationApplierContr
                 return key + "（" + setting.label() + "）：" + invalid.getMessage();
             }
         }));
+        String host = PREFIX + "network.proxy.host";
+        validators.put(host, value -> {
+            if (value == null) return null;
+            try {
+                new Socks5ProxySettings(value, 1080, null, null);
+                return null;
+            } catch (IllegalArgumentException invalid) {
+                return host + "：请填写域名、容器服务名或 IP，中文域名请写成 punycode，不要加协议、端口或路径";
+            }
+        });
+        String port = PREFIX + "network.proxy.port";
+        validators.put(port, value -> {
+            if (value == null) return null;
+            try {
+                int number = Integer.parseInt(value);
+                if (number >= 1 && number <= 65535) return null;
+            } catch (NumberFormatException ignored) {
+                // 与超出范围的整数共用下面的填写提示。
+            }
+            return port + "：请填写 1 到 65535 之间的整数端口";
+        });
         return validators;
     }
 

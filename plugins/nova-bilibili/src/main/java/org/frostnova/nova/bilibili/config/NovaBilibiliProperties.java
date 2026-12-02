@@ -121,6 +121,38 @@ public class NovaBilibiliProperties {
         @ConfigLabel("B站接口 · 重试间隔")
         @ConfigSummary("仅作用于单次请求内的重试，不影响风控冷却。")
         private volatile int apiRetryInterval = 3000;
+
+        private final Proxy proxy = new Proxy();
+    }
+
+    @Getter
+    @Setter
+    public static class Proxy {
+        /** 仅将去 B 站的连接交给 SOCKS5 代理，包括监听、发言、取图和弹幕。代理不通时不会改为直连。修改后重启生效。 */
+        @ConfigEffect(ConfigEffect.Effect.RESTART)
+        @ConfigLabel("B 站代理 · 启用 SOCKS5")
+        private boolean enabled;
+
+        /** 代理主机可填域名、容器服务名或 IP。中文域名请写成 punycode，不要加协议、端口或路径。 */
+        @ConfigEffect(ConfigEffect.Effect.RESTART)
+        @ConfigLabel("B 站代理 · 主机")
+        private String host = "";
+
+        /** SOCKS5 代理监听的端口，可填 1 到 65535。 */
+        @ConfigEffect(ConfigEffect.Effect.RESTART)
+        @ConfigLabel("B 站代理 · 端口")
+        // 保留文本到插件初始化时再解析，手改文件写错端口也能启动控制台修正。
+        private String port = "1080";
+
+        /** 代理需要认证时填写用户名和口令。两项都留空表示代理不需要认证。 */
+        @ConfigEffect(ConfigEffect.Effect.RESTART)
+        @ConfigLabel("B 站代理 · 用户名")
+        private String username = "";
+
+        /** 与代理用户名配套的口令。免认证时请将用户名和口令都留空。 */
+        @ConfigEffect(ConfigEffect.Effect.RESTART)
+        @ConfigLabel("B 站代理 · 口令")
+        private String password = "";
     }
 
     /**

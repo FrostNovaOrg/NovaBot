@@ -1,5 +1,6 @@
 package org.frostnova.nova.interact.speaker;
 
+import org.frostnova.nova.bilibili.config.BilibiliNetworkClients;
 import ch.qos.logback.classic.Logger;
 import ch.qos.logback.classic.spi.ILoggingEvent;
 import ch.qos.logback.core.read.ListAppender;
@@ -136,7 +137,7 @@ class DanmakuAccountIsolationTest {
         BilibiliAccountService listener = mock(BilibiliAccountService.class);
         when(listener.getLoginUid()).thenReturn(42L);
         when(listener.isLoggedIn()).thenReturn(true);
-        speaker = new BilibiliSpeakerAccount(http, bilibili, interact, listener);
+        speaker = new BilibiliSpeakerAccount(new BilibiliNetworkClients(http), bilibili, interact, listener);
         speaker.restore();
         assertTrue(speaker.isLoggedIn(), "发言账号没能用保存的凭据登上");
 

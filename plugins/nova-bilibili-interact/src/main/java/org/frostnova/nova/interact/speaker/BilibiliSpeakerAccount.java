@@ -1,6 +1,7 @@
 package org.frostnova.nova.interact.speaker;
 
 import lombok.extern.slf4j.Slf4j;
+import org.frostnova.nova.bilibili.config.BilibiliNetworkClients;
 import org.frostnova.nova.bilibili.config.NovaBilibiliProperties;
 import org.frostnova.nova.bilibili.health.BilibiliRiskMetrics;
 import org.frostnova.nova.bilibili.model.Cookies;
@@ -8,7 +9,7 @@ import org.frostnova.nova.bilibili.service.BilibiliAccountService;
 import org.frostnova.nova.bilibili.service.BilibiliCredentialStore;
 import org.frostnova.nova.bilibili.util.BilibiliApiUtil;
 import org.frostnova.nova.core.plugin.NovaComponent;
-import org.frostnova.nova.core.util.HttpUtil;
+import org.frostnova.nova.core.plugin.health.HealthStatus;
 import org.frostnova.nova.interact.config.InteractProperties;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.context.event.ApplicationReadyEvent;
@@ -124,9 +125,9 @@ public class BilibiliSpeakerAccount {
     private final AtomicInteger generation = new AtomicInteger();
 
     @Autowired
-    public BilibiliSpeakerAccount(HttpUtil http, NovaBilibiliProperties bilibili, InteractProperties interact,
+    public BilibiliSpeakerAccount(BilibiliNetworkClients network, NovaBilibiliProperties bilibili, InteractProperties interact,
                                   BilibiliAccountService listener) {
-        this(new BilibiliApiUtil(http, bilibili, new BilibiliRiskMetrics()),
+        this(new BilibiliApiUtil(bilibili, new BilibiliRiskMetrics(), network),
                 new SpeakerAccountSettings(bilibili.getAccount(), interact.getAccount()),
                 null, listener, newWorker());
     }
@@ -307,6 +308,10 @@ public class BilibiliSpeakerAccount {
      */
     public boolean hasCredentials() {
         return disabled.isPresent() || hasCredentials || account.isLoggedIn();
+    }
+
+    HealthStatus loginProxyProblem() {
+        return account.loginProxyProblem();
     }
 
     /**
