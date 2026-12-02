@@ -257,7 +257,7 @@ NovaBot 监听直播间、发开播通知和直播报告，用的是你在[第 4
 
 发言账号的凭据默认存在程序目录下的 `speaker-cookies.json`，加密密钥在 `speaker-cookies.key`，
 两个文件都只有运行 NovaBot 的用户可读写，加密方式与监听账号的 `cookies.json`、`cookies.key` 相同。
-要换位置，改设置页「采集」组里的 `novabot.bilibili.interact.account.cookie-path` 与
+要换位置，在 `application.yml` 里改 `novabot.bilibili.interact.account.cookie-path` 与
 `novabot.bilibili.interact.account.key-path`，重启后生效。
 密钥文件丢了，已加密的发言账号凭据就解不开了，只能重新扫码登录。
 两个账号不能共用同一个凭据文件：若把这两项配成了监听账号的 `cookies.json` 或 `cookies.key`，发言账号整个停用，不读、不写、不删那个文件，卡上和自检里写明原因；改回各自的路径后重启即可。

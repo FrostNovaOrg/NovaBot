@@ -149,9 +149,12 @@ class CoreSettingsSaveTest {
     }
 
     @Test
-    @DisplayName("表上的键正是设置页标着当场生效的核心键，防止新标的一项没人核对")
+    @DisplayName("保存测试覆盖全部设置页上当场生效的核心键")
     void tableCoversEveryImmediateCoreKey() {
-        assertEquals(new TreeSet<>(TABLE.keySet()), new TreeSet<>(immediateCoreKeys()));
+        var visibleKeys = new TreeSet<>(TABLE.keySet());
+        // 另有一项配置文件专用的设置，通用保存仍会当场应用。
+        visibleKeys.remove("novabot.core.paint.auto-expand-height");
+        assertEquals(visibleKeys, new TreeSet<>(immediateCoreKeys()));
     }
 
     @ParameterizedTest(name = "{0}")

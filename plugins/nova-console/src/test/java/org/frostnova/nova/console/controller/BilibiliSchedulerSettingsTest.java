@@ -5,6 +5,8 @@ import ch.qos.logback.classic.Logger;
 import ch.qos.logback.classic.spi.ILoggingEvent;
 import ch.qos.logback.core.read.ListAppender;
 import org.slf4j.LoggerFactory;
+import org.frostnova.nova.adapter.onebot.config.OneBotConfigurationGroups;
+import org.frostnova.nova.adapter.outbox.OutboxPluginAutoConfiguration;
 import org.frostnova.nova.bilibili.config.BilibiliConfigurationGroups;
 import org.frostnova.nova.bilibili.config.BilibiliRetiredConfigurationKeys;
 import org.frostnova.nova.bilibili.config.NovaBilibiliProperties;
@@ -19,6 +21,7 @@ import org.frostnova.nova.core.config.ui.ConfigurationLabelResolver;
 import org.frostnova.nova.core.config.ui.ConfigurationLevelResolver;
 import org.frostnova.nova.core.config.ui.ConfigurationMetadataService;
 import org.frostnova.nova.core.config.RetiredConfigurationKeyCheck;
+import org.frostnova.nova.interact.config.InteractConfigurationGroups;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
@@ -27,6 +30,7 @@ import org.springframework.boot.WebApplicationType;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
 import org.springframework.context.annotation.Import;
 import org.springframework.context.annotation.AnnotationConfigApplicationContext;
+import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.io.IOException;
@@ -34,8 +38,13 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import static org.frostnova.nova.core.config.ui.ConfigurationFileServiceFixture.configFiles;
+import static org.hamcrest.Matchers.hasItem;
+import static org.hamcrest.Matchers.not;
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.mock;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 @DisplayName("B站调度设置兼容旧配置")
 class BilibiliSchedulerSettingsTest {
@@ -113,10 +122,9 @@ class BilibiliSchedulerSettingsTest {
         }
     }
 
-    // 抓设置页继续展示无效项，或剩余项掉进未归组的故障。
     @Test
-    @DisplayName("schema 只显示已归组的调度线程数并说明下限")
-    void schemaContainsOnlySchedulerSize() throws IOException {
+    @DisplayName("设置页 schema 省去调度线程设置")
+    void schemaOmitsSchedulerSettings() throws IOException {
         try (var context = context()) {
             JSONObject schema = controller(context, new ConfigurationMetadataService()).schema();
             List<JSONObject> fields = new ArrayList<>();
@@ -126,12 +134,59 @@ class BilibiliSchedulerSettingsTest {
                     if (item.getString("name").startsWith(PREFIX)) fields.add(item);
                 }
             }
-            assertEquals(List.of(PREFIX + "core-pool-size"), fields.stream().map(f -> f.getString("name")).toList());
-            assertNotNull(fields.get(0).getString("group"));
-            assertEquals("B站定时任务 · 调度线程数", fields.get(0).getString("label"));
-            assertTrue(fields.get(0).getString("summary").contains("小于 2 时按 2 处理"));
+            assertTrue(fields.isEmpty(), "调度线程设置仍在分组字段中");
             for (Object field : schema.getJSONArray("ungrouped")) {
                 assertFalse(((JSONObject) field).getString("name").startsWith(PREFIX));
+            }
+        }
+    }
+
+    @Test
+    @DisplayName("安装全部官方插件时，设置页省去 31 个只在配置文件中修改的项")
+    void schemaOmitsAllFileOnlySettings() throws Exception {
+        List<String> fileOnlyKeys = List.of(
+                "novabot.core.config-ui.agreement.accepted-version",
+                "novabot.core.config-ui.agreement.accepted-at",
+                "novabot.core.config-ui.agreement.accepted-by",
+                "novabot.core.config-ui.agreement.accepted-actor",
+                "novabot.core.config-ui.agreement.accepted-actor-record",
+                "novabot.core.config-ui.enabled",
+                "novabot.core.sender",
+                "novabot.core.alert.webhook-headers",
+                "novabot.core.paint.extra-copyrights",
+                "novabot.core.exec.rules",
+                "novabot.core.paint.auto-expand-height",
+                "novabot.core.network-thread.core-pool-size",
+                "novabot.core.network-thread.max-pool-size",
+                "novabot.core.network-thread.queue-capacity",
+                "novabot.core.network-thread.keep-alive-seconds",
+                "novabot.core.live.live-data-path",
+                "novabot.core.datasource.json-path",
+                "novabot.adapter.onebot.napcat.token-hash",
+                "novabot.adapter.onebot.senders",
+                "novabot.adapter.onebot.base-url",
+                "novabot.adapter.onebot.websocket-thread.core-pool-size",
+                "novabot.adapter.onebot.websocket-thread.max-pool-size",
+                "novabot.adapter.onebot.websocket-thread.queue-capacity",
+                "novabot.adapter.onebot.websocket-thread.keep-alive-seconds",
+                "novabot.bilibili.bilibili-thread.core-pool-size",
+                "novabot.bilibili.live.max-decompressed-bytes",
+                "novabot.bilibili.live.max-decode-nesting-depth",
+                "novabot.bilibili.account.cookie-path",
+                "novabot.bilibili.account.key-path",
+                "novabot.bilibili.interact.account.cookie-path",
+                "novabot.bilibili.interact.account.key-path");
+
+        try (var context = context()) {
+            var beans = context.getBeanFactory();
+            beans.registerSingleton("oneBotConfigurationGroups", new OneBotConfigurationGroups());
+            beans.registerSingleton("outboxConfigurationGroups", new OutboxPluginAutoConfiguration());
+            beans.registerSingleton("interactConfigurationGroups", new InteractConfigurationGroups());
+            var mvc = MockMvcBuilders.standaloneSetup(controller(context, new ConfigurationMetadataService())).build();
+            var response = mvc.perform(get("/config/api/schema")).andExpect(status().isOk());
+            for (String key : fileOnlyKeys) {
+                response.andExpect(jsonPath("$.groups[*].fields[*].name", not(hasItem(key))))
+                        .andExpect(jsonPath("$.ungrouped[*].name", not(hasItem(key))));
             }
         }
     }

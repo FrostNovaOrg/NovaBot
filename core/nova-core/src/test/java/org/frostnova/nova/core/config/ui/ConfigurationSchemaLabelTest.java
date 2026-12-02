@@ -9,6 +9,7 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import org.springframework.context.annotation.AnnotationConfigApplicationContext;
+import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
@@ -20,12 +21,17 @@ import java.util.Map;
 import java.util.Optional;
 
 import static org.frostnova.nova.core.config.ui.ConfigurationFileServiceFixture.configFiles;
+import static org.hamcrest.Matchers.hasItem;
+import static org.hamcrest.Matchers.not;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 /**
  * schema 把中文名和单位交给界面
@@ -35,8 +41,47 @@ import static org.mockito.Mockito.when;
 @DisplayName("设置页 schema 的中文名与单位")
 class ConfigurationSchemaLabelTest {
 
+    private static final String AGREEMENT_VERSION = "novabot.core.config-ui.agreement.accepted-version";
+    private static final String LIVE_DATA_PATH = "novabot.core.live.live-data-path";
+
     @TempDir
     Path dir;
+
+    @Test
+    @DisplayName("只在配置文件中编辑的项不进入设置页字段清单")
+    void schemaOmitsFileOnlySettings() throws Exception {
+        try (var context = context()) {
+            var mvc = MockMvcBuilders.standaloneSetup(controller(context, new ConfigurationMetadataService())).build();
+            mvc.perform(get("/config/api/schema"))
+                    .andExpect(status().isOk())
+                    .andExpect(jsonPath("$..fields[*].name", not(hasItem(AGREEMENT_VERSION))))
+                    .andExpect(jsonPath("$..fields[*].name", not(hasItem(LIVE_DATA_PATH))))
+                    .andExpect(jsonPath("$.ungrouped[*].name", not(hasItem(AGREEMENT_VERSION))))
+                    .andExpect(jsonPath("$.ungrouped[*].name", not(hasItem(LIVE_DATA_PATH))));
+        }
+    }
+
+    @Test
+    @DisplayName("只在配置文件中编辑的项仍从配置文件读回")
+    void valuesReturnsFileOnlySettings() throws Exception {
+        try (var context = context()) {
+            var settings = controller(context, new ConfigurationMetadataService());
+            Files.writeString(dir.resolve("application.yml"), """
+                    novabot:
+                      core:
+                        config-ui:
+                          agreement:
+                            accepted-version: 1
+                        live:
+                          live-data-path: archive/live.json
+                    """);
+            var mvc = MockMvcBuilders.standaloneSetup(settings).build();
+            mvc.perform(get("/config/api/values"))
+                    .andExpect(status().isOk())
+                    .andExpect(jsonPath("$.values['" + AGREEMENT_VERSION + "']").value("1"))
+                    .andExpect(jsonPath("$.values['" + LIVE_DATA_PATH + "']").value("archive/live.json"));
+        }
+    }
 
     @Test
     @DisplayName("quiet-start 中文名、convergence-interval 单位为秒、enabled 无单位")
@@ -96,11 +141,8 @@ class ConfigurationSchemaLabelTest {
             assertEquals("队列满后丢弃最旧的告警，并记录日志。", queue.getString("summary"));
             assertNull(queue.get("help"), "标了不给问号的，help 为 null");
 
-            // 核心那一节（直播数据）的字段同样标得上级别：常用的留在常用，路径进高级
+            // novacore 的直播数据字段也能解析到级别。
             assertEquals("COMMON", field(schema, "novabot.core.live.save-live-data").getString("level"));
-            JSONObject dataPath = field(schema, "novabot.core.live.live-data-path");
-            assertEquals("ADVANCED", dataPath.getString("level"));
-            assertEquals("PATH", dataPath.getString("format"));
 
             JSONObject port = field(schema, "server.port");
             assertNull(port.get("summary"), "没标短说明：summary 为 null，界面照旧摆整段说明");

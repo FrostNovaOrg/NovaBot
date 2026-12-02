@@ -5,6 +5,7 @@ import lombok.Setter;
 import org.frostnova.nova.core.plugin.NovaComponent;
 import org.frostnova.nova.core.plugin.config.ConfigChoices;
 import org.frostnova.nova.core.plugin.config.ConfigEffect;
+import org.frostnova.nova.core.plugin.config.ConfigFileOnly;
 import org.frostnova.nova.core.plugin.config.ConfigFormat;
 import org.frostnova.nova.core.plugin.config.ConfigLabel;
 import org.frostnova.nova.core.plugin.config.ConfigLevel;
@@ -45,6 +46,7 @@ public class InteractProperties {
         @ConfigLevel(ConfigLevel.Level.ADVANCED)
         @ConfigSummary(value = "", details = false)
         @ConfigFormat(ConfigFormat.Format.PATH)
+        @ConfigFileOnly
         private String cookiePath = "speaker-cookies.json";
 
         /**
@@ -55,6 +57,7 @@ public class InteractProperties {
         @ConfigLevel(ConfigLevel.Level.ADVANCED)
         @ConfigSummary("密钥文件丢失后，已加密的发言账号凭据无法解密，需重新扫码登录。")
         @ConfigFormat(ConfigFormat.Format.PATH)
+        @ConfigFileOnly
         private String keyPath = "speaker-cookies.key";
     }
 

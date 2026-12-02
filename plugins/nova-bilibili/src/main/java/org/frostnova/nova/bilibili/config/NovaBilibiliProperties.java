@@ -3,6 +3,7 @@ package org.frostnova.nova.bilibili.config;
 import org.frostnova.nova.core.plugin.config.ConfigDanger;
 import org.frostnova.nova.core.plugin.config.ConfigChoices;
 import org.frostnova.nova.core.plugin.config.ConfigEffect;
+import org.frostnova.nova.core.plugin.config.ConfigFileOnly;
 import org.frostnova.nova.core.plugin.config.ConfigLabel;
 import org.frostnova.nova.core.plugin.config.ConfigSummary;
 import org.frostnova.nova.core.plugin.config.ConfigFormat;
@@ -49,6 +50,7 @@ public class NovaBilibiliProperties {
         @ConfigEffect(ConfigEffect.Effect.RESTART)
         @ConfigLabel("B站定时任务 · 调度线程数")
         @ConfigSummary("直播间心跳、重连、动态轮询与备用直播推送共用；小于 2 时按 2 处理。")
+        @ConfigFileOnly
         private int corePoolSize = 4;
 
     }
@@ -151,6 +153,7 @@ public class NovaBilibiliProperties {
         @ConfigLevel(ConfigLevel.Level.ADVANCED)
         @ConfigSummary(value = "", details = false)
         @ConfigFormat(ConfigFormat.Format.PATH)
+        @ConfigFileOnly
         private String cookiePath = "cookies.json";
 
         /**
@@ -172,6 +175,7 @@ public class NovaBilibiliProperties {
         @ConfigLevel(ConfigLevel.Level.ADVANCED)
         @ConfigSummary("密钥文件丢失后，已加密的凭据无法解密，需重新扫码登录。")
         @ConfigFormat(ConfigFormat.Format.PATH)
+        @ConfigFileOnly
         private String keyPath = "cookies.key";
 
         /**
@@ -281,6 +285,7 @@ public class NovaBilibiliProperties {
         @ConfigLabel("数据包解压 · 字节上限")
         @ConfigLevel(ConfigLevel.Level.ADVANCED)
         @ConfigSummary("0 或负数使用默认值 32 MB。")
+        @ConfigFileOnly
         private volatile int maxDecompressedBytes = 32 * 1024 * 1024;
 
         /**
@@ -290,6 +295,7 @@ public class NovaBilibiliProperties {
         @ConfigLabel("数据包解压 · 最大层数")
         @ConfigLevel(ConfigLevel.Level.ADVANCED)
         @ConfigSummary("0 或负数使用默认值 3。")
+        @ConfigFileOnly
         private volatile int maxDecodeNestingDepth = 3;
 
         /**

@@ -3,6 +3,7 @@ package org.frostnova.nova.core.properties;
 import lombok.Getter;
 import lombok.Setter;
 import org.frostnova.nova.core.plugin.config.ConfigEffect;
+import org.frostnova.nova.core.plugin.config.ConfigFileOnly;
 import org.frostnova.nova.core.plugin.config.ConfigLabel;
 import org.frostnova.nova.core.plugin.config.ConfigSummary;
 
@@ -22,6 +23,7 @@ public class NetworkThreadProperties {
     @ConfigEffect(ConfigEffect.Effect.RESTART)
     @ConfigLabel("网络线程池 · 核心线程数")
     @ConfigSummary(value = "", details = false)
+    @ConfigFileOnly
     private int corePoolSize = 4;
 
     /**
@@ -30,6 +32,7 @@ public class NetworkThreadProperties {
     @ConfigEffect(ConfigEffect.Effect.RESTART)
     @ConfigLabel("网络线程池 · 最大线程数")
     @ConfigSummary(value = "", details = false)
+    @ConfigFileOnly
     private int maxPoolSize = 24;
 
     /**
@@ -38,6 +41,7 @@ public class NetworkThreadProperties {
     @ConfigEffect(ConfigEffect.Effect.RESTART)
     @ConfigLabel("网络线程池 · 队列容量")
     @ConfigSummary(value = "", details = false)
+    @ConfigFileOnly
     private int queueCapacity = 64;
 
     /**
@@ -46,5 +50,6 @@ public class NetworkThreadProperties {
     @ConfigEffect(ConfigEffect.Effect.RESTART)
     @ConfigLabel("网络线程池 · 空闲存活")
     @ConfigSummary(value = "", details = false)
+    @ConfigFileOnly
     private int keepAliveSeconds = 60;
 }

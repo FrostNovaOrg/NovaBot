@@ -5,6 +5,7 @@ import com.alibaba.fastjson2.JSONArray;
 import com.alibaba.fastjson2.JSONObject;
 import lombok.extern.slf4j.Slf4j;
 import org.frostnova.nova.core.plugin.PluginCompatibilityGuard;
+import org.frostnova.nova.core.plugin.config.ConfigFileOnly;
 import org.springframework.beans.factory.BeanFactory;
 import org.springframework.beans.factory.BeanFactoryAware;
 import org.springframework.core.io.Resource;
@@ -21,9 +22,11 @@ import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Comparator;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
@@ -33,8 +36,8 @@ import java.util.regex.Pattern;
  * 配置界面的字段表并非手工维护，而是读取 Spring Boot 配置处理器在编译期生成的
  * {@code META-INF/spring-configuration-metadata.json}。该文件由各模块的
  * {@code @ConfigurationProperties} 类及其 Javadoc 自动生成，因此界面上的字段
- * 与代码中的配置项在结构上不可能不一致：代码里加了配置项，界面自动出现；
- * 删了配置项，界面自动消失。
+ * 随代码中的配置项增减。标有 {@link ConfigFileOnly} 的项仅在设置页组装字段时略过，
+ * 生成配置文件仍使用完整的字段表。
  * <p>
  * 核心与插件的元数据都来自同一条应用类路径，插件由启动参数 loader.path 放上来，
  * 没有单独的类加载器。这些 jar 就位之后元数据才齐，因此第一次用到时才读。
@@ -66,6 +69,8 @@ public class ConfigurationMetadataService implements BeanFactoryAware {
      */
     private volatile Map<String, String> knownTypes;
 
+    private Set<String> fileOnlyKeys;
+
     /**
      * 读元数据用的类加载器。核心与插件都从它的类路径来。
      */
@@ -92,7 +97,7 @@ public class ConfigurationMetadataService implements BeanFactoryAware {
     }
 
     /**
-     * 获取界面中展示的可配置项
+     * 获取配置文件模板和设置页共用的字段表，含配置文件专用的项
      * @return 配置项列表
      */
     public List<ConfigurationField> getFields() {
@@ -112,9 +117,18 @@ public class ConfigurationMetadataService implements BeanFactoryAware {
      * @return 配置项名到类型的映射
      */
     public Map<String, String> getKnownTypes() {
-        // 类型表与展示字段在同一次加载中产出
+        // 类型表与字段表在同一次加载中产出
         getFields();
         return knownTypes;
+    }
+
+    /**
+     * 获取仅在配置文件中编辑的配置键
+     * @return 设置页略过的配置键
+     */
+    public Set<String> getFileOnlyKeys() {
+        getFields();
+        return fileOnlyKeys;
     }
 
     /**
@@ -143,6 +157,7 @@ public class ConfigurationMetadataService implements BeanFactoryAware {
         Map<String, ConfigurationField> merged = new LinkedHashMap<>();
         Map<String, String> types = new HashMap<>();
         Map<String, Object> instances = new HashMap<>();
+        Set<String> fileOnly = new HashSet<>();
 
         // 核心与插件的元数据都来自这一条类路径
         try {
@@ -155,7 +170,7 @@ public class ConfigurationMetadataService implements BeanFactoryAware {
                         continue;
                     }
                     try (InputStream stream = resource.getInputStream()) {
-                        parse(new String(stream.readAllBytes(), StandardCharsets.UTF_8), merged, types, instances);
+                        parse(new String(stream.readAllBytes(), StandardCharsets.UTF_8), merged, types, instances, fileOnly);
                     }
                 } catch (Exception e) {
                     log.debug("解析配置元数据 {} 失败: {}", resource, e.getMessage());
@@ -174,6 +189,7 @@ public class ConfigurationMetadataService implements BeanFactoryAware {
         result.sort(Comparator.comparing(ConfigurationField::name));
 
         this.knownTypes = Map.copyOf(types);
+        this.fileOnlyKeys = Set.copyOf(fileOnly);
 
         log.info("配置界面已加载 {} 个可配置项, 另有 {} 个配置项可参与保存前校验", result.size(), types.size());
 
@@ -186,7 +202,7 @@ public class ConfigurationMetadataService implements BeanFactoryAware {
      * @param merged 合并结果
      */
     private void parse(String content, Map<String, ConfigurationField> merged, Map<String, String> types,
-                       Map<String, Object> instances) {
+                       Map<String, Object> instances, Set<String> fileOnly) {
         JSONArray properties = JSON.parseObject(content).getJSONArray("properties");
         if (properties == null) {
             return;
@@ -217,13 +233,32 @@ public class ConfigurationMetadataService implements BeanFactoryAware {
                 continue;
             }
 
+            String sourceType = property.getString("sourceType");
+            if (isFileOnly(sourceType, name)) {
+                fileOnly.add(name);
+            }
+
             Object defaultValue = property.get("defaultValue");
             if (defaultValue == null && isPlainList(type)) {
-                defaultValue = listDefault(property.getString("sourceType"), name, instances);
+                defaultValue = listDefault(sourceType, name, instances);
             }
 
             merged.put(name, new ConfigurationField(name, type,
                     cleanDescription(property.getString("description")), defaultValue));
+        }
+    }
+
+    private boolean isFileOnly(String sourceType, String name) {
+        if (sourceType == null) {
+            return false;
+        }
+        try {
+            Class<?> type = Class.forName(sourceType, false, metadataClassLoader);
+            Field field = configurationField(type, name);
+            return field != null && field.isAnnotationPresent(ConfigFileOnly.class);
+        } catch (ClassNotFoundException | RuntimeException | LinkageError e) {
+            log.debug("读取配置项 {} 的文件专用标注失败: {}", name, e.toString());
+            return false;
         }
     }
 
@@ -260,19 +295,26 @@ public class ConfigurationMetadataService implements BeanFactoryAware {
         if (instance == UNREADABLE) {
             return null;
         }
+        Field field = configurationField(instance.getClass(), name);
+        if (field == null) {
+            return null;
+        }
+        try {
+            field.setAccessible(true);
+            return plainItems(field.get(instance));
+        } catch (RuntimeException | ReflectiveOperationException e) {
+            log.debug("读取配置项 {} 的默认值失败: {}", name, e.getMessage());
+            return null;
+        }
+    }
+
+    private static Field configurationField(Class<?> sourceType, String name) {
         String segment = name.substring(name.lastIndexOf('.') + 1);
-        for (Class<?> type = instance.getClass(); type != null && type != Object.class; type = type.getSuperclass()) {
+        for (Class<?> type = sourceType; type != null && type != Object.class; type = type.getSuperclass()) {
             for (Field field : type.getDeclaredFields()) {
-                if (Modifier.isStatic(field.getModifiers())
-                        || !ConfigurationPropertyFields.toKebab(field.getName()).equals(segment)) {
-                    continue;
-                }
-                try {
-                    field.setAccessible(true);
-                    return plainItems(field.get(instance));
-                } catch (RuntimeException | ReflectiveOperationException e) {
-                    log.debug("读取配置项 {} 的默认值失败: {}", name, e.getMessage());
-                    return null;
+                if (!Modifier.isStatic(field.getModifiers())
+                        && ConfigurationPropertyFields.toKebab(field.getName()).equals(segment)) {
+                    return field;
                 }
             }
         }

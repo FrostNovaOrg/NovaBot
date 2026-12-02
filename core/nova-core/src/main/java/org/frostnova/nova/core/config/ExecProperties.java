@@ -4,6 +4,7 @@ import lombok.Getter;
 import lombok.Setter;
 import org.frostnova.nova.core.plugin.config.ConfigDanger;
 import org.frostnova.nova.core.plugin.config.ConfigEffect;
+import org.frostnova.nova.core.plugin.config.ConfigFileOnly;
 import org.frostnova.nova.core.plugin.config.ConfigLabel;
 import org.frostnova.nova.core.plugin.config.ConfigSummary;
 
@@ -54,5 +55,6 @@ public class ExecProperties {
      */
     @ConfigEffect(ConfigEffect.Effect.RESTART)
     @ConfigLabel("外部程序触发规则")
+    @ConfigFileOnly
     private List<ExecRuleProperties> rules = new ArrayList<>();
 }
