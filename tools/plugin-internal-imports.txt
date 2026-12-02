@@ -7,10 +7,19 @@ nova-bilibili org.frostnova.nova.core.analytics.StatisticsDay
 nova-bilibili org.frostnova.nova.core.command.CommandReplyHint
 nova-bilibili org.frostnova.nova.core.command.CommandSettingsService
 nova-bilibili org.frostnova.nova.core.config.NovaCoreProperties
+# 核心的 SOCKS5 代理基础件目前位于 core.config。待代理入口迁入插件可引用的包且 B 站插件改用该入口后，删除以下五条。
+nova-bilibili org.frostnova.nova.core.config.RestTemplateConfig
+nova-bilibili org.frostnova.nova.core.config.Socks5ConnectException
+nova-bilibili org.frostnova.nova.core.config.Socks5ProxySettings
+nova-bilibili org.frostnova.nova.core.config.Socks5RestTemplate
+nova-bilibili org.frostnova.nova.core.config.Socks5WebSocketClient
 nova-bilibili org.frostnova.nova.core.datasource.AbstractDataSource
 nova-bilibili org.frostnova.nova.core.datasource.MonitorLimit
 nova-bilibili org.frostnova.nova.core.lang.JsonlFiles
 nova-bilibili org.frostnova.nova.core.lang.StringUtil
+# B 站代理客户端沿用全局日志和网络超时设置。待插件改用上述代理入口并移除这两处依赖后，删除以下两条。
+nova-bilibili org.frostnova.nova.core.properties.LogProperties
+nova-bilibili org.frostnova.nova.core.properties.NetworkProperties
 nova-bilibili org.frostnova.nova.core.sender.AtMode
 nova-bilibili org.frostnova.nova.core.sender.NovaMessageSender
 nova-bilibili org.frostnova.nova.core.service.state.AtSubscriptionService
@@ -30,7 +39,6 @@ nova-bilibili org.frostnova.nova.core.util.QrCodeUtil
 nova-bilibili-interact org.frostnova.nova.core.config.ui.auth.ConfigUiStreamerId
 nova-bilibili-interact org.frostnova.nova.core.datasource.AbstractDataSource
 nova-bilibili-interact org.frostnova.nova.core.lang.StringUtil
-nova-bilibili-interact org.frostnova.nova.core.util.HttpUtil
 nova-console org.frostnova.nova.core.analytics.LiveSessionAnalytics
 nova-console org.frostnova.nova.core.analytics.StatisticsDay
 nova-console org.frostnova.nova.core.analytics.StreamerAudience
