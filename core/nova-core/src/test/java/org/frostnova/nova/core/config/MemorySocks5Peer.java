@@ -7,6 +7,7 @@ import java.io.IOException;
 import java.io.UncheckedIOException;
 import java.net.InetSocketAddress;
 import java.net.SocketAddress;
+import java.net.URI;
 import java.nio.ByteBuffer;
 import java.util.List;
 import java.util.Map;
@@ -60,6 +61,24 @@ class MemorySocks5Peer extends ByteArrayEndPoint implements Transport {
             request.append(new String(frame(), US_ASCII));
         }
         return request.toString();
+    }
+
+    static void assertPossiblyDelivered(Throwable failure) {
+        for (Throwable cause = failure; cause != null; cause = cause.getCause()) {
+            assertFalse(cause instanceof Socks5ConnectException, "a delivered request could be sent twice");
+        }
+    }
+
+    static void greeting(MemorySocks5Peer peer) throws InterruptedException {
+        assertArrayEquals(new byte[]{5, 1, 0}, peer.frame());
+        peer.reply((byte) 5, (byte) 0);
+    }
+
+    static void tunnel(MemorySocks5Peer peer, URI uri) throws InterruptedException {
+        greeting(peer);
+        int defaultPort = ("wss".equals(uri.getScheme()) || "https".equals(uri.getScheme())) ? 443 : 80;
+        peer.assertDomain(uri.getHost(), uri.getPort() < 0 ? defaultPort : uri.getPort());
+        peer.connectReply(0);
     }
 
     void connectReply(int status) {

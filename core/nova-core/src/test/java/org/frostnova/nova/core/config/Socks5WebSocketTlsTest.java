@@ -6,9 +6,11 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
+import org.springframework.web.client.ResourceAccessException;
 
 import javax.net.ssl.KeyManagerFactory;
 import javax.net.ssl.SSLContext;
+import javax.net.ssl.SSLHandshakeException;
 import javax.net.ssl.SSLSocket;
 import java.io.IOException;
 import java.io.InputStream;
@@ -22,6 +24,8 @@ import java.nio.file.Path;
 import java.security.KeyStore;
 import java.util.Arrays;
 import java.util.List;
+import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.ExecutionException;
 
 import static java.nio.charset.StandardCharsets.US_ASCII;
 import static java.util.concurrent.TimeUnit.SECONDS;
@@ -111,12 +115,37 @@ class Socks5WebSocketTlsTest {
         }
     }
 
+    @Test
+    @DisplayName("HTTPS 模板拒绝未知证书时能识别为消息未发送，并保留证书错误")
+    void httpsTemplateReportsTlsFailureBeforePost() throws Exception {
+        peer.install(http);
+        try (var template = new Socks5RestTemplate(http, TIMEOUT, TIMEOUT)) {
+            var uri = URI.create("https://" + DOMAIN + ":443/message");
+            var opening = CompletableFuture.supplyAsync(() -> template.postForObject(uri, "message", String.class));
+            tunnel(peer, uri);
+            try (var socket = tlsServer(peer)) {
+                assertThrows(IOException.class, socket::startHandshake);
+                var failure = assertThrows(ExecutionException.class, () -> opening.get(6, SECONDS));
+                assertTlsFailure(assertInstanceOf(ResourceAccessException.class, failure.getCause()).getCause());
+            }
+        }
+    }
+
+    private static void assertTlsFailure(Throwable failure) {
+        var connect = assertInstanceOf(Socks5ConnectException.class, failure);
+        assertEquals(Socks5ConnectException.Stage.TARGET_TLS, connect.getStage());
+        assertFalse(connect.isTimedOut());
+        assertInstanceOf(SSLHandshakeException.class, connect.getCause());
+    }
+
     private void assertRejected(Socks5WebSocketClient client, String host, String detail) throws Exception {
         var uri = URI.create("wss://" + host + "/gateway");
         var opening = client.execute(handler, null, uri);
         tunnel(peer, uri);
         try (var socket = tlsServer(peer)) {
             assertThrows(IOException.class, socket::startHandshake);
+            var failed = assertThrows(ExecutionException.class, () -> opening.get(6, SECONDS));
+            assertTlsFailure(failed.getCause());
             String error = failure(opening);
             assertTrue(error.contains("SSLHandshakeException"), error);
             assertTrue(error.contains(detail), error);

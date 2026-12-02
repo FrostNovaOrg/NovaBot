@@ -12,31 +12,60 @@ import org.eclipse.jetty.client.Origin;
 import org.eclipse.jetty.client.Request;
 import org.eclipse.jetty.client.Socks5;
 import org.eclipse.jetty.client.Socks5Proxy;
+import org.eclipse.jetty.client.transport.HttpClientTransportOverHTTP;
+import org.eclipse.jetty.client.transport.HttpConversation;
+import org.eclipse.jetty.client.transport.HttpRequest;
 import org.eclipse.jetty.http.HttpCookieStore;
 import org.eclipse.jetty.io.ClientConnectionFactory;
 import org.eclipse.jetty.io.EndPoint;
+import org.eclipse.jetty.io.NegotiatingClientConnection;
 import org.eclipse.jetty.io.RetainableByteBuffer;
 import org.eclipse.jetty.io.WriteFlusher;
+import org.eclipse.jetty.io.ssl.SslConnection;
+import org.eclipse.jetty.io.ssl.SslHandshakeListener;
 import org.eclipse.jetty.util.Promise;
+import org.frostnova.nova.core.config.Socks5ConnectException.Stage;
 import org.slf4j.LoggerFactory;
 import org.slf4j.Marker;
 
 import java.io.IOException;
+import java.net.SocketAddress;
 import java.net.SocketTimeoutException;
+import java.net.URI;
 import java.nio.charset.StandardCharsets;
+import java.util.Map;
+import java.util.Set;
+import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.Executor;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.TimeoutException;
 
 /** Jetty 的默认传输为 HTTP/1.1，每个实例持有自己的 SOCKS5 认证和连接池。 */
 final class Socks5HttpClient extends HttpClient {
     final Socks5ProxySettings settings;
-    private final Socks5Proxy proxy;
+    private final Set<ConnectAttempt> connecting = ConcurrentHashMap.newKeySet();
     private final TurboFilter wireLogFilter;
+    private long requestTimeoutMillis = Long.MAX_VALUE;
     private volatile boolean closed;
 
     Socks5HttpClient(Socks5ProxySettings settings) {
+        super(new HttpClientTransportOverHTTP() {
+            @Override
+            public void connect(SocketAddress address, Map<String, Object> context) {
+                // Jetty 轮试代理的下一个 IP 时重新从拨号开始。
+                var result = new AddressAttempt(context);
+                if (result.attempt.isDone()) return;
+                result.attempt.endPoint = null;
+                // 一个 IP 的协议错误和端点关闭可能同时到。只转交一次结果，
+                // 旧端点的回调也应继续使用自己的建连上下文。
+                var addressContext = new ConcurrentHashMap<>(context);
+                addressContext.put(Connection.PROMISE_CONTEXT_KEY, result);
+                super.connect(address, addressContext);
+            }
+        });
         this.settings = settings;
-        proxy = new Socks5Proxy(settings.host(), settings.port()) {
+        var proxy = new Socks5Proxy(settings.host(), settings.port()) {
             @Override
             public boolean matches(Origin origin) {
                 // Jetty 默认会直连与代理同址的目标；这里所有目标都必须经 SOCKS5。
@@ -45,14 +74,18 @@ final class Socks5HttpClient extends HttpClient {
 
             @Override
             public ClientConnectionFactory newClientConnectionFactory(ClientConnectionFactory target) {
-                var socks = super.newClientConnectionFactory(target);
+                var socks = super.newClientConnectionFactory((endPoint, context) -> {
+                    if (endPoint instanceof SslConnection.SslEndPoint tls) {
+                        return new TargetTlsHandshake(tls, getExecutor(), target, context);
+                    }
+                    return target.newConnection(endPoint, context);
+                });
                 return (endPoint, context) -> {
-                    // Jetty 会把建连结果包一层，用于轮试代理的多个 IP 地址。
-                    Object result = context.get(Connection.PROMISE_CONTEXT_KEY);
-                    while (result instanceof Promise.Wrapper<?> wrapper) result = wrapper.getWrapped();
-                    if (result instanceof ConnectAttempt attempt) attempt.attach(endPoint);
                     var destination = (Destination) context.get(Destination.CONTEXT_KEY);
-                    return socks.newConnection(Socks5Ipv6EndPoint.forTarget(endPoint, destination.getOrigin()), context);
+                    var result = (AddressAttempt) context.get(Connection.PROMISE_CONTEXT_KEY);
+                    var tunnel = new Socks5TunnelEndPoint(endPoint, destination.getOrigin(), result);
+                    result.attempt.attach(tunnel);
+                    return socks.newConnection(tunnel, context);
                 };
             }
         };
@@ -83,6 +116,49 @@ final class Socks5HttpClient extends HttpClient {
         }
     }
 
+    void setRequestTimeoutMillis(long timeout) {
+        requestTimeoutMillis = timeout;
+    }
+
+    @Override
+    public Request newRequest(URI uri) {
+        return new ProxyRequest(uri);
+    }
+
+    private final class ProxyRequest extends HttpRequest {
+        private Throwable queuedFailure;
+
+        ProxyRequest(URI uri) {
+            super(Socks5HttpClient.this, new HttpConversation(), uri);
+        }
+
+        @Override
+        public Request timeout(long timeout, TimeUnit unit) {
+            return super.timeout(Math.min(unit.toMillis(timeout), requestTimeoutMillis), TimeUnit.MILLISECONDS);
+        }
+
+        @Override
+        public CompletableFuture<Boolean> abort(Throwable failure) {
+            if (failure instanceof Socks5ConnectException || Socks5ConnectException.isTimeout(failure)) {
+                failure = classifyAbort(failure);
+            }
+            return super.abort(failure);
+        }
+
+        private synchronized Throwable classifyAbort(Throwable failure) {
+            // 请求和连接的两个计时器可同时到期。只有仍能从队列取回、且从未分到连接的
+            // 请求可报告为未发送；取回也阻止另一条刚建好的连接在此刻发送它。
+            if (queuedFailure != null) return queuedFailure;
+            var exchange = getConversation().getExchanges().peekLast();
+            if (exchange != null && getConnection() == null && exchange.getHttpDestination().remove(exchange)) {
+                queuedFailure = failure instanceof Socks5ConnectException ? failure
+                        : new Socks5ConnectException(pendingStage(exchange.getHttpDestination()), settings, failure);
+                return queuedFailure;
+            }
+            return failure instanceof Socks5ConnectException ? new IOException(failure.getMessage()) : failure;
+        }
+    }
+
     @Override
     public Origin createOrigin(Request request, Origin.Protocol protocol) {
         Origin origin = super.createOrigin(request, protocol);
@@ -95,18 +171,23 @@ final class Socks5HttpClient extends HttpClient {
     @Override
     public void newConnection(Destination destination, Promise<Connection> promise) {
         // Jetty 的 TCP connectTimeout 在 TCP 接通后就停止。到隧道（含 TLS）可用之前共用一份限时。
-        var attempt = new ConnectAttempt();
+        var attempt = new ConnectAttempt(destination);
         var timer = getScheduler().schedule(() -> attempt.failed(new TimeoutException("connection timed out")),
                 getConnectTimeout(), TimeUnit.MILLISECONDS);
+        connecting.add(attempt);
         attempt.whenComplete((connection, failure) -> {
             timer.cancel();
-            if (failure == null) {
-                promise.succeeded(connection);
-            } else {
-                EndPoint endPoint = attempt.endPoint;
-                if (endPoint != null) endPoint.close(failure);
-                String stage = endPoint == null ? "Cannot connect to SOCKS5 proxy " : "SOCKS5 tunnel via ";
-                promise.failed(new IOException(stage + proxy.getAddress().asString() + ": " + failure, failure));
+            try {
+                if (failure == null) {
+                    promise.succeeded(connection);
+                } else {
+                    var classified = new Socks5ConnectException(attempt.stage(), settings, failure);
+                    EndPoint endPoint = attempt.endPoint;
+                    if (endPoint != null) endPoint.close(classified);
+                    promise.failed(classified);
+                }
+            } finally {
+                connecting.remove(attempt);
             }
         });
         try {
@@ -116,10 +197,45 @@ final class Socks5HttpClient extends HttpClient {
         }
     }
 
-    private static final class ConnectAttempt extends Promise.Completable<Connection> {
-        private volatile EndPoint endPoint;
+    // 同一目标的排队请求尚未分到具体连接。仅当在建连接的环节一致时才报告该环节。
+    private Stage pendingStage(Destination destination) {
+        Stage stage = null;
+        for (var attempt : connecting) {
+            if (attempt.destination != destination) continue;
+            Stage current = attempt.stage();
+            if (stage != null && stage != current) return Stage.WAITING_FOR_CONNECTION;
+            stage = current;
+        }
+        return stage == null ? Stage.WAITING_FOR_CONNECTION : stage;
+    }
 
-        void attach(EndPoint endPoint) throws IOException {
+    private static final class AddressAttempt extends Promise.Completable<Connection> {
+        private final ConnectAttempt attempt;
+
+        @SuppressWarnings("unchecked")
+        AddressAttempt(Map<String, Object> context) {
+            var addressPromise = (Promise<Connection>) context.get(Connection.PROMISE_CONTEXT_KEY);
+            Promise<?> wrapped = addressPromise;
+            while (wrapped instanceof Promise.Wrapper<?> wrapper) wrapped = wrapper.getWrapped();
+            attempt = (ConnectAttempt) wrapped;
+            Promise.completeWith(addressPromise, this);
+        }
+    }
+
+    private static final class ConnectAttempt extends Promise.Completable<Connection> {
+        private final Destination destination;
+        private volatile Socks5TunnelEndPoint endPoint;
+
+        ConnectAttempt(Destination destination) {
+            this.destination = destination;
+        }
+
+        Stage stage() {
+            var tunnel = endPoint;
+            return tunnel == null ? Stage.PROXY_CONNECT : tunnel.stage();
+        }
+
+        void attach(Socks5TunnelEndPoint endPoint) throws IOException {
             this.endPoint = endPoint;
             if (isDone()) {
                 endPoint.close();
@@ -130,6 +246,20 @@ final class Socks5HttpClient extends HttpClient {
         @Override
         public void succeeded(Connection connection) {
             if (!complete(connection)) connection.close();
+        }
+    }
+
+    /** TLS 校验完成后才交给 HTTP 连接池，以免把发送请求与 TLS 握手算在同一阶段。 */
+    private static final class TargetTlsHandshake extends NegotiatingClientConnection implements SslHandshakeListener {
+        TargetTlsHandshake(SslConnection.SslEndPoint tls, Executor executor, ClientConnectionFactory target,
+                           Map<String, Object> context) {
+            super(tls, executor, tls.getSslConnection().getSSLEngine(), target, context);
+            tls.getSslConnection().addHandshakeListener(this);
+        }
+
+        @Override
+        public void handshakeSucceeded(Event event) {
+            completed("http/1.1");
         }
     }
 

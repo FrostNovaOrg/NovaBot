@@ -77,6 +77,12 @@ public class RestTemplateConfig {
      */
     public static Socks5RestTemplate buildProxyTemplate(Socks5ProxySettings proxy,
                                                          Duration connectTimeout, Duration readTimeout) {
-        return new Socks5RestTemplate(new Socks5HttpClient(proxy), connectTimeout, readTimeout);
+        return buildProxyTemplate(proxy, connectTimeout, readTimeout, true);
+    }
+
+    /** followRedirects 为 false 时，调用方直接收到原站的跳转响应。 */
+    public static Socks5RestTemplate buildProxyTemplate(Socks5ProxySettings proxy, Duration connectTimeout,
+                                                        Duration readTimeout, boolean followRedirects) {
+        return new Socks5RestTemplate(new Socks5HttpClient(proxy), connectTimeout, readTimeout, followRedirects);
     }
 }

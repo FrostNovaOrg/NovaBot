@@ -2,7 +2,9 @@ package org.frostnova.nova.core.config;
 
 import org.eclipse.jetty.client.ProxyAuthenticationProtocolHandler;
 import org.eclipse.jetty.client.Request;
+import org.eclipse.jetty.client.Response;
 import org.eclipse.jetty.client.WWWAuthenticationProtocolHandler;
+import org.eclipse.jetty.io.Connection;
 import org.eclipse.jetty.websocket.api.Session;
 import org.eclipse.jetty.websocket.client.ClientUpgradeRequest;
 import org.eclipse.jetty.websocket.client.JettyUpgradeListener;
@@ -17,12 +19,15 @@ import org.springframework.web.socket.client.WebSocketClient;
 import org.springframework.web.socket.handler.WebSocketHandlerDecorator;
 import org.springframework.web.util.UriComponentsBuilder;
 
+import java.io.EOFException;
 import java.io.IOException;
 import java.net.URI;
 import java.time.Duration;
 import java.util.Map;
 import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.CompletionException;
 import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicReference;
 import java.util.regex.Pattern;
 
 /**
@@ -95,18 +100,14 @@ public final class Socks5WebSocketClient implements WebSocketClient, AutoCloseab
         var request = new ClientUpgradeRequest(uri);
         // 从请求入队起计时，覆盖 TCP、代理协商、TLS 和 HTTP 升级。
         request.setTimeout(timeoutMillis, TimeUnit.MILLISECONDS);
-        var supplied = headers == null ? HttpHeaders.EMPTY : HttpHeaders.copyOf(headers);
+        var handshake = new UpgradeHandshake(headers == null ? HttpHeaders.EMPTY : HttpHeaders.copyOf(headers));
         try {
-            var opening = client.connect(session.adapter(handler), request, new JettyUpgradeListener() {
-                @Override
-                public void onHandshakeRequest(Request upgrade) {
-                    upgrade.headers(fields -> supplied.forEach((name, values) -> {
-                        fields.remove(name);
-                        values.forEach(value -> fields.add(name, value));
-                    }));
-                }
+            var opening = client.connect(session.adapter(handler), request, handshake);
+            CompletableFuture<WebSocketSession> result = opening.handle((connected, error) -> {
+                Throwable failure = handshake.finish(error);
+                if (failure != null) throw new CompletionException(failure);
+                return session;
             });
-            CompletableFuture<WebSocketSession> result = opening.thenApply(connected -> session);
             result.whenComplete((connected, error) -> {
                 if (result.isCancelled()) {
                     opening.cancel(false);
@@ -118,6 +119,56 @@ public final class Socks5WebSocketClient implements WebSocketClient, AutoCloseab
             return result;
         } catch (IOException | IllegalStateException e) {
             return CompletableFuture.failedFuture(e);
+        }
+    }
+
+    private static final class UpgradeHandshake implements JettyUpgradeListener, Connection.Listener {
+        private final HttpHeaders headers;
+        private final AtomicReference<Request> waiting = new AtomicReference<>();
+
+        UpgradeHandshake(HttpHeaders headers) {
+            this.headers = headers;
+        }
+
+        @Override
+        public void onHandshakeRequest(Request upgrade) {
+            upgrade.headers(fields -> headers.forEach((name, values) -> {
+                fields.remove(name);
+                values.forEach(value -> fields.add(name, value));
+            }));
+            upgrade.onRequestBegin(request -> {
+                var connection = (Connection) request.getConnection();
+                waiting.set(request);
+                connection.addEventListener(this);
+                if (!connection.getEndPoint().isOpen()) onClosed(connection);
+            });
+        }
+
+        @Override
+        public void onClosed(Connection connection) {
+            // 端点在读就绪前被重置时，主动结束等待 101 的请求。
+            connection.removeEventListener(this);
+            Request request = waiting.get();
+            if (request != null) request.abort(new EOFException("Connection closed during WebSocket upgrade"));
+        }
+
+        @Override
+        public void onHandshakeResponse(Request request, Response response) {
+            detach();
+        }
+
+        Throwable finish(Throwable failure) {
+            if (!detach() || failure == null) return failure;
+            if (Socks5ConnectException.isTimeout(failure)) return new IOException("WebSocket upgrade timed out", failure);
+            if (failure instanceof IOException) return new IOException("Connection lost during WebSocket upgrade", failure);
+            return failure;
+        }
+
+        private boolean detach() {
+            Request request = waiting.getAndSet(null);
+            if (request == null) return false;
+            ((Connection) request.getConnection()).removeEventListener(this);
+            return true;
         }
     }
 
