@@ -21,6 +21,7 @@ import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
 
 import static java.nio.charset.StandardCharsets.UTF_8;
+import static org.frostnova.nova.core.config.Socks5ConnectException.Stage.*;
 import static org.junit.jupiter.api.Assertions.*;
 
 class Socks5ProxyLoopbackTest {
@@ -121,7 +122,7 @@ class Socks5ProxyLoopbackTest {
     void refusedCredentialsFailBeforeConnect() throws Exception {
         try (var proxy = proxy(Map.of("alice", "different"), 0);
              var template = template(proxy.port(), "alice", PASSWORD)) {
-            assertFailure(template, "authentication");
+            assertFailure(template, PROXY_AUTHENTICATION, "authentication");
             assertEquals(List.of("alice"), List.copyOf(proxy.users));
             assertTrue(proxy.targets.isEmpty());
         }
@@ -130,7 +131,7 @@ class Socks5ProxyLoopbackTest {
     @Test
     void unreachableTargetDoesNotFallBackToDirect() throws Exception {
         try (var proxy = proxy(Map.of(), 4); var template = template(proxy.port(), null, null)) {
-            assertFailure(template, "host unreachable");
+            assertFailure(template, TARGET_CONNECT, "host unreachable");
             assertEquals(1, proxy.targets.size());
         }
     }
@@ -139,15 +140,16 @@ class Socks5ProxyLoopbackTest {
     void refusedProxyDoesNotFallBackToDirect() throws Exception {
         LoopbackPort.assumePortOneRefused();
         try (var template = template(1, "alice", PASSWORD)) {
-            assertFailure(template, "connect to SOCKS5 proxy");
+            assertFailure(template, PROXY_CONNECT, "connect to SOCKS5 proxy");
         }
     }
 
-    private void assertFailure(Socks5RestTemplate template, String stage) {
+    private void assertFailure(Socks5RestTemplate template, Socks5ConnectException.Stage stage, String detail) {
         // 直连一定能到这个服务，即使代理失败也必须保持零个请求。
         String reachable = "http://127.0.0.1:" + origin.getAddress().getPort();
         var failure = assertThrows(ResourceAccessException.class, () -> template.getForObject(reachable, String.class));
-        assertTrue(failure.getMessage().contains(stage), failure::getMessage);
+        assertEquals(stage, assertInstanceOf(Socks5ConnectException.class, failure.getCause()).getStage());
+        assertTrue(failure.getMessage().contains(detail), failure::getMessage);
         for (Throwable cause = failure; cause != null; cause = cause.getCause()) {
             assertFalse(cause.toString().contains(PASSWORD));
         }

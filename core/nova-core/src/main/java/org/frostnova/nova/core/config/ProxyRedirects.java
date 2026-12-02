@@ -1,5 +1,6 @@
 package org.frostnova.nova.core.config;
 
+import org.eclipse.jetty.util.ExceptionUtil;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpMethod;
 import org.springframework.http.HttpRequest;
@@ -20,8 +21,10 @@ final class ProxyRedirects implements ClientHttpRequestInterceptor {
     private static final int MAX_ATTEMPTS = 5;
     private final Socks5HttpClient client;
     private final Duration readTimeout;
+    private final boolean followRedirects;
 
-    ProxyRedirects(Socks5HttpClient client, Duration readTimeout) {
+    ProxyRedirects(Socks5HttpClient client, Duration readTimeout, boolean followRedirects) {
+        this.followRedirects = followRedirects;
         this.client = client;
         this.readTimeout = readTimeout;
     }
@@ -35,7 +38,7 @@ final class ProxyRedirects implements ClientHttpRequestInterceptor {
         request.getHeaders().putIfAbsent(HttpHeaders.ACCEPT_ENCODING, List.of("gzip, deflate"));
         HttpHeaders headers = request.getHeaders();
         var response = execution.execute(request, body);
-        for (int attempt = 1; attempt < MAX_ATTEMPTS; attempt++) {
+        for (int attempt = 1; followRedirects && attempt < MAX_ATTEMPTS; attempt++) {
             URI target;
             int status;
             try {
@@ -68,7 +71,13 @@ final class ProxyRedirects implements ClientHttpRequestInterceptor {
             var next = factory.createRequest(uri, method);
             next.getHeaders().addAll(headers);
             if (body.length > 0) ((StreamingHttpOutputMessage) next).setBody(body);
-            response = next.execute();
+            try {
+                response = next.execute();
+            } catch (IOException failure) {
+                if (!ExceptionUtil.hasAssociated(failure, Socks5ConnectException.class)) throw failure;
+                // 首跳已有响应，下一跳的建连错误不能让整次调用被当作未发送。
+                throw new IOException("Connection failed during redirect: " + failure.getMessage());
+            }
         }
         return DecompressedResponse.decode(response);
     }
