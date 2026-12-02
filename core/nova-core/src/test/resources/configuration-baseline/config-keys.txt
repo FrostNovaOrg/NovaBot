@@ -11,7 +11,7 @@ novabot.assistant.max-concurrent-questions|java.lang.Integer|2|控制台和聊�
 novabot.assistant.max-tool-calls|java.lang.Integer|6|一问最多执行的只读查数次数。
 novabot.assistant.model|java.lang.String|deepseek-flash|模型名称，默认 deepseek-flash。
 novabot.assistant.price-cached-input-yuan-per-million|java.math.BigDecimal|0.05|命中缓存的输入单价，单位：元／百万 token。默认值按默认服务商 2026-10 公布的高峰价折人民币取整；换服务商或服务商调价时请改。只填数字，可带小数，例：10 或 0.5。
-novabot.assistant.price-input-yuan-per-million|java.math.BigDecimal|2.2|未命中缓存的输入单价，单位：元／百万 token。默认值按默认服务商 2026-10 公布的高峰价折人民币取整；换服务商或服务商调价时请改。只填数字，可带小数，例：10 或 0.5。
+novabot.assistant.price-input-yuan-per-million|java.math.BigDecimal|2.2|未命中缓存的输入单价，单位：元／百万 token。默认值按默认服务商 2026-10 公布的高峰价折合人民币取整。换服务商或调价时请改。只填数字，可带小数，例：10 或 0.5。
 novabot.assistant.price-output-yuan-per-million|java.math.BigDecimal|8.6|输出单价，单位：元／百万 token。默认值按默认服务商 2026-10 公布的高峰价折人民币取整；换服务商或服务商调价时请改。只填数字，可带小数，例：10 或 0.5。
 novabot.assistant.question-input-limit|java.lang.Integer|30000|一问各轮累计的输入 token 上限。未命中的全额计入，命中的按命中单价除以未命中单价折算。未命中单价为零或服务商未报命中数时，全部按原数计入。
 novabot.assistant.streamer-daily-budget-yuan|java.math.BigDecimal|1|每位主播每天在控制台和聊天中的合计金额上限，单位为元。填 0 表示不限，东八区每天 0 点恢复。只填数字，可带小数，例：10 或 0.5。
@@ -50,8 +50,8 @@ novabot.core.config-ui.oidc.client-id|java.lang.String||在账户中心登记的
 novabot.core.config-ui.oidc.client-secret|java.lang.String||客户端密钥；按机密字段保存和遮掩，仅用于 client_secret_basic。
 novabot.core.config-ui.oidc.enabled|java.lang.Boolean|false|是否启用外部账户中心客户端；不改变现有管理员登录方式。
 novabot.core.config-ui.oidc.issuer|java.lang.String||账户中心的 HTTPS issuer，必须与发现文档逐字相同；留空时不启用。
-novabot.core.config-ui.oidc.management-uri|java.lang.String||账户中心管理页地址，供成员管理跳转使用，可留空。
-novabot.core.config-ui.oidc.redirect-uri|java.lang.String||回调地址，须与账户中心登记的值一致；留空时只在用本机地址打开控制台时按请求推导。
+novabot.core.config-ui.oidc.management-uri|java.lang.String||账户中心管理页地址，供成员管理跳转使用，可留空。例：https://accounts.example.com/admin/novabot/console/。
+novabot.core.config-ui.oidc.redirect-uri|java.lang.String||回调地址须与账户中心登记的值一致。留空时只在用本机地址打开控制台时按请求推导。例：https://console.example.com/config/api/oidc/callback。
 novabot.core.config-ui.oidc.scopes|java.lang.String|openid profile email offline_access|空格分隔的授权范围，必须包含 openid。
 novabot.core.config-ui.token|java.lang.String||配置界面访问令牌。留空时每次启动自动生成一个随机令牌；没设登录密码时，带令牌的访问地址打在启动日志里。需要从其他机器访问时在这里填一个随机串。
 novabot.core.config-ui.trusted-proxies|java.util.List<java.lang.String>|[]|另外信任的反向代理网段，每行一个 IP 或 CIDR 网段；默认为空。只在 server.forward-headers-strategy 设为 framework 时起作用：本机回环与私有网段已默认信任，只有从可信网段直接连进来的请求，X-Forwarded-* 才会被采信；Forwarded 头一律不认。

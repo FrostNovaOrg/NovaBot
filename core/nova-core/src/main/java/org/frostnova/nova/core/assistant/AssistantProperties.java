@@ -95,7 +95,7 @@ public class AssistantProperties {
     @ConfigLabel("回答输出上限")
     @ConfigEffect(ConfigEffect.Effect.IMMEDIATE)
     private int answerLimit = 800;
-    /** 未命中缓存的输入单价，单位：元／百万 token。默认值按默认服务商 2026-10 公布的高峰价折人民币取整；换服务商或服务商调价时请改。只填数字，可带小数，例：10 或 0.5。 */
+    /** 未命中缓存的输入单价，单位：元／百万 token。默认值按默认服务商 2026-10 公布的高峰价折合人民币取整。换服务商或调价时请改。只填数字，可带小数，例：10 或 0.5。 */
     @ConfigLabel("未命中缓存的输入单价")
     @ConfigEffect(ConfigEffect.Effect.IMMEDIATE)
     private BigDecimal priceInputYuanPerMillion = new BigDecimal("2.2");
