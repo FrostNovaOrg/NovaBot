@@ -70,4 +70,13 @@ public class RestTemplateConfig {
 
         return new RestTemplate(factory);
     }
+
+    /**
+     * 经指定 SOCKS5 代理发送请求。连接限时与整次请求的读限时均至少为一毫秒。
+     * 返回的模板可直接传给 HttpUtil，由调用方在停用时关闭。
+     */
+    public static Socks5RestTemplate buildProxyTemplate(Socks5ProxySettings proxy,
+                                                         Duration connectTimeout, Duration readTimeout) {
+        return new Socks5RestTemplate(new Socks5HttpClient(proxy), connectTimeout, readTimeout);
+    }
 }
