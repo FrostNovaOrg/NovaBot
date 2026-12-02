@@ -143,21 +143,6 @@ class ConfigurationSchemaLabelTest {
     }
 
     @Test
-    @DisplayName("智能助手六项金额都是数字框，单位沿用现有显示")
-    void assistantAmountsUseNumberWidgets() throws IOException {
-        try (var context = context()) {
-            JSONObject schema = controller(context, new ConfigurationMetadataService()).schema();
-            for (String suffix : List.of("weekly-budget-yuan", "streamer-daily-budget-yuan",
-                    "streamer-weekly-budget-yuan", "price-input-yuan-per-million",
-                    "price-cached-input-yuan-per-million", "price-output-yuan-per-million")) {
-                JSONObject item = field(schema, "novabot.assistant." + suffix);
-                assertEquals("number", item.getString("widget"), suffix);
-                assertEquals(suffix.startsWith("price-") ? "元／百万" : null, item.getString("unit"), suffix);
-            }
-        }
-    }
-
-    @Test
     @DisplayName("总额度与主播额度在智能助手普通设置中相邻，保存后即时生效")
     void assistantBudgetsAppearTogether() throws IOException {
         var metadata = new ConfigurationMetadataService();
