@@ -110,6 +110,158 @@ class Socks5ExchangeTest {
         }
     }
 
+    /** 每建一条 TCP 连接就给出一个新的内存端点，供跳到另一目标时另开隧道。 */
+    private static class MemoryTunnels implements Transport {
+        final java.util.concurrent.BlockingQueue<MemoryProxy> opened = new java.util.concurrent.LinkedBlockingQueue<>();
+
+        void install(Socks5HttpClient client) {
+            client.setMaxConnectionsPerDestination(1);
+            client.setSocketAddressResolver((host, port, context, promise) -> {
+                context.put(Transport.CONTEXT_KEY, this);
+                promise.succeeded(List.of(InetSocketAddress.createUnresolved(host, port)));
+            });
+        }
+
+        @Override
+        public void connect(SocketAddress address, Map<String, Object> context) {
+            var peer = new MemoryProxy();
+            try {
+                var connection = newConnection(peer, context);
+                peer.setConnection(connection);
+                connection.onOpen();
+            } catch (IOException e) {
+                throw new UncheckedIOException(e);
+            }
+            opened.add(peer);
+        }
+
+        /** 取下一条新隧道，完成免认证握手，核对 CONNECT 的目标后放行。 */
+        MemoryProxy tunnelTo(String host, int port, int connectReply) throws InterruptedException {
+            MemoryProxy peer = opened.poll(6, TimeUnit.SECONDS);
+            assertNotNull(peer, "expected a new tunnel to " + host + ":" + port);
+            assertArrayEquals(new byte[]{5, 1, 0}, peer.frame());
+            peer.reply((byte) 5, (byte) 0);
+            peer.assertDomain(host, port);
+            peer.connectReply(connectReply);
+            return peer;
+        }
+    }
+
+    private static HttpHeaders callerCredentials() {
+        var headers = new HttpHeaders();
+        headers.set(HttpHeaders.COOKIE, "session=caller-cookie");
+        headers.set(HttpHeaders.AUTHORIZATION, "Bearer caller-token");
+        headers.set("X-Caller", "kept");
+        return headers;
+    }
+
+    private static boolean carriesCredentials(String request) {
+        String lower = request.toLowerCase(java.util.Locale.ROOT);
+        return lower.contains("caller-cookie") || lower.contains("caller-token")
+                || lower.contains("\r\ncookie:") || lower.contains("\r\nauthorization:");
+    }
+
+    /** 首跳回 302 指向 location；返回下一跳经新隧道发出的原始请求。 */
+    private static String followCrossTunnelRedirect(String location, String nextHost, int nextPort) throws Exception {
+        var transport = client(null, null);
+        var tunnels = new MemoryTunnels();
+        tunnels.install(transport);
+        try (var template = new Socks5RestTemplate(transport, TIMEOUT, TIMEOUT)) {
+            var entity = new HttpEntity<Void>(callerCredentials());
+            var result = CompletableFuture.supplyAsync(() -> template.exchange(URL, HttpMethod.GET, entity, String.class));
+            var first = tunnels.tunnelTo(DOMAIN, 8088, 0);
+            String initial = first.httpRequest("");
+            assertTrue(initial.contains("Cookie: session=caller-cookie\r\n"), initial);
+            assertTrue(initial.contains("Authorization: Bearer caller-token\r\n"), initial);
+            first.addInput("HTTP/1.1 302 Found\r\nLocation: " + location + "\r\nContent-Length: 0\r\n\r\n");
+            var second = tunnels.tunnelTo(nextHost, nextPort, 0);
+            String next = second.httpRequest("");
+            second.addInput("HTTP/1.1 200 OK\r\nContent-Length: 2\r\n\r\nok");
+            assertEquals("ok", result.get(6, TimeUnit.SECONDS).getBody());
+            return next;
+        }
+    }
+
+    @Test
+    void redirectToAnotherHostDropsCallerCredentials() throws Exception {
+        String next = followCrossTunnelRedirect("http://other-site.invalid/landing", "other-site.invalid", 80);
+        assertTrue(next.startsWith("GET /landing HTTP/1.1\r\n"), next);
+        assertTrue(next.contains("X-Caller: kept\r\n"), next);
+        assertFalse(carriesCredentials(next), next);
+    }
+
+    @Test
+    void redirectToAnotherPortOnSameHostDropsCallerCredentials() throws Exception {
+        String next = followCrossTunnelRedirect("http://" + DOMAIN + ":8089/landing", DOMAIN, 8089);
+        assertTrue(next.startsWith("GET /landing HTTP/1.1\r\n"), next);
+        assertTrue(next.contains("X-Caller: kept\r\n"), next);
+        assertFalse(carriesCredentials(next), next);
+    }
+
+    @Test
+    void redirectToSameOriginWithOtherHostCaseKeepsCallerCredentials() throws Exception {
+        String lower = DOMAIN.toLowerCase(java.util.Locale.ROOT);
+        String next = followCrossTunnelRedirect("http://" + lower + ":8088/landing", lower, 8088);
+        assertTrue(next.startsWith("GET /landing HTTP/1.1\r\n"), next);
+        assertTrue(next.contains("Cookie: session=caller-cookie\r\n"), next);
+        assertTrue(next.contains("Authorization: Bearer caller-token\r\n"), next);
+    }
+
+    @Test
+    void redirectFromHttpToHttpsOnSameHostDropsCallerCredentials() throws Exception {
+        var transport = client(null, null);
+        var tunnels = new MemoryTunnels();
+        tunnels.install(transport);
+        // 下一跳在隧道里先做 TLS，线上读不到明文请求头；这里看客户端交给连接的请求。
+        var queued = new ConcurrentLinkedQueue<org.eclipse.jetty.client.Request>();
+        transport.getRequestListeners().addQueuedListener(queued::add);
+        try (var template = new Socks5RestTemplate(transport, TIMEOUT, TIMEOUT)) {
+            var entity = new HttpEntity<Void>(callerCredentials());
+            var result = CompletableFuture.supplyAsync(() -> template.exchange(URL, HttpMethod.GET, entity, String.class));
+            var first = tunnels.tunnelTo(DOMAIN, 8088, 0);
+            first.httpRequest("");
+            first.addInput("HTTP/1.1 302 Found\r\nLocation: https://" + DOMAIN + ":8088/landing\r\nContent-Length: 0\r\n\r\n");
+            // 拒绝第二条隧道，请求就此结束，不必完成 TLS 握手。
+            tunnels.tunnelTo(DOMAIN, 8088, 4);
+            var error = assertThrows(ExecutionException.class, () -> result.get(6, TimeUnit.SECONDS));
+            assertTrue(error.getCause().getMessage().contains("SOCKS5 host unreachable"), error::toString);
+        }
+        var hops = List.copyOf(queued);
+        assertEquals(2, hops.size());
+        assertEquals("http", hops.get(0).getScheme());
+        assertEquals("session=caller-cookie", hops.get(0).getHeaders().get(HttpHeaders.COOKIE));
+        var next = hops.get(1);
+        assertEquals("https", next.getScheme());
+        assertEquals(DOMAIN, next.getHost());
+        assertEquals(8088, next.getPort());
+        assertEquals("kept", next.getHeaders().get("X-Caller"));
+        assertNull(next.getHeaders().get(HttpHeaders.COOKIE));
+        assertNull(next.getHeaders().get(HttpHeaders.AUTHORIZATION));
+    }
+
+    @Test
+    void redirectLoopStopsAfterFourHopsAndReturnsLastRedirect() throws Exception {
+        var transport = client(null, null);
+        var peer = new MemoryProxy();
+        peer.install(transport);
+        try (var template = new Socks5RestTemplate(transport, TIMEOUT, TIMEOUT)) {
+            var result = CompletableFuture.supplyAsync(() -> template.exchange(URL, HttpMethod.GET, HttpEntity.EMPTY, String.class));
+            assertArrayEquals(new byte[]{5, 1, 0}, peer.frame());
+            peer.reply((byte) 5, (byte) 0);
+            peer.assertDomain(DOMAIN, 8088);
+            peer.connectReply(0);
+            // 与 JDK 17 HttpClient 的 Redirect.NORMAL 相同：首个请求加 4 次跳转，第 5 个 302 原样交回。
+            for (int request = 1; request <= 5; request++) {
+                assertTrue(peer.httpRequest("").startsWith("GET /dir/start HTTP/1.1\r\n"), "request " + request);
+                peer.addInput("HTTP/1.1 302 Found\r\nLocation: /dir/start\r\nContent-Length: 0\r\n\r\n");
+            }
+            var response = result.get(6, TimeUnit.SECONDS);
+            assertEquals(302, response.getStatusCode().value());
+            assertEquals(URI.create("/dir/start"), response.getHeaders().getLocation());
+            assertEquals(0, peer.takeOutput().remaining(), "no request after the redirect limit");
+        }
+    }
+
     @Test
     void authenticatedExchangeKeepsPasswordOutOfDebugLog() throws Exception {
         Logger jetty = (Logger) LoggerFactory.getLogger("org.eclipse.jetty");

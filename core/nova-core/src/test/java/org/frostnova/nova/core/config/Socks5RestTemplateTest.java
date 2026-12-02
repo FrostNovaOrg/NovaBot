@@ -44,6 +44,21 @@ class Socks5RestTemplateTest {
         assertFalse(new Socks5ProxySettings("localhost", 1080, "alice", PASSWORD).toString().contains(PASSWORD));
     }
 
+    @Test
+    void proxyHostAcceptsServiceNamesButNotUrlParts() {
+        for (String host : new String[]{"socks_proxy", "proxy-1.internal", "_socks._tcp.Example.", "127.0.0.1",
+                "::1", "[::1]", "2001:db8::1", "[2001:db8::1]"}) {
+            assertEquals(host, new Socks5ProxySettings(host, 1080, null, null).host());
+        }
+        for (String host : new String[]{" socks_proxy", "socks_proxy ", "socks proxy", "socks_proxy\n", "socks\u0000proxy",
+                "socks5://socks_proxy", "socks_proxy:1080", "[::1]:1080", "socks_proxy/path", "alice@socks_proxy",
+                "alice:pw@socks_proxy", "socks_proxy?x", "socks_proxy#x", "代理.example", "xn--bcher-kva.exämple",
+                "-proxy", "proxy-", "proxy..internal", ".proxy", "1080", "127.1", "256.0.0.1"}) {
+            assertInvalid(host, 1080, null, null);
+        }
+        assertDoesNotThrow(() -> new Socks5ProxySettings("xn--bcher-kva.example", 1080, null, null));
+    }
+
     private void assertInvalid(String host, int port, String user, String password) {
         var failure = assertThrows(IllegalArgumentException.class,
                 () -> new Socks5ProxySettings(host, port, user, password));
