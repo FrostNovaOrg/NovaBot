@@ -1,5 +1,6 @@
 package org.frostnova.nova.adapter.outbox;
 
+import com.alibaba.fastjson2.JSON;
 import com.alibaba.fastjson2.JSONObject;
 import org.frostnova.nova.core.config.NovaCoreProperties;
 import org.frostnova.nova.core.config.ui.ConfigUiController;
@@ -14,6 +15,7 @@ import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.boot.context.properties.bind.Bindable;
 import org.springframework.boot.context.properties.bind.Binder;
 import org.springframework.boot.context.properties.source.MapConfigurationPropertySource;
+import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 
 import java.io.IOException;
 import java.nio.file.Files;
@@ -26,6 +28,7 @@ import static org.frostnova.nova.core.config.ui.ConfigurationFileServiceFixture.
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 
 class OutboxDurationSettingsTest {
     private static final String PREFIX = "novabot.adapter.outbox.";
@@ -88,6 +91,32 @@ class OutboxDurationSettingsTest {
                 List.of(rebound.getLiveOnTtl(), rebound.getLiveOffTtl(), rebound.getDynamicTtl(),
                         rebound.getLiveReportTtl(), rebound.getRewardDigestTtl(), rebound.getDefaultTtl(),
                         rebound.getClaimTimeout(), rebound.getRetention()));
+    }
+
+    @Test
+    @DisplayName("清空已保存的时长可以保存，重启后恢复缺省值")
+    void clearingSavedDurationRestoresDefault() throws Exception {
+        for (String name : DURATIONS.subList(1, DURATIONS.size())) {
+            var saved = save(Map.of(PREFIX + name, "PT31M"));
+            assertTrue(saved.getBooleanValue("success"), saved::toJSONString);
+        }
+
+        var mvc = MockMvcBuilders.standaloneSetup(settings).build();
+        for (String name : DURATIONS) {
+            var response = mvc.perform(post("/config/api/values").contentType("application/json")
+                    .content(JSONObject.of(PREFIX + name, "").toJSONString())).andReturn().getResponse();
+            var result = JSON.parseObject(response.getContentAsByteArray());
+            assertEquals(200, response.getStatus(), result::toJSONString);
+            assertTrue(result.getBooleanValue("success"), result::toJSONString);
+            assertEquals(1, result.getIntValue("changed"), result::toJSONString);
+            assertTrue(Files.readAllLines(config).stream().map(String::strip).anyMatch((name + ":")::equals), name);
+        }
+
+        var rebound = new OutboxSettings();
+        new Binder(new MapConfigurationPropertySource(configFiles(config).readAsLoaded()))
+                .bind("novabot.adapter.outbox", Bindable.ofInstance(rebound));
+        rebound.validate();
+        assertEquals(Duration.ofMinutes(10), rebound.getLiveOnTtl());
     }
 
     @ParameterizedTest

@@ -23,7 +23,7 @@ public class AssistantProperties {
     @ConfigLevel(ConfigLevel.Level.COMMON)
     @ConfigEffect(ConfigEffect.Effect.IMMEDIATE)
     private boolean enabled = false;
-    /** 模型接口的基础地址，NovaBot 会按接口格式补上请求路径。例：https://api.deepseek.com。 */
+    /** 模型接口的基础地址，NovaBot 会按接口格式补上请求路径。例：https://api.example.com。 */
     @ConfigLabel("模型接口地址")
     @ConfigLevel(ConfigLevel.Level.COMMON)
     @ConfigEffect(ConfigEffect.Effect.IMMEDIATE)

@@ -916,6 +916,10 @@ public class ConfigurationFileService implements SmartLifecycle, ConfigurationFi
                 entries.remove();
                 continue;
             }
+            // 留空时继续写入空值，重启后由绑定器使用缺省值。
+            if (value.isEmpty()) {
+                continue;
+            }
             String problem = DurationSetting.problem(value);
             if (problem != null) {
                 throw new DurationSetting.InvalidValue(List.of("配置项 " + key + "：" + problem));
