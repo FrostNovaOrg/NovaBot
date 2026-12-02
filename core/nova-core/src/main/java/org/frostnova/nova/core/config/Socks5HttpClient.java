@@ -51,7 +51,8 @@ final class Socks5HttpClient extends HttpClient {
                     Object result = context.get(Connection.PROMISE_CONTEXT_KEY);
                     while (result instanceof Promise.Wrapper<?> wrapper) result = wrapper.getWrapped();
                     if (result instanceof ConnectAttempt attempt) attempt.attach(endPoint);
-                    return socks.newConnection(endPoint, context);
+                    var destination = (Destination) context.get(Destination.CONTEXT_KEY);
+                    return socks.newConnection(Socks5Ipv6EndPoint.forTarget(endPoint, destination.getOrigin()), context);
                 };
             }
         };

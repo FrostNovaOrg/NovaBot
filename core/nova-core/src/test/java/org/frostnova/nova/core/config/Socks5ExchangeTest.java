@@ -4,8 +4,6 @@ import ch.qos.logback.classic.Level;
 import ch.qos.logback.classic.Logger;
 import ch.qos.logback.classic.spi.ILoggingEvent;
 import ch.qos.logback.core.read.ListAppender;
-import org.eclipse.jetty.io.ByteArrayEndPoint;
-import org.eclipse.jetty.io.Transport;
 import org.junit.jupiter.api.Test;
 import org.slf4j.LoggerFactory;
 import org.springframework.http.HttpEntity;
@@ -14,21 +12,16 @@ import org.springframework.http.HttpMethod;
 import org.springframework.web.client.ResourceAccessException;
 
 import java.io.IOException;
-import java.io.UncheckedIOException;
 import java.net.ConnectException;
-import java.net.InetSocketAddress;
-import java.net.SocketAddress;
 import java.net.URI;
 import java.nio.ByteBuffer;
 import java.time.Duration;
 import java.util.List;
-import java.util.Map;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ConcurrentLinkedQueue;
 import java.util.concurrent.ExecutionException;
 import java.util.concurrent.TimeUnit;
 
-import static java.nio.charset.StandardCharsets.US_ASCII;
 import static java.nio.charset.StandardCharsets.UTF_8;
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -39,74 +32,11 @@ class Socks5ExchangeTest {
     private static final String PASSWORD = "test-frame-password";
     private static final String URL = "http://" + DOMAIN + ":8088/dir/start";
 
-    /** 只替换 DNS 和最底层的 TCP 连接；隧道、HTTP 编解码和池都使用正式客户端。 */
-    private static class MemoryProxy extends ByteArrayEndPoint implements Transport {
-        final ConcurrentLinkedQueue<String> lookups = new ConcurrentLinkedQueue<>();
-
-        void install(Socks5HttpClient client) {
-            // 这个端点代表一条 TCP 连接。上一条响应归还连接池后，下一跳才可在同一条上发送。
-            client.setMaxConnectionsPerDestination(1);
-            client.setSocketAddressResolver((host, port, context, promise) -> {
-                lookups.add(host + ":" + port);
-                context.put(Transport.CONTEXT_KEY, this);
-                promise.succeeded(List.of(InetSocketAddress.createUnresolved(host, port)));
-            });
-        }
-
-        @Override
-        public void connect(SocketAddress address, Map<String, Object> context) {
-            try {
-                var connection = newConnection(this, context);
-                setConnection(connection);
-                connection.onOpen();
-            } catch (IOException e) {
-                throw new UncheckedIOException(e);
-            }
-        }
-
-        byte[] frame() throws InterruptedException {
-            ByteBuffer output = waitForOutput(6, TimeUnit.SECONDS);
-            assertNotNull(output, "expected client output");
-            assertTrue(output.hasRemaining(), "connection closed before expected client output");
-            byte[] bytes = new byte[output.remaining()];
-            output.get(bytes);
-            return bytes;
-        }
-
-        void reply(byte... bytes) {
-            addInput(ByteBuffer.wrap(bytes));
-        }
-
-        String httpRequest(String body) throws InterruptedException {
-            StringBuilder request = new StringBuilder();
-            while (!request.toString().contains("\r\n\r\n" + body)) {
-                request.append(new String(frame(), US_ASCII));
-            }
-            return request.toString();
-        }
-
+    private static class MemoryProxy extends MemorySocks5Peer {
         void compressedResponse(String encoding) throws IOException {
             byte[] bytes = Socks5RestTemplateTest.compressed(encoding);
             addInput("HTTP/1.1 200 OK\r\nContent-Encoding: " + encoding + "\r\nContent-Length: " + bytes.length + "\r\n\r\n");
             addInput(ByteBuffer.wrap(bytes));
-        }
-
-        void connectReply(int status) {
-            reply((byte) 5, (byte) status, (byte) 0, (byte) 1, (byte) 127, (byte) 0, (byte) 0, (byte) 1,
-                    (byte) 0, (byte) 0);
-        }
-
-        void assertDomain(String expectedHost, int expectedPort) throws InterruptedException {
-            var connect = ByteBuffer.wrap(frame());
-            assertEquals(5, connect.get());
-            assertEquals(1, connect.get());
-            assertEquals(0, connect.get());
-            assertEquals(3, connect.get());
-            byte[] host = new byte[Byte.toUnsignedInt(connect.get())];
-            connect.get(host);
-            assertEquals(expectedHost, new String(host, US_ASCII));
-            assertEquals(expectedPort, Short.toUnsignedInt(connect.getShort()));
-            assertFalse(connect.hasRemaining());
         }
     }
 

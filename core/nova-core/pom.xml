@@ -55,6 +55,10 @@
             <groupId>org.eclipse.jetty</groupId>
             <artifactId>jetty-client</artifactId>
         </dependency>
+        <dependency>
+            <groupId>org.eclipse.jetty.websocket</groupId>
+            <artifactId>jetty-websocket-jetty-client</artifactId>
+        </dependency>
         <!--
           本项目不再使用 Spring Data，此处仅为 org.springframework.data.util.Pair。
           核心自己的主码已经不用它：用到它的 FontUtil 与 CommonPainter 已随画图整个迁往
