@@ -77,7 +77,7 @@ function platformCard(card, status, accounts) {
       level: 'off',
       caption: '匿名模式（未登录）',
       note: account.disabledReason,
-      action: {text: '前往设置', href: '#/settings'},
+      action: {text: '前往设置', href: '#/settings?card=collect'},
     });
   }
 

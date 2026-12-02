@@ -297,7 +297,7 @@ function banner(status, chain, fresh) {
     return {
       kind: 'quiet', level: 'dim',
       text: '静音时段 ' + quiet.start + ' – ' + quiet.end + ' · 期间的推送不发送，也不会补发；运营周报顺延到静音结束后发送',
-      action: {text: '修改静音时段', href: '#/settings'},
+      action: {text: '修改静音时段', href: '#/settings?card=push'},
     };
   }
 
@@ -416,7 +416,7 @@ function todos(status, login, chain, fresh, pages, pluginDone, terms, botFailure
       key: 'lock',
       title: '控制台尚未设置密码',
       body: '未设置密码，也未登记通行密钥，任何能访问此端口的人都可以进入控制台。',
-      action: '设置密码', href: '#/settings', soft: false,
+      action: '设置密码', href: '#/settings?card=auth', soft: false,
     });
   }
 

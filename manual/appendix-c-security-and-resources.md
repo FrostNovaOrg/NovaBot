@@ -155,8 +155,8 @@ novabot:
 - **`Forwarded` 头一律不认**，谁送来的都一样。只发 `Forwarded`、不发 `X-Forwarded-*` 的反向代理，要改成发 `X-Forwarded-*`。
 - **可信代理默认是本机回环与私有网段**：`127.0.0.0/8`、`::1`、`10.0.0.0/8`、`172.16.0.0/12`、`192.168.0.0/16`、
   `169.254.0.0/16`、`100.64.0.0/10`、`fe80::/10`、`fc00::/7`，与 Tomcat 默认信任的是同一套。
-  反向代理不在这些网段里时，把它的地址或网段写进设置页的「可信反向代理 · 追加网段」
-  （`novabot.core.config-ui.trusted-proxies`，在高级设置里），每行一个，重启后生效；写错的那一条启动时跳过，日志里记一条警告。
+  反向代理不在这些网段里时，把它的地址或网段写进「设置 → 登录与安全 → 更多设置」里的「可信反向代理 · 追加网段」
+  （`novabot.core.config-ui.trusted-proxies`），每行一个，重启后生效。写错的那一条启动时跳过，日志里记一条警告。
 - **反向代理要覆写 `X-Forwarded-For`、清掉 `Forwarded`**：`proxy_set_header X-Forwarded-For $remote_addr;` 与
   `proxy_set_header Forwarded "";`，下文的样板都这样写了。追加式的写法（`$proxy_add_x_forwarded_for`）会把客户端自己写的那一段
   留在最左边，原因见 SECURITY.md 的「关于反向代理」一节。

@@ -6,7 +6,7 @@
 
 插件要把设置项放进设置页，可注册一个 `org.frostnova.nova.core.plugin.console.ConfigurationGroupContributor` Bean。在 `prefixes()` 中把配置键前缀映射到同包的 `ConfigurationGroup`。例如，设 `PREFIX` 为插件配置类的 `@ConfigurationProperties` 前缀，返回 `Map.of(PREFIX, ConfigurationGroup.PUSH)` 就能把该配置节归到「推送」。九个固定分组的常量都是 `ConfigurationGroup` 的公开字段。
 
-插件也可以创建自己的分组。例如，返回 `Map.of(PREFIX + ".archive", new ConfigurationGroup("archive", "归档", "场次存档的位置和保留时间。", false))`。最后一个参数为 `true` 时，整组放在高级选项中。新分组在固定九组之后按首次申报顺序排列，一个插件申报多组时可用 `LinkedHashMap` 指定先后。
+插件也可以创建自己的分组。例如，返回 `Map.of(PREFIX + ".archive", new ConfigurationGroup("archive", "归档", "场次存档的位置和保留时间。", false))`。最后一个参数为 `true` 时，分组列在目录分隔线之后，选中后直接显示组内字段。新分组在固定九组之后按首次申报顺序排列，一个插件申报多组时可用 `LinkedHashMap` 指定先后。
 
 插件分组 id 必须符合 `[a-z][a-z0-9-]*`。设置页保留了 `ui`、`adv`、`members`、`ungrouped` 和所有以 `-advanced` 结尾的 id，使用这些名字或格式有误都会在启动时报出申报方和前缀。
 
