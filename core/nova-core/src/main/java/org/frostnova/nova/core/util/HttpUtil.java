@@ -3,6 +3,7 @@ package org.frostnova.nova.core.util;
 import com.alibaba.fastjson2.JSON;
 import com.alibaba.fastjson2.JSONObject;
 import org.frostnova.nova.core.config.RestTemplateConfig;
+import org.frostnova.nova.core.config.Socks5RestTemplate;
 import org.frostnova.nova.core.properties.LogProperties;
 import lombok.extern.slf4j.Slf4j;
 import org.slf4j.Logger;
@@ -85,6 +86,9 @@ public class HttpUtil {
      * 限时是逐请求生效的，但连接超时是建客户端时定死的，所以每个限时各建一张模板、各一张连接池
      */
     private RestTemplate timedTemplate(Duration fetchTimeout) {
+        if (restTemplate instanceof Socks5RestTemplate proxied) {
+            return proxied.withTimeout(fetchTimeout);
+        }
         return timedTemplates.computeIfAbsent(fetchTimeout,
                 timeout -> RestTemplateConfig.buildTemplate(timeout, timeout));
     }
