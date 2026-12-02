@@ -83,16 +83,29 @@ function loadFn(text, marker, params, args) {
 
 /** 最小元素桩：记下属性、子节点与监听器 */
 function node(tag, cls) {
+  const classes = new Set((cls || '').split(' ').filter(Boolean));
   return {
     tag, className: cls || '', dataset: {},
     textContent: '', type: '', value: '', placeholder: '', title: '',
     autocomplete: '', name: '', disabled: false, checked: false,
     attrs: {}, kids: [], listeners: {}, style: {},
-    classList: {toggle() {}, add() {}, remove() {}},
+    classList: {
+      contains(name) { return classes.has(name); },
+      toggle(name, force = !classes.has(name)) {
+        if (force) classes.add(name);
+        else classes.delete(name);
+      },
+      add(name) { classes.add(name); },
+      remove(name) { classes.delete(name); },
+    },
     setAttribute(key, value) {
       this.attrs[key] = String(value);
     },
-    appendChild(child) { this.kids.push(child); return child; },
+    appendChild(child) {
+      if (tag === 'select' && child.tag === 'option' && !this.kids.length) this.value = child.value;
+      this.kids.push(child);
+      return child;
+    },
     append(...children) { this.kids.push(...children); },
     addEventListener(type, fn) {
       (this.listeners[type] = this.listeners[type] || []).push(fn);
@@ -219,6 +232,19 @@ caught('目标类型的显示名与存值分开', () => {
   eq(p.store.dirty[name], '1', '群仍保存为 1');
   choose(select, '0');
   eq(p.store.dirty[name], undefined, '选回好友不再有改动');
+});
+
+caught('未配置日志级别时选中 INFO，避免误把首项 TRACE 当成现值', () => {
+  const p = page({});
+  const row = p.build(fieldOf({name: 'novabot.core.log.console', defaultValue: 'INFO',
+    choices: ['TRACE', 'DEBUG', 'INFO', 'WARN', 'ERROR', 'OFF']}));
+  const select = collect(row, 'select')[0];
+  const marker = collect(row, 'span').find(span => span.classList.contains('chgdot'));
+  eq(select.value, 'INFO', '缺省日志级别选中 INFO');
+  eq(p.store.dirty, {}, '渲染缺省日志级别不产生待保存的改动');
+  eq(marker?.classList.contains('hide'), true, '缺省日志级别隐藏「已修改」标记');
+  choose(select, select.value);
+  eq(p.store.dirty, {}, '沿用显示的日志级别不产生待保存的改动');
 });
 
 console.log('跑了 ' + checks + ' 格，红 ' + failures.length + ' 格');

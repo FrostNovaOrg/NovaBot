@@ -367,7 +367,7 @@ public class RuntimeConfigurationApplier {
      */
     private static Level logLevel(String value) {
         if (value.isBlank()) {
-            throw new IllegalArgumentException("请填写一个级别（如 INFO）；要用默认的 INFO，请点「恢复默认」");
+            throw new IllegalArgumentException("请选择一个级别（如 INFO）；要用默认的 INFO，请点「恢复默认」");
         }
         try {
             Level level = new LogLevelConverter().convert(value);
@@ -377,7 +377,7 @@ public class RuntimeConfigurationApplier {
         } catch (IllegalArgumentException ignored) {
             // 下面统一说可选值
         }
-        throw new IllegalArgumentException("只能是 TRACE、DEBUG、INFO、WARN、ERROR、OFF 之一");
+        throw new IllegalArgumentException("只能是 " + String.join("、", LogLevelConverter.acceptedValues()) + " 之一");
     }
 
     /**

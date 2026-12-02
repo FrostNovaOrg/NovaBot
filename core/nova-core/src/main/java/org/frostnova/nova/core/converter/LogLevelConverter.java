@@ -31,6 +31,10 @@ public class LogLevelConverter implements Converter<String, Level> {
     private static final List<Level> LEVELS = List.of(
             Level.ALL, Level.TRACE, Level.DEBUG, Level.INFO, Level.WARN, Level.ERROR, Level.OFF);
 
+    public static List<String> acceptedValues() {
+        return LEVELS.stream().map(Level::toString).toList();
+    }
+
     @Override
     public Level convert(@NonNull String source) {
         if (StringUtil.isBlank(source)) {
@@ -45,6 +49,6 @@ public class LogLevelConverter implements Converter<String, Level> {
         }
 
         throw new IllegalArgumentException("无法解析配置文件中的日志级别: " + source
-                + "，可选值为 " + LEVELS.stream().map(level -> level.levelStr).toList());
+                + "，可选值为 " + acceptedValues());
     }
 }

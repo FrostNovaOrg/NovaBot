@@ -25,6 +25,7 @@ import static org.hamcrest.Matchers.hasItem;
 import static org.hamcrest.Matchers.not;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.Mockito.mock;
@@ -94,6 +95,50 @@ class ConfigurationSchemaLabelTest {
             assertEquals("秒",
                     field(schema, "novabot.core.alert.convergence-interval").getString("unit"));
             assertNull(field(schema, "novabot.core.push.enabled").get("unit"));
+        }
+    }
+
+    @Test
+    @DisplayName("两项日志级别带有序候选和显示名，避免只能手填、错到保存时才发现")
+    void logLevelsCarryChoicesAndLabels() throws IOException {
+        try (var context = context()) {
+            JSONObject schema = controller(context, new ConfigurationMetadataService()).schema();
+            var choices = List.of("TRACE", "DEBUG", "INFO", "WARN", "ERROR", "OFF");
+            for (String key : List.of("novabot.core.log.console", "novabot.core.log.file")) {
+                JSONObject item = field(schema, key);
+                assertEquals(choices, item.getList("choices", String.class), key);
+                JSONObject labels = item.getJSONObject("choiceLabels");
+                assertNotNull(labels, key);
+                assertEquals(choices.size(), labels.size(), key);
+                for (String choice : choices) {
+                    String label = labels.getString(choice);
+                    assertTrue(label != null && label.startsWith(choice) && label.matches(".*[\\p{IsHan}].*"), choice);
+                }
+            }
+        }
+    }
+
+    @Test
+    @DisplayName("日志配置缺项时下拉框以 INFO 为当前值，避免误显示首项 TRACE")
+    void unsetLogLevelsProvideAnInfoDefault() throws IOException {
+        try (var context = context()) {
+            var settings = controller(context, new ConfigurationMetadataService());
+            JSONObject values = settings.values().getJSONObject("values");
+            JSONObject schema = settings.schema();
+            for (String key : List.of("novabot.core.log.console", "novabot.core.log.file")) {
+                assertFalse(values.containsKey(key), key);
+                assertEquals("INFO", field(schema, key).getString("defaultValue"), key);
+            }
+        }
+    }
+
+    @Test
+    @DisplayName("Webhook 请求方式明确列出 POST、GET，避免通用设置只能手填")
+    void webhookMethodCarriesChoices() throws IOException {
+        try (var context = context()) {
+            JSONObject schema = controller(context, new ConfigurationMetadataService()).schema();
+            JSONObject item = field(schema, "novabot.core.alert.webhook-method");
+            assertEquals(List.of("POST", "GET"), item.getList("choices", String.class));
         }
     }
 
