@@ -209,7 +209,12 @@ public class JsonDataSource extends AbstractDataSource {
 
             CollectionUtil.compareCollectionDiff(this.users, users, addUsers, removeUsers, updateUsers);
 
-            add(addUsers);
+            if (remainingCapacity() == 0 && users.stream().filter(PushUser::getEnabled).count() <= MonitorLimit.MAX_STREAMERS) {
+                // 满额换人时，把新增交给批量更新，等删除和停用都腾出名额后再添加。
+                updateUsers.addAll(addUsers);
+            } else {
+                add(addUsers);
+            }
             for (PushUser user : removeUsers) {
                 remove(user);
             }
