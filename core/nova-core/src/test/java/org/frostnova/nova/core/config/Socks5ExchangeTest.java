@@ -402,6 +402,10 @@ class Socks5ExchangeTest {
             var rb = CompletableFuture.supplyAsync(() -> b.getForObject(URL, String.class));
             rejectAccount(first, "alice", PASSWORD, ra);
             rejectAccount(second, "乙", " 口令 ", rb);
+        } finally {
+            for (var transport : List.of(alice, bob)) {
+                Socks5AuthenticationCooldown.SHARED.authenticated(new Socks5AuthenticationCooldown.Account(transport.settings));
+            }
         }
     }
 

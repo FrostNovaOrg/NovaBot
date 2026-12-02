@@ -9,7 +9,9 @@ import org.eclipse.jetty.util.Callback;
 import org.eclipse.jetty.util.Promise;
 import org.frostnova.nova.core.config.Socks5ConnectException.Stage;
 
+import java.io.IOException;
 import java.nio.ByteBuffer;
+import java.util.function.IntConsumer;
 
 /** 记录这条隧道的协商环节，并在代理 CONNECT 帧中保留 IPv4 映射 IPv6 字面量。 */
 final class Socks5TunnelEndPoint implements EndPoint, EndPoint.Wrapper {
@@ -17,12 +19,15 @@ final class Socks5TunnelEndPoint implements EndPoint, EndPoint.Wrapper {
     private final EndPoint delegate;
     private final boolean mappedAddressWorkaround;
     private final Promise.Completable<?> result;
+    private final IntConsumer authenticationReply;
+    private volatile boolean awaitingPasswordReply;
     private volatile Stage stage = Stage.PROXY_AUTHENTICATION;
     private volatile boolean negotiating = true;
 
-    Socks5TunnelEndPoint(EndPoint delegate, Origin origin, Promise.Completable<?> result) {
+    Socks5TunnelEndPoint(EndPoint delegate, Origin origin, Promise.Completable<?> result, IntConsumer authenticationReply) {
         this.delegate = delegate;
         this.result = result;
+        this.authenticationReply = authenticationReply;
         boolean websocket = "ws".equals(origin.getScheme()) || "wss".equals(origin.getScheme());
         mappedAddressWorkaround = websocket && origin.getAddress().getHost().startsWith("[");
     }
@@ -55,9 +60,21 @@ final class Socks5TunnelEndPoint implements EndPoint, EndPoint.Wrapper {
     }
 
     @Override
+    public int fill(ByteBuffer buffer) throws IOException {
+        int read = delegate.fill(buffer);
+        // Jetty 将分段到达的 RFC 1929 应答追加到同一个两字节缓冲区。
+        if (awaitingPasswordReply && read > 0 && buffer.remaining() == 2) {
+            awaitingPasswordReply = false;
+            if (buffer.get(buffer.position()) == 1) authenticationReply.accept(buffer.get(buffer.position() + 1));
+        }
+        return read;
+    }
+
+    @Override
     public void write(Callback callback, ByteBuffer... buffers) {
         if (negotiating && buffers.length == 1) {
             var frame = buffers[0];
+            if (frame.hasRemaining() && frame.get(frame.position()) == 1) awaitingPasswordReply = true;
             if (frame.remaining() >= 7 && frame.getShort(frame.position()) == 0x0501) {
                 stage = Stage.TARGET_CONNECT;
             }

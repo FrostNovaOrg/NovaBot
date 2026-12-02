@@ -252,8 +252,12 @@ class QqBotProxyNetworkTest {
             assertFalse(observed.advice().isBlank());
             assertEquals("unreachable", observed.reason());
 
-            failConnection(gatewayClient(proxy), stage, GATEWAY.getHost(),
-                    () -> assertThrows(IOException.class, () -> network.connect(GATEWAY, new Silent())));
+            Runnable openGateway = () -> assertThrows(IOException.class, () -> network.connect(GATEWAY, new Silent()));
+            if (stage == Socks5ConnectException.Stage.PROXY_AUTHENTICATION) {
+                MemorySocks5Peer.assertAuthenticationCooling(gatewayClient(proxy), openGateway);
+            } else {
+                failConnection(gatewayClient(proxy), stage, GATEWAY.getHost(), openGateway);
+            }
             assertEquals(observed, network.proxyProblem(), "长连接握手的代理故障说法应与接口一致");
 
             // 网关在重连时，自检写明正在重连和代理的哪一环。

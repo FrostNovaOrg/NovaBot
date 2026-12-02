@@ -47,6 +47,19 @@ public class MemorySocks5Peer extends ByteArrayEndPoint implements Transport {
         return List.copyOf(lookups);
     }
 
+    /** 上一次口令被拒后，下一客户端应在解析地址前失败。随后解除该账号的冷却，供恢复用例建连。 */
+    public static void assertAuthenticationCooling(HttpClient client, Runnable request) {
+        var peer = new MemorySocks5Peer();
+        peer.install(client);
+        try {
+            request.run();
+            assertTrue(peer.requestedAddresses().isEmpty(), "unexpected connection during authentication cooldown");
+        } finally {
+            var settings = ((Socks5HttpClient) client).settings;
+            Socks5AuthenticationCooldown.SHARED.authenticated(new Socks5AuthenticationCooldown.Account(settings));
+        }
+    }
+
     @Override
     public void connect(SocketAddress address, Map<String, Object> context) {
         try {

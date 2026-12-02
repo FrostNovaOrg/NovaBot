@@ -32,6 +32,7 @@ import java.io.IOException;
 import java.net.SocketAddress;
 import java.net.SocketTimeoutException;
 import java.net.URI;
+import java.nio.channels.AsynchronousCloseException;
 import java.nio.charset.StandardCharsets;
 import java.util.Map;
 import java.util.Set;
@@ -44,18 +45,24 @@ import java.util.concurrent.TimeoutException;
 /** Jetty 的默认传输为 HTTP/1.1，每个实例持有自己的 SOCKS5 认证和连接池。 */
 final class Socks5HttpClient extends HttpClient {
     final Socks5ProxySettings settings;
+    private final Socks5AuthenticationCooldown cooldown;
+    private final Socks5AuthenticationCooldown.Account account;
     private final Set<ConnectAttempt> connecting = ConcurrentHashMap.newKeySet();
     private final TurboFilter wireLogFilter;
     private long requestTimeoutMillis = Long.MAX_VALUE;
     private volatile boolean closed;
 
     Socks5HttpClient(Socks5ProxySettings settings) {
+        this(settings, Socks5AuthenticationCooldown.SHARED);
+    }
+
+    Socks5HttpClient(Socks5ProxySettings settings, Socks5AuthenticationCooldown cooldown) {
         super(new HttpClientTransportOverHTTP() {
             @Override
             public void connect(SocketAddress address, Map<String, Object> context) {
                 // Jetty 轮试代理的下一个 IP 时重新从拨号开始。
                 var result = new AddressAttempt(context);
-                if (result.attempt.isDone()) return;
+                if (!result.attempt.allowConnection()) return;
                 result.attempt.endPoint = null;
                 // 一个 IP 的协议错误和端点关闭可能同时到。只转交一次结果，
                 // 旧端点的回调也应继续使用自己的建连上下文。
@@ -65,6 +72,8 @@ final class Socks5HttpClient extends HttpClient {
             }
         });
         this.settings = settings;
+        this.cooldown = cooldown;
+        account = settings.username() == null ? null : new Socks5AuthenticationCooldown.Account(settings);
         var proxy = new Socks5Proxy(settings.host(), settings.port()) {
             @Override
             public boolean matches(Origin origin) {
@@ -83,7 +92,8 @@ final class Socks5HttpClient extends HttpClient {
                 return (endPoint, context) -> {
                     var destination = (Destination) context.get(Destination.CONTEXT_KEY);
                     var result = (AddressAttempt) context.get(Connection.PROMISE_CONTEXT_KEY);
-                    var tunnel = new Socks5TunnelEndPoint(endPoint, destination.getOrigin(), result);
+                    var tunnel = new Socks5TunnelEndPoint(endPoint, destination.getOrigin(), result,
+                            result.attempt::authenticationReply);
                     result.attempt.attach(tunnel);
                     return socks.newConnection(tunnel, context);
                 };
@@ -172,16 +182,15 @@ final class Socks5HttpClient extends HttpClient {
     public void newConnection(Destination destination, Promise<Connection> promise) {
         // Jetty 的 TCP connectTimeout 在 TCP 接通后就停止。到隧道（含 TLS）可用之前共用一份限时。
         var attempt = new ConnectAttempt(destination);
-        var timer = getScheduler().schedule(() -> attempt.failed(new TimeoutException("connection timed out")),
-                getConnectTimeout(), TimeUnit.MILLISECONDS);
         connecting.add(attempt);
         attempt.whenComplete((connection, failure) -> {
-            timer.cancel();
+            if (account != null) cooldown.finished(account, attempt);
             try {
                 if (failure == null) {
                     promise.succeeded(connection);
                 } else {
-                    var classified = new Socks5ConnectException(attempt.stage(), settings, failure);
+                    var classified = failure instanceof Socks5ConnectException refusal ? refusal
+                            : new Socks5ConnectException(attempt.stage(), settings, failure);
                     EndPoint endPoint = attempt.endPoint;
                     if (endPoint != null) endPoint.close(classified);
                     promise.failed(classified);
@@ -191,6 +200,10 @@ final class Socks5HttpClient extends HttpClient {
             }
         });
         try {
+            if (!attempt.allowConnection()) return;
+            var timer = getScheduler().schedule(() -> attempt.failed(new TimeoutException("connection timed out")),
+                    getConnectTimeout(), TimeUnit.MILLISECONDS);
+            attempt.whenComplete((connection, failure) -> timer.cancel());
             super.newConnection(destination, attempt);
         } catch (RuntimeException e) {
             attempt.failed(e);
@@ -222,12 +235,32 @@ final class Socks5HttpClient extends HttpClient {
         }
     }
 
-    private static final class ConnectAttempt extends Promise.Completable<Connection> {
+    private final class ConnectAttempt extends Promise.Completable<Connection> {
         private final Destination destination;
         private volatile Socks5TunnelEndPoint endPoint;
 
         ConnectAttempt(Destination destination) {
             this.destination = destination;
+        }
+
+        boolean allowConnection() {
+            if (isDone()) return false;
+            if (account == null) return true;
+            if (closed) {
+                failed(new AsynchronousCloseException());
+                return false;
+            }
+            if (cooldown.allow(account, this)) return true;
+            // 与 Jetty 对 RFC 1929 拒绝应答的诊断一致。
+            failed(new Socks5ConnectException(Stage.PROXY_AUTHENTICATION, settings,
+                    new IOException("SOCK5 username/password authentication failure")));
+            return false;
+        }
+
+        void authenticationReply(int status) {
+            if (isDone()) return;
+            if (status == 0) cooldown.authenticated(account);
+            else cooldown.rejected(account, this);
         }
 
         Stage stage() {
@@ -269,6 +302,8 @@ final class Socks5HttpClient extends HttpClient {
         try {
             super.close();
         } finally {
+            // DNS 尚未返回时，停止客户端也会停掉建连计时器。释放该连接占用的认证探测。
+            if (account != null) connecting.forEach(attempt -> attempt.failed(new AsynchronousCloseException()));
             if (wireLogFilter != null && wireLogFilter.getContext() instanceof LoggerContext context) {
                 context.getTurboFilterList().remove(wireLogFilter);
                 wireLogFilter.stop();
