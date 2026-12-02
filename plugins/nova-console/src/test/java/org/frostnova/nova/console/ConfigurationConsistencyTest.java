@@ -452,6 +452,8 @@ class ConfigurationConsistencyTest {
                 "org.frostnova.nova.adapter.outbox.OutboxPluginAutoConfiguration"));
         contributors.addAll(loadOptionalContributor(ConfigurationGroupContributor.class,
                 "org.frostnova.nova.interact.config.InteractConfigurationGroups"));
+        contributors.addAll(loadOptionalContributor(ConfigurationGroupContributor.class,
+                "org.frostnova.nova.adapter.qqbot.QqBotConfigurationGroups"));
         return ConfigurationGroups.of(contributors);
     }
 
@@ -489,6 +491,8 @@ class ConfigurationConsistencyTest {
                 "org.frostnova.nova.adapter.outbox.OutboxRuntimeAppliers"));
         contributors.addAll(loadOptionalContributor(RuntimeConfigurationApplierContributor.class,
                 "org.frostnova.nova.interact.config.InteractRuntimeAppliers"));
+        contributors.addAll(loadOptionalContributor(RuntimeConfigurationApplierContributor.class,
+                "org.frostnova.nova.adapter.qqbot.QqBotRuntimeAppliers"));
         return contributors;
     }
 

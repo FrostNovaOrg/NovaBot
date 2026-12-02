@@ -981,7 +981,8 @@ class QqBotDirectoryTest {
                 return response.get(uri);
             };
             var tokens = new QqBotTokenService(settings, transport, clock);
-            credentials = new QqBotCredentials(tokens, mock(QqBotGateway.class), mock(QqBotSender.class));
+            credentials = new QqBotCredentials(tokens, mock(QqBotGateway.class), mock(QqBotSender.class),
+                    new QqBotNetwork(new QqBotProxyProperties()));
             api = new QqBotApiClient(transport, tokens);
         }
 
@@ -1015,7 +1016,8 @@ class QqBotDirectoryTest {
             streamer.setTargets(List.of(target));
             var source = mock(AbstractDataSource.class);
             when(source.getAllUsers()).thenReturn(List.of(streamer));
-            return new QqBotHealthProbe(tokens, gateway, directory, Optional.of(source));
+            return new QqBotHealthProbe(tokens, gateway, directory, Optional.of(source),
+                    new QqBotNetwork(new QqBotProxyProperties()));
         }
 
         void drain() {
