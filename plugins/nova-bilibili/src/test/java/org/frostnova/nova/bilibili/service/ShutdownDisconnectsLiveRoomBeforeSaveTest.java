@@ -1,5 +1,6 @@
 package org.frostnova.nova.bilibili.service;
 
+import org.frostnova.nova.bilibili.config.BilibiliNetworkClients;
 import ch.qos.logback.classic.Level;
 import ch.qos.logback.classic.Logger;
 import ch.qos.logback.classic.spi.ILoggingEvent;
@@ -485,7 +486,7 @@ class ShutdownDisconnectsLiveRoomBeforeSaveTest {
                 mock(BilibiliConnectGate.class),
                 new BilibiliRiskMetrics(),
                 new BilibiliDisconnectDigest(bilibili, scheduler),
-                data);
+                data, null, new BilibiliNetworkClients(null));
     }
 
     private static Runnable capturedPoll(TaskScheduler scheduler) {

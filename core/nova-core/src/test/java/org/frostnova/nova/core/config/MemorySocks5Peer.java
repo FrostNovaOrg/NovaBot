@@ -1,7 +1,10 @@
 package org.frostnova.nova.core.config;
 
+import org.eclipse.jetty.client.HttpClient;
 import org.eclipse.jetty.io.ByteArrayEndPoint;
 import org.eclipse.jetty.io.Transport;
+import org.eclipse.jetty.util.SocketAddressResolver;
+import org.springframework.test.util.ReflectionTestUtils;
 
 import java.io.IOException;
 import java.io.UncheckedIOException;
@@ -18,17 +21,30 @@ import static java.nio.charset.StandardCharsets.US_ASCII;
 import static org.junit.jupiter.api.Assertions.*;
 
 /** 只替换 DNS 和最底层的 TCP 连接。隧道、HTTP 编解码和池都使用正式客户端。 */
-class MemorySocks5Peer extends ByteArrayEndPoint implements Transport {
+public class MemorySocks5Peer extends ByteArrayEndPoint implements Transport {
     final ConcurrentLinkedQueue<String> lookups = new ConcurrentLinkedQueue<>();
 
-    void install(Socks5HttpClient client) {
+    public void install(HttpClient client) {
         // 这个端点代表一条 TCP 连接。上一条响应归还连接池后，下一跳才可在同一条上发送。
         client.setMaxConnectionsPerDestination(1);
-        client.setSocketAddressResolver((host, port, context, promise) -> {
+        resolveWith(client, (host, port, context, promise) -> {
             lookups.add(host + ":" + port);
             context.put(Transport.CONTEXT_KEY, this);
             promise.succeeded(List.of(InetSocketAddress.createUnresolved(host, port)));
         });
+    }
+
+    /** 插件的长连接客户端构造时已启动，在两次请求之间替换解析器，保留其代理与握手配置。 */
+    public static void resolveWith(HttpClient client, SocketAddressResolver resolver) {
+        if (client.isStarted()) {
+            ReflectionTestUtils.setField(client, null, resolver, SocketAddressResolver.class);
+        } else {
+            client.setSocketAddressResolver(resolver);
+        }
+    }
+
+    public List<String> requestedAddresses() {
+        return List.copyOf(lookups);
     }
 
     @Override
@@ -42,7 +58,7 @@ class MemorySocks5Peer extends ByteArrayEndPoint implements Transport {
         }
     }
 
-    byte[] frame() throws InterruptedException {
+    public byte[] frame() throws InterruptedException {
         ByteBuffer output = waitForOutput(6, TimeUnit.SECONDS);
         assertNotNull(output, "expected client output");
         assertTrue(output.hasRemaining(), "connection closed before expected client output");
@@ -51,11 +67,11 @@ class MemorySocks5Peer extends ByteArrayEndPoint implements Transport {
         return bytes;
     }
 
-    void reply(byte... bytes) {
+    public void reply(byte... bytes) {
         addInput(ByteBuffer.wrap(bytes));
     }
 
-    String httpRequest(String body) throws InterruptedException {
+    public String httpRequest(String body) throws InterruptedException {
         StringBuilder request = new StringBuilder();
         while (!request.toString().contains("\r\n\r\n" + body)) {
             request.append(new String(frame(), US_ASCII));
@@ -69,24 +85,24 @@ class MemorySocks5Peer extends ByteArrayEndPoint implements Transport {
         }
     }
 
-    static void greeting(MemorySocks5Peer peer) throws InterruptedException {
+    public static void greeting(MemorySocks5Peer peer) throws InterruptedException {
         assertArrayEquals(new byte[]{5, 1, 0}, peer.frame());
         peer.reply((byte) 5, (byte) 0);
     }
 
-    static void tunnel(MemorySocks5Peer peer, URI uri) throws InterruptedException {
+    public static void tunnel(MemorySocks5Peer peer, URI uri) throws InterruptedException {
         greeting(peer);
         int defaultPort = ("wss".equals(uri.getScheme()) || "https".equals(uri.getScheme())) ? 443 : 80;
         peer.assertDomain(uri.getHost(), uri.getPort() < 0 ? defaultPort : uri.getPort());
         peer.connectReply(0);
     }
 
-    void connectReply(int status) {
+    public void connectReply(int status) {
         reply((byte) 5, (byte) status, (byte) 0, (byte) 1, (byte) 127, (byte) 0, (byte) 0, (byte) 1,
                 (byte) 0, (byte) 0);
     }
 
-    void assertDomain(String expectedHost, int expectedPort) throws InterruptedException {
+    public void assertDomain(String expectedHost, int expectedPort) throws InterruptedException {
         var connect = ByteBuffer.wrap(frame());
         assertEquals(5, connect.get());
         assertEquals(1, connect.get());

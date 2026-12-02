@@ -1,6 +1,7 @@
 package org.frostnova.nova.interact;
 
 import org.frostnova.nova.bilibili.service.BilibiliPkOpponentService;
+import org.frostnova.nova.bilibili.config.BilibiliNetworkClients;
 import org.frostnova.nova.bilibili.config.NovaBilibiliProperties;
 import org.frostnova.nova.bilibili.service.BilibiliAccountService;
 import org.frostnova.nova.bilibili.service.BilibiliCredentialStore;
@@ -64,6 +65,7 @@ class InteractPluginWiringTest {
             context.registerBean(LiveDataService.class, () -> mock(LiveDataService.class));
             context.registerBean(NovaStateStore.class, () -> mock(NovaStateStore.class));
             context.registerBean(HttpUtil.class, () -> http);
+            context.registerBean(BilibiliNetworkClients.class, () -> new BilibiliNetworkClients(http));
             context.registerBean(NovaBilibiliProperties.class, NovaBilibiliProperties::new);
             context.registerBean(BilibiliAccountService.class, () -> listener);
             context.registerBean(BilibiliApiUtil.class, () -> listenerApi);

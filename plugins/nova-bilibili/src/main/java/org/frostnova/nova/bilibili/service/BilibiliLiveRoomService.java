@@ -1,6 +1,7 @@
 package org.frostnova.nova.bilibili.service;
 
 import org.frostnova.nova.bilibili.BilibiliPlatform;
+import org.frostnova.nova.bilibili.config.BilibiliNetworkClients;
 import org.frostnova.nova.bilibili.config.NovaBilibiliProperties;
 import org.frostnova.nova.bilibili.health.BilibiliDisconnectDigest;
 import org.frostnova.nova.bilibili.health.BilibiliRiskMetrics;
@@ -14,6 +15,7 @@ import org.frostnova.nova.core.model.PushMessage;
 import org.frostnova.nova.core.model.PushTarget;
 import org.frostnova.nova.core.model.PushUser;
 import org.frostnova.nova.core.plugin.NovaComponent;
+import org.frostnova.nova.core.plugin.health.HealthStatus;
 import org.frostnova.nova.core.plugin.data.LiveDataService;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.ListableBeanFactory;
@@ -24,8 +26,6 @@ import org.springframework.context.event.ContextClosedEvent;
 import org.springframework.context.event.EventListener;
 import org.springframework.core.annotation.Order;
 import org.springframework.scheduling.TaskScheduler;
-import org.springframework.web.socket.client.WebSocketClient;
-import org.springframework.web.socket.client.standard.StandardWebSocketClient;
 
 import java.time.Duration;
 import java.time.Instant;
@@ -119,13 +119,7 @@ public class BilibiliLiveRoomService {
      */
     private volatile Set<Long> targetRooms = Set.of();
 
-    /**
-     * 全部直播间共享的长连接客户端
-     * <p>
-     * 每个 StandardWebSocketClient 实例都会持有独立的 WebSocket 容器与线程池，
-     * 因此只创建一个并在所有连接器之间复用。
-     */
-    private final WebSocketClient webSocketClient = new StandardWebSocketClient();
+    private final BilibiliNetworkClients network;
 
     public BilibiliLiveRoomService(BilibiliApiUtil api, BilibiliEventParser parser,
                                    NovaBilibiliProperties properties, ApplicationEventPublisher publisher,
@@ -134,6 +128,16 @@ public class BilibiliLiveRoomService {
                                    BilibiliDisconnectDigest disconnectDigest, LiveDataService liveDataService) {
         this(api, parser, properties, publisher, scheduler, stateGate, connectGate, riskMetrics,
                 disconnectDigest, liveDataService, null);
+    }
+
+    public BilibiliLiveRoomService(BilibiliApiUtil api, BilibiliEventParser parser,
+                                   NovaBilibiliProperties properties, ApplicationEventPublisher publisher,
+                                   TaskScheduler scheduler, BilibiliLiveStateGate stateGate,
+                                   BilibiliConnectGate connectGate, BilibiliRiskMetrics riskMetrics,
+                                   BilibiliDisconnectDigest disconnectDigest, LiveDataService liveDataService,
+                                   BilibiliGapRecovery gapRecovery) {
+        this(api, parser, properties, publisher, scheduler, stateGate, connectGate, riskMetrics,
+                disconnectDigest, liveDataService, gapRecovery, api.networkClients());
     }
 
     @Autowired
@@ -147,7 +151,8 @@ public class BilibiliLiveRoomService {
                                    BilibiliRiskMetrics riskMetrics,
                                    BilibiliDisconnectDigest disconnectDigest,
                                    LiveDataService liveDataService,
-                                   BilibiliGapRecovery gapRecovery) {
+                                   BilibiliGapRecovery gapRecovery, BilibiliNetworkClients network) {
+        this.network = network;
         this.api = api;
         this.parser = parser;
         this.properties = properties;
@@ -161,11 +166,18 @@ public class BilibiliLiveRoomService {
         this.gapRecovery = gapRecovery;
     }
 
+    /** 当前仍受代理故障影响的直播间，恢复或移除的房间不再计入。 */
+    public HealthStatus proxyProblem() {
+        return connectors.values().stream().map(BilibiliLiveRoomConnector::getProxyProblem)
+                .filter(Objects::nonNull).findFirst().orElse(network.configurationProblem());
+    }
+
     /**
      * 依据推送配置同步直播间连接
      * @param dataSource 数据源
      */
     public void sync(AbstractDataSource dataSource) {
+        if (network.configurationProblem() != null) return;
         boolean startupWave = firstSync.compareAndSet(true, false);
         if (!properties.getLive().isEnableConnectLiveRoom()) {
             log.info("直播间连接已关闭, 将仅使用备用直播推送");
@@ -331,7 +343,7 @@ public class BilibiliLiveRoomService {
             }
             boolean wave = startupWaveRooms.remove(up.getRoomId());
             BilibiliLiveRoomConnector connector = new BilibiliLiveRoomConnector(
-                    up, api, parser, properties, publisher, scheduler, webSocketClient,
+                    up, api, parser, properties, publisher, scheduler, network.webSocket(),
                     stateGate, connectGate, riskMetrics, disconnectDigest, liveDataService,
                     acceptingConnectors, wave);
             connector.setGapRecovery(gapRecovery);

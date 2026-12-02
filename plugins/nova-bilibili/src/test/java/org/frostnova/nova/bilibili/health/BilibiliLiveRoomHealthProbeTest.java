@@ -1,5 +1,6 @@
 package org.frostnova.nova.bilibili.health;
 
+import org.frostnova.nova.bilibili.config.BilibiliNetworkClients;
 import org.frostnova.nova.bilibili.config.NovaBilibiliProperties;
 import org.frostnova.nova.bilibili.enums.ConnectStatus;
 import org.frostnova.nova.bilibili.service.BilibiliConnectGate;
@@ -136,7 +137,7 @@ class BilibiliLiveRoomHealthProbeTest {
                 new BilibiliConnectGate(properties, scheduler),
                 new BilibiliRiskMetrics(),
                 new BilibiliDisconnectDigest(properties, scheduler),
-                mock(LiveDataService.class));
+                mock(LiveDataService.class), null, new BilibiliNetworkClients(null));
         for (BilibiliLiveRoomConnector connector : connectors) {
             put(service, connector);
         }

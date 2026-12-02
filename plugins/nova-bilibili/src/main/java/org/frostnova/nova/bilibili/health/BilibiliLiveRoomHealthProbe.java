@@ -61,15 +61,21 @@ public class BilibiliLiveRoomHealthProbe implements HealthProbe {
             return HealthStatus.ok("已关闭长连接，仅使用备用直播推送");
         }
 
+        HealthStatus proxy = liveRoomService.proxyProblem();
         int managed = liveRoomService.getManagedRoomCount();
         if (managed == 0) {
-            return HealthStatus.ok("暂无需要连接的直播间");
+            return proxy == null ? HealthStatus.ok("暂无需要连接的直播间") : proxy;
         }
 
         Map<ConnectStatus, Long> counts = liveRoomService.countByStatus();
         long connected = counts.getOrDefault(ConnectStatus.CONNECTED, 0L);
 
         String summary = connected + "/" + managed + " 已连接";
+
+        if (proxy != null) {
+            HealthStatus.Level level = connected == 0 ? HealthStatus.Level.DOWN : HealthStatus.Level.DEGRADED;
+            return new HealthStatus(level, summary + "，" + proxy.summary(), proxy.advice(), proxy.reason());
+        }
 
         // 只说观测、不说成因：这里分不清没人说话、画面卡住与平台没下发。
         List<LiveStreamerInfo> quiet = liveRoomService.sourcesWithStatus(ConnectStatus.RISK);

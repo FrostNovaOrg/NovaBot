@@ -1,5 +1,6 @@
 package org.frostnova.nova.bilibili.service;
 
+import org.frostnova.nova.bilibili.config.BilibiliNetworkClients;
 import org.frostnova.nova.bilibili.BilibiliPlatform;
 import org.frostnova.nova.bilibili.config.NovaBilibiliProperties;
 import org.frostnova.nova.bilibili.health.BilibiliRiskMetrics;
@@ -499,8 +500,7 @@ class BilibiliLiveRoomServiceTest {
                 new BilibiliConnectGate(properties, scheduler),
                 new BilibiliRiskMetrics(),
                 new org.frostnova.nova.bilibili.health.BilibiliDisconnectDigest(properties, scheduler),
-                liveDataService
-        );
+                liveDataService, null, new BilibiliNetworkClients(null));
     }
 
     /**

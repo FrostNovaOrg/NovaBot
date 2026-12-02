@@ -70,6 +70,9 @@ public class BilibiliLoginHealthProbe implements HealthProbe {
 
     @Override
     public HealthStatus check() {
+        HealthStatus proxy = accountService.loginProxyProblem();
+        if (proxy != null) return proxy;
+
         // 匿名模式是配置选出来的，不是故障，所以不记 DOWN；但它确实拿不全数据，
         // 也就不能记 OK——记 OK 就等于在界面上说「一切正常」，而那不是真的。
         // 文案与启动日志、用户手册共用 ANONYMOUS_NOTICE 这一份，三处不会各说各话

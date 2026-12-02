@@ -3,6 +3,7 @@ package org.frostnova.nova.bilibili.util;
 import com.alibaba.fastjson2.JSON;
 import com.alibaba.fastjson2.JSONArray;
 import com.alibaba.fastjson2.JSONObject;
+import org.frostnova.nova.bilibili.config.BilibiliNetworkClients;
 import org.frostnova.nova.bilibili.config.NovaBilibiliProperties;
 import org.frostnova.nova.bilibili.enums.DanmuType;
 import org.frostnova.nova.bilibili.exception.NetworkException;
@@ -13,6 +14,7 @@ import org.frostnova.nova.bilibili.health.BilibiliRiskMetrics;
 import org.frostnova.nova.bilibili.service.BilibiliStagedBackoff;
 import org.frostnova.nova.bilibili.model.*;
 import org.frostnova.nova.core.plugin.NovaComponent;
+import org.frostnova.nova.core.plugin.health.HealthStatus;
 import org.frostnova.nova.core.util.HttpUtil;
 import org.frostnova.nova.core.lang.StringUtil;
 import lombok.Getter;
@@ -374,7 +376,9 @@ public class BilibiliApiUtil {
      */
     private static final long MIN_SIGN_AGE_BEFORE_RETRY = 900;
 
-    private final HttpUtil http;
+    private final BilibiliNetworkClients network;
+
+    private volatile HealthStatus loginProxyProblem;
 
     private final NovaBilibiliProperties properties;
 
@@ -470,11 +474,45 @@ public class BilibiliApiUtil {
      */
     private volatile boolean clockOverridden;
 
-    @Autowired
+    /** 显式传入调用方的 HTTP 客户端。插件装配使用共享网络组件。 */
     public BilibiliApiUtil(HttpUtil http, NovaBilibiliProperties properties, BilibiliRiskMetrics riskMetrics) {
-        this.http = http;
+        this(properties, riskMetrics, new BilibiliNetworkClients(http));
+    }
+
+    @Autowired
+    public BilibiliApiUtil(NovaBilibiliProperties properties, BilibiliRiskMetrics riskMetrics, BilibiliNetworkClients network) {
+        this.network = network;
         this.properties = properties;
         this.riskMetrics = riskMetrics;
+    }
+
+    public BilibiliNetworkClients networkClients() {
+        return network;
+    }
+
+    public HealthStatus proxyFailure(Throwable error) {
+        return network.proxyFailure(error);
+    }
+
+    public HealthStatus loginProxyProblem() {
+        HealthStatus config = proxyConfigurationProblem();
+        return config == null ? loginProxyProblem : config;
+    }
+
+    public HealthStatus proxyConfigurationProblem() {
+        return network.configurationProblem();
+    }
+
+    /** 只登记本账号的登录、复检与续期请求，取图和另一账号的成功不能清除这里的故障。 */
+    private <T> T loginRequest(Supplier<T> request) {
+        try {
+            T result = request.get();
+            loginProxyProblem = null;
+            return result;
+        } catch (RuntimeException e) {
+            loginProxyProblem = network.proxyFailure(e);
+            throw e;
+        }
     }
 
     /**
@@ -577,6 +615,7 @@ public class BilibiliApiUtil {
      * @return 响应中的 data 字段，响应无 data 时返回空 JSON 对象
      */
     public JSONObject requestBilibiliApi(String url, String method, Map<String, String> headers, Map<String, Object> params) {
+        network.requireConfigured();
         try {
             return requestWithRetry(url, method, headers, params);
         } catch (ResponseCodeException e) {
@@ -612,6 +651,7 @@ public class BilibiliApiUtil {
      * @throws NetworkException 网络异常或回包读不出来：请求可能已经到了对端，结果不明
      */
     public JSONObject postFormOnce(String url, Map<String, Object> form) {
+        network.requireConfigured();
         String path = shortUrl(url);
         boolean probing = acquireSendPermit(path, clock.get());
         try {
@@ -952,7 +992,7 @@ public class BilibiliApiUtil {
     private JSONObject doRequest(String url, String method, Map<String, String> headers, Map<String, Object> params) {
         try {
             if ("POST".equalsIgnoreCase(method)) {
-                return http.postJsonAsForm(url, headers, params == null ? Map.of() : params);
+                return network.http().postJsonAsForm(url, headers, params == null ? Map.of() : params);
             }
 
             String target = url;
@@ -961,7 +1001,7 @@ public class BilibiliApiUtil {
                 target = url + BilibiliWbiUtil.sign(params, sign.getImgKey(), sign.getSubKey());
             }
 
-            return http.getJson(target, headers);
+            return network.http().getJson(target, headers);
         } catch (Exception e) {
             recordHttpStatus(url, e);
             if (httpStatus(e) == 412) {
@@ -1035,7 +1075,7 @@ public class BilibiliApiUtil {
     public Optional<HttpUtil.ImageBytes> getBilibiliImageBytes(String url, int maxBytes) {
         if (StringUtil.isBlank(url)) return Optional.empty();
         try {
-            return http.getImageBytes(url, imageHeaders(url, getBilibiliHeaders()), FETCH_IMAGE_TIMEOUT, maxBytes);
+            return network.http().getImageBytes(url, imageHeaders(url, getBilibiliHeaders()), FETCH_IMAGE_TIMEOUT, maxBytes);
         } catch (Exception e) {
             return Optional.empty();
         }
@@ -1053,7 +1093,7 @@ public class BilibiliApiUtil {
         }
 
         try {
-            return http.getBufferedImage(url, imageHeaders(url, headers));
+            return network.http().getBufferedImage(url, imageHeaders(url, headers));
         } catch (Exception e) {
             log.debug("获取图片 {} 失败: {}", url, e.getMessage());
             return Optional.empty();
@@ -1086,7 +1126,7 @@ public class BilibiliApiUtil {
         }
 
         try {
-            return Optional.of(http.fetchBufferedImage(url, imageHeaders(url, headers), FETCH_IMAGE_TIMEOUT));
+            return Optional.of(network.http().fetchBufferedImage(url, imageHeaders(url, headers), FETCH_IMAGE_TIMEOUT));
         } catch (HttpStatusCodeException e) {
             int status = e.getStatusCode().value();
             if (status == 404 || status == 410) {
@@ -1112,11 +1152,11 @@ public class BilibiliApiUtil {
      * @return 图片
      */
     public CompletableFuture<Optional<BufferedImage>> asyncGetBilibiliImage(String url, Map<String, String> headers) {
-        if (StringUtil.isBlank(url)) {
+        if (StringUtil.isBlank(url) || network.configurationProblem() != null) {
             return CompletableFuture.completedFuture(Optional.empty());
         }
 
-        return http.asyncGetBufferedImage(url, imageHeaders(url, headers))
+        return network.http().asyncGetBufferedImage(url, imageHeaders(url, headers))
                 .exceptionally(e -> {
                     log.debug("异步获取图片 {} 失败: {}", url, e.getMessage());
                     return Optional.empty();
@@ -1183,7 +1223,7 @@ public class BilibiliApiUtil {
 
         try {
             String ticketUrl = BilibiliTicketUtil.buildTicketUrl(cookies.getBiliJct());
-            JSONObject ticket = extractData(http.postJsonWithHeaders(ticketUrl, headers), ticketUrl);
+            JSONObject ticket = extractData(network.http().postJsonWithHeaders(ticketUrl, headers), ticketUrl);
             sign.setTicket(ticket.getString("ticket"));
             sign.setTicketExpires(ticket.getInteger("created_at") == null || ticket.getInteger("ttl") == null
                     ? (int) (Instant.now().getEpochSecond() + 259200)
@@ -1201,12 +1241,13 @@ public class BilibiliApiUtil {
 
         if (StringUtil.isBlank(sign.getImgKey()) || StringUtil.isBlank(sign.getSubKey())) {
             try {
-                JSONObject navData = http.getJson(NAV_API, headers).getJSONObject("data");
+                JSONObject navData = network.http().getJson(NAV_API, headers).getJSONObject("data");
                 noteUnknownTopKeys(NAV_API, navData);
                 JSONObject wbi = navData.getJSONObject("wbi_img");
                 sign.setImgKey(BilibiliWbiUtil.extractKey(wbi.getString("img_url")));
                 sign.setSubKey(BilibiliWbiUtil.extractKey(wbi.getString("sub_url")));
             } catch (Exception e) {
+                if (network.proxyFailure(e) != null) throw e;
                 log.error("获取 WBI 密钥失败, 依赖 WBI 签名的接口将无法调用", e);
             }
         }
@@ -1230,7 +1271,7 @@ public class BilibiliApiUtil {
         headers.put("Referer", MAIN_SITE);
 
         try {
-            JSONObject finger = extractData(http.getJson(FINGER_SPI_API, headers), FINGER_SPI_API);
+            JSONObject finger = extractData(network.http().getJson(FINGER_SPI_API, headers), FINGER_SPI_API);
             String b3 = finger.getString("b_3");
             String b4 = finger.getString("b_4");
             if (StringUtil.isNotBlank(b3)) {
@@ -1241,7 +1282,7 @@ public class BilibiliApiUtil {
             log.debug("指纹接口获取设备标识失败, 退回旧接口: {}", e.getMessage());
         }
 
-        return extractData(http.getJson(BUVID_API, headers), BUVID_API).getString("buvid");
+        return extractData(network.http().getJson(BUVID_API, headers), BUVID_API).getString("buvid");
     }
 
     /**
@@ -1261,7 +1302,7 @@ public class BilibiliApiUtil {
      * @return 扫码登录信息
      */
     public QrCodeLogin getQrCodeLoginInfo() {
-        JSONObject data = requestBilibiliApi(QR_CODE_GENERATE_API);
+        JSONObject data = loginRequest(() -> requestBilibiliApi(QR_CODE_GENERATE_API));
         return new QrCodeLogin(data.getString("url"), data.getString("qrcode_key"));
     }
 
@@ -1274,8 +1315,8 @@ public class BilibiliApiUtil {
         params.put("local_id", 0);
         params.put("ts", System.currentTimeMillis() / 1000);
 
-        JSONObject body = JSON.parseObject(http.postAsForm(TV_QR_CODE_GENERATE_API,
-                getBilibiliHeaders(), BilibiliAppSignUtil.signWithTvKey(params)));
+        JSONObject body = JSON.parseObject(loginRequest(() -> network.http().postAsForm(TV_QR_CODE_GENERATE_API,
+                getBilibiliHeaders(), BilibiliAppSignUtil.signWithTvKey(params))));
 
         Integer code = body == null ? null : body.getInteger("code");
         if (code == null || code != 0) {
@@ -1304,8 +1345,8 @@ public class BilibiliApiUtil {
 
         JSONObject body;
         try {
-            body = JSON.parseObject(http.postAsForm(TV_QR_CODE_POLL_API,
-                    getBilibiliHeaders(), BilibiliAppSignUtil.signWithTvKey(params)));
+            body = JSON.parseObject(loginRequest(() -> network.http().postAsForm(TV_QR_CODE_POLL_API,
+                    getBilibiliHeaders(), BilibiliAppSignUtil.signWithTvKey(params))));
         } catch (Exception e) {
             log.debug("轮询 TV 端扫码登录状态失败: {}", e.getMessage());
             return false;
@@ -1423,8 +1464,8 @@ public class BilibiliApiUtil {
         params.put("refresh_token", current.getRefreshToken());
         params.put("ts", System.currentTimeMillis() / 1000);
 
-        JSONObject body = JSON.parseObject(http.postAsForm(OAUTH2_REFRESH_TOKEN_API,
-                getBilibiliHeaders(), BilibiliAppSignUtil.signWithTvKey(params)));
+        JSONObject body = JSON.parseObject(loginRequest(() -> network.http().postAsForm(OAUTH2_REFRESH_TOKEN_API,
+                getBilibiliHeaders(), BilibiliAppSignUtil.signWithTvKey(params))));
 
         Integer code = body == null ? null : body.getInteger("code");
         if (code == null || code != 0) {
@@ -1459,7 +1500,8 @@ public class BilibiliApiUtil {
 
         ResponseEntity<String> response;
         try {
-            response = http.getForEntity(QR_CODE_POLL_API + URLEncoder.encode(key, StandardCharsets.UTF_8), headers);
+            response = loginRequest(() -> network.http().getForEntity(
+                    QR_CODE_POLL_API + URLEncoder.encode(key, StandardCharsets.UTF_8), headers));
         } catch (Exception e) {
             log.debug("轮询扫码登录状态失败: {}", e.getMessage());
             return false;
@@ -1687,7 +1729,7 @@ public class BilibiliApiUtil {
      * @return uid
      */
     public Long fetchLoginUid() {
-        JSONObject profile = requestBilibiliApi(MY_INFO_API).getJSONObject("profile");
+        JSONObject profile = loginRequest(() -> requestBilibiliApi(MY_INFO_API)).getJSONObject("profile");
         if (profile == null) {
             throw new NetworkException("账号信息接口未返回 profile 字段");
         }
@@ -1711,7 +1753,7 @@ public class BilibiliApiUtil {
         String url = COOKIE_INFO_API + (params.isEmpty() ? ""
                 : "?csrf=" + URLEncoder.encode(cookies.getBiliJct(), StandardCharsets.UTF_8));
 
-        JSONObject data = extractData(http.getJson(url, getBilibiliHeaders()), url);
+        JSONObject data = extractData(loginRequest(() -> network.http().getJson(url, getBilibiliHeaders())), url);
         return new CookieRefreshHint(Boolean.TRUE.equals(data.getBoolean("refresh")),
                 data.getLongValue("timestamp"));
     }
@@ -1722,7 +1764,7 @@ public class BilibiliApiUtil {
      * @return 实时刷新口令
      */
     public String getRefreshCsrf(@NonNull String correspondPath) {
-        String html = http.get(CORRESPOND_PAGE + correspondPath, getBilibiliHeaders());
+        String html = loginRequest(() -> network.http().get(CORRESPOND_PAGE + correspondPath, getBilibiliHeaders()));
         return BilibiliCookieRefreshUtil.parseRefreshCsrf(html)
                 .orElseThrow(() -> new NetworkException("correspond 页面中未找到实时刷新口令"));
     }
@@ -1743,7 +1785,8 @@ public class BilibiliApiUtil {
         params.put("source", "main_web");
         params.put("refresh_token", refreshToken);
 
-        ResponseEntity<String> response = http.postAsFormForEntity(COOKIE_REFRESH_API, getBilibiliHeaders(), params);
+        ResponseEntity<String> response = loginRequest(() -> network.http().postAsFormForEntity(
+                COOKIE_REFRESH_API, getBilibiliHeaders(), params));
         JSONObject data = extractData(JSON.parseObject(response.getBody()), COOKIE_REFRESH_API);
 
         String newRefreshToken = data.getString("refresh_token");
@@ -1774,7 +1817,8 @@ public class BilibiliApiUtil {
         params.put("csrf", cookies.getBiliJct());
         params.put("refresh_token", oldRefreshToken);
 
-        extractData(http.postJsonAsForm(CONFIRM_REFRESH_API, getBilibiliHeaders(), params), CONFIRM_REFRESH_API);
+        extractData(loginRequest(() -> network.http().postJsonAsForm(
+                CONFIRM_REFRESH_API, getBilibiliHeaders(), params)), CONFIRM_REFRESH_API);
     }
 
     /**
@@ -2327,7 +2371,7 @@ public class BilibiliApiUtil {
         try {
             String payload = intervalSeconds + "|" + roomId + "|1|0";
             String hb = Base64.getEncoder().encodeToString(payload.getBytes(StandardCharsets.UTF_8));
-            http.getJson(LIVE_HEARTBEAT_API + URLEncoder.encode(hb, StandardCharsets.UTF_8),
+            network.http().getJson(LIVE_HEARTBEAT_API + URLEncoder.encode(hb, StandardCharsets.UTF_8),
                     getBilibiliHeaders());
             // 取用为空：整路不记未知顶层键，避免观看心跳按拍累加
         } catch (Exception e) {

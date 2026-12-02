@@ -1,5 +1,6 @@
 package org.frostnova.nova.bilibili.service;
 
+import org.frostnova.nova.bilibili.config.BilibiliNetworkClients;
 import ch.qos.logback.classic.Level;
 import ch.qos.logback.classic.Logger;
 import ch.qos.logback.classic.spi.ILoggingEvent;
@@ -681,7 +682,7 @@ class BilibiliLiveRoomConnectorTest {
                     new BilibiliConnectGate(properties, scheduler),
                     new BilibiliRiskMetrics(),
                     new BilibiliDisconnectDigest(properties, scheduler),
-                    mock(LiveDataService.class));
+                    mock(LiveDataService.class), null, new BilibiliNetworkClients(null));
             putConnector(service, harness.connector());
 
             HealthStatus health = new BilibiliLiveRoomHealthProbe(service, properties).check();

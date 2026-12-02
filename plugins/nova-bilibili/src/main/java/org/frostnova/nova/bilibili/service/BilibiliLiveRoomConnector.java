@@ -23,6 +23,7 @@ import org.frostnova.nova.core.event.live.NovaBaseLiveEvent;
 import org.frostnova.nova.core.model.LiveGap;
 import org.frostnova.nova.core.model.LiveStreamerInfo;
 import org.frostnova.nova.core.plugin.data.LiveDataService;
+import org.frostnova.nova.core.plugin.health.HealthStatus;
 import lombok.Getter;
 import lombok.NonNull;
 import lombok.extern.slf4j.Slf4j;
@@ -123,6 +124,9 @@ public class BilibiliLiveRoomConnector extends BinaryWebSocketHandler {
      * 监听 N 个直播间就会产生 N 套线程池，在小内存机器上开销相当可观。
      */
     private final WebSocketClient client;
+
+    @Getter
+    private volatile HealthStatus proxyProblem;
 
     private final BilibiliLiveStateGate stateGate;
 
@@ -461,8 +465,7 @@ public class BilibiliLiveRoomConnector extends BinaryWebSocketHandler {
     /**
      * 建立连接
      * <p>
-     * 取连接信息与握手都在这把锁里。这里不再另加时限：底层客户端是 tomcat-embed-websocket，
-     * 每一步 IO 自带限时，常量 {@code org.apache.tomcat.websocket.Constants.IO_TIMEOUT_MS_DEFAULT}。
+     * 取连接信息与握手都在这把锁里。直连按容器的单步 IO 限时，SOCKS5 握手使用全局连接限时。
      * 停机若已经开始，或这一间已经标记关闭，回来后立刻关掉新建的会话，不再收消息，也不再重连。
      */
     public void connect() {
@@ -495,8 +498,7 @@ public class BilibiliLiveRoomConnector extends BinaryWebSocketHandler {
                 // 正常情况下 afterConnectionEstablished 已经把它赋好了，这里是兜底：
                 // 万一某个客户端实现不在握手期回调，也不能让 session 空着。
                 // 两次赋的是同一个对象，重复赋值无害。
-                // 这里不再另加时限。底层客户端是 tomcat-embed-websocket，
-                // 每一步 IO 自带限时，常量 org.apache.tomcat.websocket.Constants.IO_TIMEOUT_MS_DEFAULT。
+                // 直连沿用容器的 IO 限时，代理客户端对整个握手计时。
                 this.session = client.execute(this, headers, URI.create(address.toWebSocketUrl())).get();
                 this.latestSession = this.session;
                 if (stopIfClosing()) {
@@ -513,6 +515,7 @@ public class BilibiliLiveRoomConnector extends BinaryWebSocketHandler {
                 if (stopIfClosing()) {
                     return;
                 }
+                proxyProblem = api.proxyFailure(e);
                 log.error("连接直播间 {} 失败: {}", source.getRoomId(), e.getMessage());
                 status = ConnectStatus.ERROR;
                 scheduleReconnect();
@@ -761,6 +764,7 @@ public class BilibiliLiveRoomConnector extends BinaryWebSocketHandler {
 
         log.info("已连接到直播间 {}", source.getRoomId());
 
+        this.proxyProblem = null;
         this.status = ConnectStatus.CONNECTED;
         this.lastMessageTime = Instant.now();
         // 新会话不背旧账：上一条会话若关了却没等到回调，那笔记录到此作废

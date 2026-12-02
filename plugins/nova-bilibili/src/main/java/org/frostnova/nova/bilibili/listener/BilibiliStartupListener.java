@@ -119,6 +119,7 @@ public class BilibiliStartupListener {
      * 把不相干的直播采集也一并连坐了——而绝大多数使用者要的恰恰是直播那半边。
      */
     private void start() {
+        if (accountService.proxyConfigurationProblem() != null) return;
         boolean loggedIn = tryLogin();
 
         // 登录可能等了很久，这期间可能已经开始停机
