@@ -110,6 +110,13 @@ nova-outbox-adapter org.frostnova.nova.core.datasource.DataSourceServiceRegistry
 nova-outbox-adapter org.frostnova.nova.core.service.push.NovaSenderService
 nova-outbox-adapter org.frostnova.nova.core.util.DurableFiles
 nova-outbox-adapter org.frostnova.nova.core.util.MessageImageAddressPolicy
+# 理由：QQ 官方机器人经 SOCKS5 代理访问开放平台，须用核心的代理设置、代理 HTTP 模板、长连接客户端，
+# 并按核心的建连失败类型区分「没发出」与「可能已送达」。核心把代理设施开放给插件后删除下面五条。
+nova-qqbot-adapter org.frostnova.nova.core.config.RestTemplateConfig
+nova-qqbot-adapter org.frostnova.nova.core.config.Socks5ConnectException
+nova-qqbot-adapter org.frostnova.nova.core.config.Socks5ProxySettings
+nova-qqbot-adapter org.frostnova.nova.core.config.Socks5RestTemplate
+nova-qqbot-adapter org.frostnova.nova.core.config.Socks5WebSocketClient
 nova-qqbot-adapter org.frostnova.nova.core.config.ui.ConsoleJsonBody
 nova-qqbot-adapter org.frostnova.nova.core.config.ui.auth.ConfigUiStreamerId
 nova-qqbot-adapter org.frostnova.nova.core.datasource.AbstractDataSource
