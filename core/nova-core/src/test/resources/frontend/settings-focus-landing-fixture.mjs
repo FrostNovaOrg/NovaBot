@@ -86,8 +86,9 @@ if (!measureDecl) failures.push('headerHeight 切不出来');
 
 // —— 桩：顶栏与目录各报一个可拨的高度，matchMedia 一拨就换档 ——
 
+const controls = {'#set-search': {value: '命中'}, '#only-changed': {checked: false}};
 const heights = {'#side': 0, '#grp-nav': 0};
-const fake$ = sel => (heights[sel] !== undefined ? {offsetHeight: heights[sel]} : null);
+const fake$ = sel => (heights[sel] !== undefined ? {offsetHeight: heights[sel]} : controls[sel]);
 
 const target = {
   classList: {remove() {}},

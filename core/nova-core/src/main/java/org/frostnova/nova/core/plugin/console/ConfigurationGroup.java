@@ -7,7 +7,7 @@ package org.frostnova.nova.core.plugin.console;
  *           设置页保留了 {@code ui}、{@code adv}、{@code members}、{@code ungrouped} 和所有以 {@code -advanced} 结尾的标识。
  * @param title 组名
  * @param description 组说明，写「这一组管什么」
- * @param advanced 是否整组算高级（界面上默认收起，由组目录最底下的「高级选项」摆出来）
+ * @param advanced 是否整组算高级（列在目录分隔线之后，组内字段直接显示）
  */
 public record ConfigurationGroup(String id, String title, String description, boolean advanced) {
     /**

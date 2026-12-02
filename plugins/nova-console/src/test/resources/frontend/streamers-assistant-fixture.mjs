@@ -6,6 +6,8 @@ register(new URL('../../../../../../tools/alias-core-modules.mjs', import.meta.u
 const markupWrites = [];
 const walk = node => node ? [node, ...node.children.flatMap(walk)] : [];
 function matches(node, selector) {
+  const group = /^\.setgrp\[data-grp="([^"]+)"\]$/.exec(selector);
+  if (group) return node.classList.contains('setgrp') && node.dataset.grp === group[1];
   if (selector.startsWith('#')) return node.id === selector.slice(1);
   if (selector.startsWith('.')) return node.className.split(' ').includes(selector.slice(1));
   const attr = /^\[data-([\w-]+)="([^"]+)"\]$/.exec(selector);
@@ -553,7 +555,7 @@ const checks = {
     const settingsLink = dialog.querySelectorAll('a').find(node => node.href === '#/settings?card=assistant');
     assert.ok(settingsLink, '开启入口要指向智能助手设置分组');
     await settingsLink.fire('click'); location.hash = settingsLink.href;
-    const target = new Element('section'); target.dataset.grp = 'assistant'; target.className = 'hide'; document.body.append(target);
+    const target = new Element('section'); target.dataset.grp = 'assistant'; target.className = 'setgrp'; document.body.append(target);
     const coreSource = name => readFileSync(new URL('../../../../../../core/nova-core/src/main/resources/config-ui/' + name, import.meta.url), 'utf8');
     const declaration = (source, name) => {
       const found = source.match(new RegExp('(?:export )?function ' + name + '\\([^]*?\\n}'));
@@ -563,12 +565,13 @@ const checks = {
     const settings = coreSource('settings.js'), main = coreSource('main.js');
     const {openCards} = await import('../../../../../../core/nova-core/src/main/resources/config-ui/settings-alert.js');
     const headerHeight = new Function('window', declaration(settings, 'headerHeight') + '; return headerHeight;')(window);
-    const focusGroup = new Function('$', 'document', 'window', 'headerHeight', 'openCards',
-      declaration(settings, 'focusGroup') + '; return focusGroup;')(selector => document.querySelector(selector), document, window, headerHeight, openCards);
+    const controls = {'#set-search': {value: ''}, '#only-changed': {checked: false}};
+    const {focusGroup, selected} = new Function('$', 'document', 'window', 'headerHeight', 'openCards', 'filterSettings',
+      'let selectedGroup;\n' + declaration(settings, 'focusGroup') + '\nreturn {focusGroup, selected: () => selectedGroup};')(
+      selector => controls[selector], document, window, headerHeight, openCards, () => {});
     const focusCard = new Function('focusGroup', 'focusStation', declaration(main, 'focusCard') + '; return focusCard;')(focusGroup, () => {});
     focusCard('settings', new URLSearchParams(location.hash.split('?')[1]).get('card'), false);
-    assert.equal(target.dataset.fold, '0', '点设置链接后应展开智能助手组');
-    assert.equal(target.classList.contains('hide'), false);
+    assert.equal(selected(), 'assistant', '点设置链接后应选中智能助手组');
     assert.equal(window.lastScroll, 100, '滚动到智能助手组');
     page.leave(); location.hash = '#/streamers/sample/1';
     stateError = new TypeError('offline'); store.role = 'MEMBER'; await page.refresh();

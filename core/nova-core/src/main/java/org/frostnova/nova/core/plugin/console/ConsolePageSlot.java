@@ -21,7 +21,7 @@ public enum ConsolePageSlot {
     LINKS,
 
     /**
-     * 设置页「高级」折页里的一张子页
+     * 设置页分组目录里的一张子页
      * <p>
      * 缺省落位。与连接无关的插件页放这里，地址是 {@code #/settings/<页标识>}。
      */

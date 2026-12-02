@@ -660,7 +660,7 @@ class OidcClientTest extends OidcTestSupport {
             assertEquals(Level.WARN, logs.list.get(0).getLevel());
             String notice = logs.list.get(0).getFormattedMessage();
             assertTrue(notice.contains("novabot.core.config-ui.oidc.redirect-uri") && notice.contains("回调地址"), notice);
-            for (String text : List.of("设置 → 高级选项 → 登录与安全 · 高级", "统一登录 · 回调地址", "完全一致", "重启")) {
+            for (String text : List.of("设置 → 登录与安全 → 更多设置", "统一登录 · 回调地址", "完全一致", "重启")) {
                 assertTrue(notice.contains(text));
             }
 

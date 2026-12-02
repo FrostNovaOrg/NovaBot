@@ -23,7 +23,7 @@ import static org.frostnova.nova.core.plugin.console.ConfigurationGroup.*;
  * {@code novabot.core.live} 一组，共二十余组。那是<b>照程序结构摆的</b>：
  * 使用者要办一件事（「让它别在半夜发消息」），得先猜这件事在代码里归哪个类管。
  * 这里改成按「要办的事」分组，常用七组在上，工程用的两组整组算高级。
- * 常用七组里各项另按 {@code @ConfigLevel} 分：标了高级的也收进高级，由界面组目录最底下的钮显示。
+ * 常用七组里各项另按 {@code @ConfigLevel} 分：混合分组的高级字段收在本组的「更多设置」中。
  *
  * <p>
  * 核心的九组在前，插件自带的组随后，按首次申报的顺序排列。
@@ -47,7 +47,7 @@ public final class ConfigurationGroups {
 
     private static final Pattern GROUP_ID = Pattern.compile("[a-z][a-z0-9-]*");
 
-    // 设置页的定位标识，依次对应界面组、高级区、成员组和未分组的设置项。
+    // 设置页的定位标识，依次对应界面组、旧版高级区、成员组和未分组的设置项。
     private static final Set<String> SETTINGS_PAGE_IDS = Set.of("ui", "adv", "members", "ungrouped");
 
     /**
@@ -100,7 +100,7 @@ public final class ConfigurationGroups {
             throw new IllegalStateException("配置分组 id '" + id + "' 由 " + source
                     + " 申报，须以小写字母开头，且只能包含小写字母、数字和连字符");
         }
-        // arrangeGroups 用 -advanced 定位从常用组拆出的高级设置项。
+        // 旧链接用 -advanced 定位组内的「更多设置」。
         if (SETTINGS_PAGE_IDS.contains(id) || id.endsWith("-advanced")) {
             throw new IllegalStateException("配置分组 id '" + id + "' 由 " + source
                     + " 申报，设置页已占用这个名字");

@@ -135,6 +135,7 @@ function linkStub(id) {
   return {
     tag: 'a',
     attrs: {'data-grp-link': id},
+    setAttribute(key, value) { this.attrs[key] = value; },
     classList: {
       toggle(name, force) {
         if (force) set.add(name); else set.delete(name);
@@ -291,9 +292,9 @@ const syncSideHeight = loadFn(src, 'function syncSideHeight(',
   ['$', 'document'], [fake$, fakeDocument]);
 const watchCurrentGroup = loadFn(src, 'function watchCurrentGroup(',
   ['stopWatchingGroups', 'document', 'window', 'IntersectionObserver', 'ResizeObserver',
-    'requestAnimationFrame', 'currentGroupId', 'headerHeight', 'pageHeight', 'syncSideHeight'],
+    'requestAnimationFrame', 'currentGroupId', 'headerHeight', 'pageHeight', 'syncSideHeight', '$'],
   [stopWatchingGroups, fakeDocument, fakeWindow, IntersectionObserver, ResizeObserver,
-    requestAnimationFrame, currentGroupId, headerHeight, pageHeight, syncSideHeight]);
+    requestAnimationFrame, currentGroupId, headerHeight, pageHeight, syncSideHeight, fake$]);
 
 /** 目录此刻亮着哪一组 */
 function highlight() {
