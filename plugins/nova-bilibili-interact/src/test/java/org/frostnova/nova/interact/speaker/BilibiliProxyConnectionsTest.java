@@ -389,7 +389,12 @@ class BilibiliProxyConnectionsTest {
             user.setRoomId(42L);
             var data = mock(AbstractDataSource.class);
             when(data.getUsers("bilibili")).thenReturn(List.of(user));
-            failConnection(transport(clients.webSocket(), "http"), stage, "room.invalid", () -> rooms.sync(data));
+            var socket = transport(clients.webSocket(), "http");
+            if (stage == Socks5ConnectException.Stage.PROXY_AUTHENTICATION) {
+                MemorySocks5Peer.assertAuthenticationCooling(socket, () -> rooms.sync(data));
+            } else {
+                failConnection(socket, stage, "room.invalid", () -> rooms.sync(data));
+            }
             assertEquals(1, rooms.getManagedRoomCount());
             var roomProblem = probe.check();
             assertTrue(roomProblem.summary().contains("0/1 已连接"));
