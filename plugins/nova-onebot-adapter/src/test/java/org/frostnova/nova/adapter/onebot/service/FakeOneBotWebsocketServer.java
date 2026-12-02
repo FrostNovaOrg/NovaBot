@@ -16,7 +16,6 @@ import java.util.List;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicInteger;
-import java.util.concurrent.atomic.AtomicLong;
 
 /**
  * 一个只会握手的假 OneBot Websocket 服务端
@@ -117,14 +116,14 @@ final class FakeOneBotWebsocketServer implements AutoCloseable {
     }
 
     /**
-     * 往一条连接写帧，并答得出它断没断
+     * 往一条连接写帧，并记录客户端发来的关闭码
      */
     static final class Frames {
         private final OutputStream out;
 
         private final CountDownLatch closed = new CountDownLatch(1);
 
-        private final AtomicLong sentChars = new AtomicLong();
+        private Integer closeCode;
 
         private Frames(OutputStream out) {
             this.out = out;
@@ -142,28 +141,13 @@ final class FakeOneBotWebsocketServer implements AutoCloseable {
          */
         void fragment(String text, boolean first, boolean last) throws IOException {
             writeFrame(out, (last ? 0x80 : 0x00) | (first ? 0x1 : 0x0), text.getBytes(StandardCharsets.UTF_8));
-            sentChars.addAndGet(text.length());
         }
 
         /**
-         * 这条连接断没断
+         * 等连接关闭，返回客户端发来的关闭码。超时或未收到关闭码时返回 null
          */
-        boolean isClosed() {
-            return closed.getCount() == 0;
-        }
-
-        /**
-         * 等这条连接断开
-         */
-        boolean awaitClosed(long timeout, TimeUnit unit) throws InterruptedException {
-            return closed.await(timeout, unit);
-        }
-
-        /**
-         * 一共推出去多少个字符
-         */
-        long sentChars() {
-            return sentChars.get();
+        Integer awaitCloseCode(long timeout, TimeUnit unit) throws InterruptedException {
+            return closed.await(timeout, unit) ? closeCode : null;
         }
     }
 
@@ -222,7 +206,7 @@ final class FakeOneBotWebsocketServer implements AutoCloseable {
                 player.start();
             }
 
-            readUntilClosed(in, out);
+            readUntilClosed(in, out, frames);
         } catch (IOException e) {
             // 断开就是这条连接的正常收场
         } finally {
@@ -243,7 +227,7 @@ final class FakeOneBotWebsocketServer implements AutoCloseable {
      * 等不到就一直挂到它自己的超时。而调用 {@code close()} 的正是「断旧连新」那一步，
      * 它是带锁的——不回这一帧，量出来的不是连接换没换，是这把尺自己卡了多久。
      */
-    private void readUntilClosed(InputStream in, OutputStream out) throws IOException {
+    private void readUntilClosed(InputStream in, OutputStream out, Frames frames) throws IOException {
         while (true) {
             int first = in.read();
             if (first < 0) {
@@ -255,6 +239,7 @@ final class FakeOneBotWebsocketServer implements AutoCloseable {
                 return;
             }
 
+            boolean closing = (first & 0x0f) == 0x8;
             boolean masked = (second & 0x80) != 0;
             long length = second & 0x7f;
             if (length == 126) {
@@ -266,16 +251,25 @@ final class FakeOneBotWebsocketServer implements AutoCloseable {
                 }
             }
 
+            int statusMask = 0;
             if (masked) {
-                for (int i = 0; i < 4; i++) {
-                    readByte(in);
-                }
+                statusMask = (readByte(in) << 8) | readByte(in);
+                readByte(in);
+                readByte(in);
+            }
+            Integer closeCode = null;
+            if (closing && frames != null && length >= 2) {
+                closeCode = ((readByte(in) << 8) | readByte(in)) ^ statusMask;
+                length -= 2;
             }
             for (long i = 0; i < length; i++) {
                 readByte(in);
             }
 
-            if ((first & 0x0f) == 0x8) {
+            if (closing) {
+                if (frames != null) {
+                    frames.closeCode = closeCode;
+                }
                 // 推帧的那一路可能正写到一半，关闭帧不能插进它一帧的中间
                 synchronized (out) {
                     out.write(new byte[]{(byte) 0x88, 0x00});
