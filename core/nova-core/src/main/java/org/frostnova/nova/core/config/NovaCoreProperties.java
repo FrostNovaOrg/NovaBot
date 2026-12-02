@@ -280,7 +280,7 @@ public class NovaCoreProperties {
             @ConfigEffect(ConfigEffect.Effect.RESTART)
             @ConfigLabel("统一登录 · 账户管理页")
             @ConfigLevel(ConfigLevel.Level.ADVANCED)
-            @ConfigSummary("请填账户中心里可直接管理用户、新建账号的完整 HTTPS 网页地址。可留空，此时隐藏“账户中心”和“新建成员”。")
+            @ConfigSummary("请填账户中心里可直接管理用户、新建账号的完整 HTTPS 网页地址，不是发现文档地址。可留空，此时隐藏“账户中心”和“新建成员”。")
             private String managementUri = "";
         }
 
