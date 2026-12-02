@@ -37,6 +37,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.TreeMap;
+import java.util.function.Function;
 import java.util.function.IntSupplier;
 import java.util.stream.Stream;
 import java.util.function.Supplier;
@@ -897,6 +898,38 @@ public class ConfigurationFileService implements SmartLifecycle, ConfigurationFi
         }
     }
 
+    /** 在同一次写入内判定时长是否有改动，保留原样提交的值和配置文件写法。 */
+    private void rejectInvalidDurations(Map<String, String> changes, Map<String, Line> index,
+                                        Function<Map<String, String>, List<String>> validators) throws IOException {
+        Set<String> durationNames = metadata.durationSettingNames();
+        Map<String, String> durations = new LinkedHashMap<>();
+        var entries = changes.entrySet().iterator();
+        while (entries.hasNext()) {
+            var change = entries.next();
+            String key = change.getKey();
+            String value = change.getValue();
+            if (value == null || !durationNames.contains(key)) {
+                continue;
+            }
+            Line line = index.get(key);
+            if (line != null && !line.hidden && !line.isList() && value.equals(line.value)) {
+                entries.remove();
+                continue;
+            }
+            String problem = DurationSetting.problem(value);
+            if (problem != null) {
+                throw new DurationSetting.InvalidValue(List.of("配置项 " + key + "：" + problem));
+            }
+            durations.put(key, value);
+        }
+        if (validators != null && !durations.isEmpty()) {
+            List<String> problems = validators.apply(durations);
+            if (!problems.isEmpty()) {
+                throw new DurationSetting.InvalidValue(problems);
+            }
+        }
+    }
+
     /** 与设置页的名单控件使用同一类型判断，包含插件提供的配置元数据。 */
     private boolean isListSetting(String path) {
         String type = metadata.getKnownTypes().get(path);
@@ -953,7 +986,13 @@ public class ConfigurationFileService implements SmartLifecycle, ConfigurationFi
      */
     @Override
     public synchronized List<String> write(Map<String, String> changes) throws IOException {
-        return write(changes, true);
+        return write(changes, true, null);
+    }
+
+    /** 设置页的时长取值校验与文件更新共用同一份读数。 */
+    synchronized List<String> write(Map<String, String> changes,
+                                    Function<Map<String, String>, List<String>> durationValidators) throws IOException {
+        return write(changes, true, durationValidators);
     }
 
     /**
@@ -974,7 +1013,7 @@ public class ConfigurationFileService implements SmartLifecycle, ConfigurationFi
      */
     @Override
     public synchronized List<String> writeWithoutBackup(Map<String, String> changes) throws IOException {
-        return write(changes, false);
+        return write(changes, false, null);
     }
 
     /**
@@ -1055,7 +1094,8 @@ public class ConfigurationFileService implements SmartLifecycle, ConfigurationFi
         return unquote(value).equals(plaintext);
     }
 
-    private synchronized List<String> write(Map<String, String> changes, boolean keepBackup) throws IOException {
+    private synchronized List<String> write(Map<String, String> changes, boolean keepBackup,
+                                            Function<Map<String, String>, List<String>> durationValidators) throws IOException {
         if (changes.isEmpty()) {
             ConfigUiOperationAdvice.changedKeys(List.of());
             return List.of();
@@ -1079,6 +1119,7 @@ public class ConfigurationFileService implements SmartLifecycle, ConfigurationFi
         }
 
         rejectLockedChanges(changes, settled.locked(), index, settled.inherited());
+        rejectInvalidDurations(changes, index, durationValidators);
         rejectMultilineScalars(changes, index, settled.locked());
 
         // 用有序集而不是计数器：同一个键在一次调用里只会处理一次，但名字要按处理顺序留下来

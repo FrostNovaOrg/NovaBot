@@ -20,6 +20,6 @@ public class CoreMailProperties {
     @ConfigEffect(ConfigEffect.Effect.IMMEDIATE)
     @ConfigLabel("邮件告警 · 收件邮箱")
     @ConfigLevel(ConfigLevel.Level.COMMON)
-    @ConfigSummary(value = "", details = false)
+    @ConfigSummary(value = "例：name@example.com。", details = false)
     private String defaultTo;
 }

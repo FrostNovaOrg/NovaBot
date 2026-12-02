@@ -107,8 +107,19 @@ public class OutboxSettings {
     void validate() {
         for (Duration value : List.of(liveOnTtl, liveOffTtl, dynamicTtl, liveReportTtl,
                 rewardDigestTtl, defaultTtl, claimTimeout, retention)) {
-            if (value.toMillis() <= 0) throw new IllegalArgumentException("外发箱时间设置至少为 1 毫秒");
+            requireDuration(value);
         }
+    }
+
+    static Duration requireDuration(Duration value) {
+        long millis;
+        try {
+            millis = value.toMillis();
+        } catch (ArithmeticException overflow) {
+            throw new IllegalArgumentException("外发箱时间设置过长", overflow);
+        }
+        if (millis <= 0) throw new IllegalArgumentException("外发箱时间设置至少为 1 毫秒");
+        return value;
     }
 
     Duration ttl(PushKind kind) {

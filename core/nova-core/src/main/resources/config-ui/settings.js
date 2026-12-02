@@ -788,7 +788,7 @@ function buildGroup(group) {
 
   let cards;
   const cardKeys = group.group === ALERT_GROUP ? cardFields() : group.group === AUTH_GROUP ? AUTH_CARD_FIELDS : null;
-  if (group.group === ALERT_GROUP) cards = alertCards();
+  if (group.group === ALERT_GROUP) cards = alertCards(group.fields);
   if (group.group === AUTH_GROUP) cards = authCards();
   if (group.group === 'assistant') cards = assistantCards(filterSettings);
   const rows = group.fields.filter(field => !cardKeys?.has(field.name));

@@ -23,7 +23,7 @@ public class AssistantProperties {
     @ConfigLevel(ConfigLevel.Level.COMMON)
     @ConfigEffect(ConfigEffect.Effect.IMMEDIATE)
     private boolean enabled = false;
-    /** 模型接口的基础地址，NovaBot 会按接口格式补上请求路径。 */
+    /** 模型接口的基础地址，NovaBot 会按接口格式补上请求路径。例：https://api.deepseek.com。 */
     @ConfigLabel("模型接口地址")
     @ConfigLevel(ConfigLevel.Level.COMMON)
     @ConfigEffect(ConfigEffect.Effect.IMMEDIATE)
@@ -76,17 +76,17 @@ public class AssistantProperties {
     @ConfigLevel(ConfigLevel.Level.ADVANCED)
     @ConfigEffect(ConfigEffect.Effect.IMMEDIATE)
     private int hardTimeoutSeconds = 180;
-    /** 全实例共用的金额上限，单位为元，必须大于 0。东八区每周一 0 点恢复。 */
+    /** 全实例共用的金额上限，单位为元，必须大于 0。东八区每周一 0 点恢复。只填数字，可带小数，例：10 或 0.5。 */
     @ConfigLabel("每周金额上限")
     @ConfigLevel(ConfigLevel.Level.COMMON)
     @ConfigEffect(ConfigEffect.Effect.IMMEDIATE)
     private BigDecimal weeklyBudgetYuan = BigDecimal.TEN;
-    /** 每位主播每天在控制台和聊天中的合计金额上限，单位为元。填 0 表示不限，东八区每天 0 点恢复。 */
+    /** 每位主播每天在控制台和聊天中的合计金额上限，单位为元。填 0 表示不限，东八区每天 0 点恢复。只填数字，可带小数，例：10 或 0.5。 */
     @ConfigLabel("每位主播每日金额上限")
     @ConfigLevel(ConfigLevel.Level.COMMON)
     @ConfigEffect(ConfigEffect.Effect.IMMEDIATE)
     private BigDecimal streamerDailyBudgetYuan = BigDecimal.ONE;
-    /** 每位主播每周在控制台和聊天中的合计金额上限，单位为元。填 0 表示不限，东八区每周一 0 点恢复。 */
+    /** 每位主播每周在控制台和聊天中的合计金额上限，单位为元。填 0 表示不限，东八区每周一 0 点恢复。只填数字，可带小数，例：10 或 0.5。 */
     @ConfigLabel("每位主播每周金额上限")
     @ConfigLevel(ConfigLevel.Level.COMMON)
     @ConfigEffect(ConfigEffect.Effect.IMMEDIATE)
@@ -95,15 +95,15 @@ public class AssistantProperties {
     @ConfigLabel("回答输出上限")
     @ConfigEffect(ConfigEffect.Effect.IMMEDIATE)
     private int answerLimit = 800;
-    /** 未命中缓存的输入单价，单位：元／百万 token。默认值按默认服务商 2026-10 公布的高峰价折人民币取整；换服务商或服务商调价时请改。 */
+    /** 未命中缓存的输入单价，单位：元／百万 token。默认值按默认服务商 2026-10 公布的高峰价折人民币取整；换服务商或服务商调价时请改。只填数字，可带小数，例：10 或 0.5。 */
     @ConfigLabel("未命中缓存的输入单价")
     @ConfigEffect(ConfigEffect.Effect.IMMEDIATE)
     private BigDecimal priceInputYuanPerMillion = new BigDecimal("2.2");
-    /** 命中缓存的输入单价，单位：元／百万 token。默认值按默认服务商 2026-10 公布的高峰价折人民币取整；换服务商或服务商调价时请改。 */
+    /** 命中缓存的输入单价，单位：元／百万 token。默认值按默认服务商 2026-10 公布的高峰价折人民币取整；换服务商或服务商调价时请改。只填数字，可带小数，例：10 或 0.5。 */
     @ConfigLabel("命中缓存的输入单价")
     @ConfigEffect(ConfigEffect.Effect.IMMEDIATE)
     private BigDecimal priceCachedInputYuanPerMillion = new BigDecimal("0.05");
-    /** 输出单价，单位：元／百万 token。默认值按默认服务商 2026-10 公布的高峰价折人民币取整；换服务商或服务商调价时请改。 */
+    /** 输出单价，单位：元／百万 token。默认值按默认服务商 2026-10 公布的高峰价折人民币取整；换服务商或服务商调价时请改。只填数字，可带小数，例：10 或 0.5。 */
     @ConfigLabel("输出单价")
     @ConfigEffect(ConfigEffect.Effect.IMMEDIATE)
     private BigDecimal priceOutputYuanPerMillion = new BigDecimal("8.6");

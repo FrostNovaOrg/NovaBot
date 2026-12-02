@@ -592,7 +592,7 @@ async function recipientPicker(box, pill, fields) {
  * 建出三张卡
  * @return {HTMLElement} 卡片容器
  */
-export function alertCards() {
+export function alertCards(fields = []) {
   const wrap = el('div', 'alcards');
   wrap.id = 'alert-cards';
 
@@ -703,7 +703,10 @@ export function alertCards() {
   mail.head.appendChild(runtimeNote);
   const mailCustom = el('div', 'al-cus');
   const mailPreset = presetField(mail.body, Object.keys(MAIL_PRESETS).concat(CUSTOM));
-  const to = field(mail.body, '收件邮箱', 'novabot.core.mail.default-to', {ph: '接收告警的邮箱'});
+  const recipientKey = 'novabot.core.mail.default-to';
+  const to = field(mail.body, '收件邮箱', recipientKey, {
+    ph: '接收告警的邮箱', note: fields.find(field => field.name === recipientKey)?.summary,
+  });
   field(mail.body, '发件账号', 'spring.mail.username',
     {ph: '用于发信的邮箱', autocomplete: 'off', inputName: 'sender-account'});
   field(mail.body, '发件授权码', 'spring.mail.password',

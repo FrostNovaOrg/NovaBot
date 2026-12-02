@@ -245,7 +245,7 @@ public class NovaCoreProperties {
             @ConfigEffect(ConfigEffect.Effect.RESTART)
             @ConfigLabel("统一登录 · Issuer")
             @ConfigLevel(ConfigLevel.Level.ADVANCED)
-            @ConfigSummary("须与账户中心发现文档的 issuer 完全一致。")
+            @ConfigSummary("须与账户中心发现文档的 issuer 完全一致。例：https://accounts.example.com/realms/novabot。")
             private String issuer = "";
 
             /** 在账户中心登记的客户端 ID。 */
@@ -266,21 +266,23 @@ public class NovaCoreProperties {
             @ConfigEffect(ConfigEffect.Effect.RESTART)
             @ConfigLabel("统一登录 · 授权范围")
             @ConfigLevel(ConfigLevel.Level.ADVANCED)
-            @ConfigSummary("空格分隔，必须包含 openid。")
+            @ConfigSummary("空格分隔，必须包含 openid。例：openid profile email offline_access。")
             private String scopes = "openid profile email offline_access";
 
             /** 回调地址，须与账户中心登记的值一致；留空时只在用本机地址打开控制台时按请求推导。 */
             @ConfigEffect(ConfigEffect.Effect.RESTART)
             @ConfigLabel("统一登录 · 回调地址")
             @ConfigLevel(ConfigLevel.Level.ADVANCED)
-            @ConfigSummary("填在账户中心登记的完整回调地址。留空时只有用 localhost、127.0.0.1 或 ::1 打开控制台才能用统一登录。回环地址允许 HTTP，其余必须 HTTPS。")
+            @ConfigSummary("填在账户中心登记的完整回调地址。留空时只有用 localhost、127.0.0.1 或 ::1 打开控制台才能用统一登录。回环地址允许 HTTP，其余必须 HTTPS。"
+                    + "例：https://console.example.com/config/api/oidc/callback。")
             private String redirectUri = "";
 
             /** 账户中心管理页地址，供成员管理跳转使用，可留空。 */
             @ConfigEffect(ConfigEffect.Effect.RESTART)
             @ConfigLabel("统一登录 · 账户管理页")
             @ConfigLevel(ConfigLevel.Level.ADVANCED)
-            @ConfigSummary("填账户中心里管理用户、新建账号的网页地址，即在浏览器打开就能建账号的页面；不是发现文档地址。可留空，留空时不显示“账户中心”和“新建成员”。请填 https:// 开头的完整地址。")
+            @ConfigSummary("填账户中心里管理用户、新建账号的网页地址，即在浏览器打开就能建账号的页面；不是发现文档地址。可留空，留空时不显示“账户中心”和“新建成员”。请填 https:// 开头的完整地址。"
+                    + "例：https://accounts.example.com/admin/novabot/console/。")
             private String managementUri = "";
         }
 
@@ -325,7 +327,7 @@ public class NovaCoreProperties {
             @ConfigEffect(ConfigEffect.Effect.IMMEDIATE)
             @ConfigLabel("检查新版本 · 来源地址")
             @ConfigLevel(ConfigLevel.Level.ADVANCED)
-            @ConfigSummary("")
+            @ConfigSummary("例：" + DEFAULT_SOURCE + "。")
             private volatile String source = DEFAULT_SOURCE;
         }
 

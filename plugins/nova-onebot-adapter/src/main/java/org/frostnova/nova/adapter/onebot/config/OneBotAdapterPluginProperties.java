@@ -369,6 +369,7 @@ public class OneBotAdapterPluginProperties {
         public static final String PROGRAM_NAME = "NapCat";
         public static final String DISPLAY_NAME = PROGRAM_NAME + " 机器人";
         public static final String DISABLED_REASON = DISPLAY_NAME + "已停用";
+        private static final String DEFAULT_ADDRESS = "http://127.0.0.1:6099";
 
         /** 是否通过 NapCat 收发消息。关闭后保留连接配置，重新启用时立即连接。 */
         @ConfigEffect(ConfigEffect.Effect.IMMEDIATE)
@@ -414,7 +415,7 @@ public class OneBotAdapterPluginProperties {
         // 这条请求一旦离开本机，凭据就上了网线。
         @ConfigEffect(ConfigEffect.Effect.RESTART)
         @ConfigLabel("NapCat · WebUI 地址")
-        @ConfigSummary("用于代为登录，建议保持本机地址。")
-        private String address = "http://127.0.0.1:6099";
+        @ConfigSummary("用于代为登录，建议保持本机地址。例：" + DEFAULT_ADDRESS + "。")
+        private String address = DEFAULT_ADDRESS;
     }
 }

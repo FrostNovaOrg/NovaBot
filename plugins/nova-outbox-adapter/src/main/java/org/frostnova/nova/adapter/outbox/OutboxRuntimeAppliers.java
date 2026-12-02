@@ -5,6 +5,9 @@ import org.frostnova.nova.core.plugin.NovaComponent;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.convert.ApplicationConversionService;
 
+import java.time.Duration;
+import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.function.Consumer;
@@ -45,8 +48,18 @@ public class OutboxRuntimeAppliers implements RuntimeConfigurationApplierContrib
 
     @Override
     public Map<String, Function<String, String>> valueValidators() {
-        return Map.of(ENABLED, value -> validate(value, OutboxRuntimeAppliers::enabled),
-                MINUTES, value -> validate(value, OutboxRuntimeAppliers::minutes));
+        Map<String, Function<String, String>> validators = new LinkedHashMap<>();
+        validators.put(ENABLED, value -> validate(value, OutboxRuntimeAppliers::enabled));
+        validators.put(MINUTES, value -> validate(value, OutboxRuntimeAppliers::minutes));
+        for (String name : List.of("live-on-ttl", "live-off-ttl", "dynamic-ttl", "live-report-ttl",
+                "reward-digest-ttl", "default-ttl", "claim-timeout", "retention")) {
+            String key = OutboxSettings.PREFIX + "." + name;
+            validators.put(key, value -> {
+                String problem = validate(value, OutboxRuntimeAppliers::duration);
+                return problem == null ? null : key + "：" + problem;
+            });
+        }
+        return validators;
     }
 
     private static String validate(String value, Function<String, ?> parse) {
@@ -65,6 +78,10 @@ public class OutboxRuntimeAppliers implements RuntimeConfigurationApplierContrib
     private static int minutes(String value) {
         return value == null ? OutboxSettings.DEFAULT_PICKUP_ALERT_MINUTES
                 : OutboxSettings.requirePickupAlertMinutes(convert(value, Integer.class, "请填写 1 至 60 分钟的整数"));
+    }
+
+    private static Duration duration(String value) {
+        return OutboxSettings.requireDuration(convert(value, Duration.class, "请填写有效时长"));
     }
 
     private static <T> T convert(String value, Class<T> type, String message) {
