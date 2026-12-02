@@ -114,7 +114,7 @@ const CHANNEL = '/config/#/push/990000000101/990000000301';
 const ALERT_GROUP = '群 · 演示群·常青（990000000302）';
 // 通道页的卡片四周留 9 像素，图宽 822，与手册里原来的图同宽
 const card = title => `__shot.up(__shot.byText(${JSON.stringify(title)}, 'h3'), '.nv-card')`;
-const settingsGroup = title => `__shot.up(__shot.byText(${JSON.stringify(title)}, '.grp-head'), '.group')`;
+const settingsGroup = id => `document.querySelector('#groups .setgrp[data-grp="${id}"]')`;
 /** 抽屉：高取抽屉头加上抽屉里全部内容 */
 const DRAWER_HEIGHT = `(() => { const d = __shot.drawer();
   return d.querySelector('.sc-drawer-head').offsetHeight + d.querySelector('.sc-drawer-body').scrollHeight; })()`;
@@ -227,13 +227,13 @@ export const SHOTS = [
       seesPrefix('匹配 3 项')],
     frame: `(() => { const page = __shot.box(document.querySelector('section.page.on'), 8);
       const top = __shot.box(document.getElementById('set-search'), 8).y;
-      const groups = [...document.querySelectorAll('#groups .group')].filter(__shot.visible);
+      const groups = [...document.querySelectorAll('#groups .setgrp')].filter(__shot.visible);
       const bottom = Math.max(...groups.map(g => __shot.box(g, 8)).map(b => b.y + b.height));
       return {x: page.x, y: top, width: page.width, height: bottom - top}; })()`,
   },
   {
     name: '10-alert-channels',
-    note: '设置页「告警」组，三张卡全部展开',
+    note: '设置页「告警」整组，三张卡全部展开',
     open: '/config/#/settings',
     steps: [sees('告警', 'button.pill'), click('告警', 'button.pill'),
       act('展开三张告警卡', `(() => { const cards = [...document.querySelectorAll('details.alcard')].filter(__shot.visible);
@@ -250,10 +250,7 @@ export const SHOTS = [
       })()`)],
     // 把页面撑到装下三张卡，避免改动条挡住邮件卡。
     stretch: 'document.documentElement.scrollHeight',
-    frame: `(() => { const group = __shot.box(${settingsGroup('告警')}, 8);
-      const first = __shot.box([...document.querySelectorAll('details.alcard')].find(__shot.visible));
-      const top = first.y - 23;
-      return {x: group.x, y: top, width: group.width, height: group.y + group.height - top}; })()`,
+    frame: `__shot.box(${settingsGroup('alert')}, 8)`,
   },
   {
     name: '11-log',
@@ -266,8 +263,9 @@ export const SHOTS = [
     name: '12-settings-push',
     note: '设置页在分组菜单里点了「推送」',
     open: '/config/#/settings',
-    steps: [sees('推送', 'button.pill'), click('推送', 'button.pill'), seesPrefix('全局推送开关')],
-    frame: 'viewport',
+    steps: [sees('推送', 'button.pill'), click('推送', 'button.pill'), seesPrefix('全局推送开关'),
+      seesPrefix('更多设置（', '#groups .setgrp[data-grp="push"] .settings-more[aria-expanded="false"]')],
+    frame: 'page',
   },
   {
     name: '15-member-home',
