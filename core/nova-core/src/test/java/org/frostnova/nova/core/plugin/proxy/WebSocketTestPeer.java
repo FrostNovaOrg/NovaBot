@@ -1,4 +1,4 @@
-package org.frostnova.nova.core.config;
+package org.frostnova.nova.core.plugin.proxy;
 
 import org.springframework.web.socket.CloseStatus;
 import org.springframework.web.socket.WebSocketMessage;

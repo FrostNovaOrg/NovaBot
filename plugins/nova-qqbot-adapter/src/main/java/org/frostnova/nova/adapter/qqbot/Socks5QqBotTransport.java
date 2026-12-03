@@ -2,11 +2,10 @@ package org.frostnova.nova.adapter.qqbot;
 
 import org.eclipse.jetty.websocket.api.Callback;
 import org.eclipse.jetty.websocket.api.Session;
-import org.frostnova.nova.core.config.RestTemplateConfig;
-import org.frostnova.nova.core.config.Socks5ConnectException;
-import org.frostnova.nova.core.config.Socks5ProxySettings;
-import org.frostnova.nova.core.config.Socks5RestTemplate;
-import org.frostnova.nova.core.config.Socks5WebSocketClient;
+import org.frostnova.nova.core.plugin.proxy.Socks5ConnectException;
+import org.frostnova.nova.core.plugin.proxy.Socks5ProxySettings;
+import org.frostnova.nova.core.plugin.proxy.Socks5RestTemplate;
+import org.frostnova.nova.core.plugin.proxy.Socks5WebSocketClient;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpMethod;
 import org.springframework.http.client.ClientHttpResponse;
@@ -150,7 +149,7 @@ final class Socks5QqBotTransport implements QqBotHttpTransport, QqBotWebSocketTr
     }
 
     private Socks5RestTemplate template(Duration timeout) {
-        Socks5RestTemplate template = RestTemplateConfig.buildProxyTemplate(proxy, connectTimeout, timeout, false);
+        Socks5RestTemplate template = Socks5RestTemplate.buildProxyTemplate(proxy, connectTimeout, timeout, false);
         template.setErrorHandler(RESPONSES_AS_IS);
         templateSetup.accept(template, timeout);
         return template;

@@ -2,8 +2,8 @@ package org.frostnova.nova.adapter.qqbot;
 
 import org.eclipse.jetty.websocket.api.Callback;
 import org.eclipse.jetty.websocket.api.Session;
-import org.frostnova.nova.core.config.Socks5ConnectException;
-import org.frostnova.nova.core.config.Socks5ProxySettings;
+import org.frostnova.nova.core.plugin.proxy.Socks5ConnectException;
+import org.frostnova.nova.core.plugin.proxy.Socks5ProxySettings;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.web.socket.CloseStatus;

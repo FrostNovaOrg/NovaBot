@@ -5,6 +5,7 @@ import lombok.Setter;
 import org.frostnova.nova.core.plugin.config.ConfigEffect;
 import org.frostnova.nova.core.plugin.config.ConfigLabel;
 import org.frostnova.nova.core.plugin.config.ConfigSummary;
+import org.frostnova.nova.core.plugin.config.NetworkTimeouts;
 
 /**
  * 网络相关配置
@@ -18,7 +19,7 @@ import org.frostnova.nova.core.plugin.config.ConfigSummary;
  */
 @Getter
 @Setter
-public class NetworkProperties {
+public class NetworkProperties implements NetworkTimeouts {
     /**
      * 网络请求连接超时时间，单位：秒。
      */

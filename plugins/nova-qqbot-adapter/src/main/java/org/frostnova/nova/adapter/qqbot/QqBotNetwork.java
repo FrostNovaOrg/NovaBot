@@ -2,10 +2,10 @@ package org.frostnova.nova.adapter.qqbot;
 
 import jakarta.annotation.PreDestroy;
 import lombok.extern.slf4j.Slf4j;
-import org.frostnova.nova.core.config.Socks5ConnectException;
-import org.frostnova.nova.core.config.Socks5ProxySettings;
 import org.frostnova.nova.core.plugin.NovaComponent;
 import org.frostnova.nova.core.plugin.health.HealthStatus;
+import org.frostnova.nova.core.plugin.proxy.Socks5ConnectException;
+import org.frostnova.nova.core.plugin.proxy.Socks5ProxySettings;
 import org.springframework.beans.factory.annotation.Autowired;
 
 import java.io.IOException;

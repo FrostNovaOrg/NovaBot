@@ -1,4 +1,4 @@
-package org.frostnova.nova.core.config;
+package org.frostnova.nova.core.plugin.proxy;
 
 import ch.qos.logback.classic.Level;
 import ch.qos.logback.classic.Logger;
@@ -42,8 +42,8 @@ import java.util.concurrent.ExecutionException;
 import java.util.concurrent.TimeUnit;
 
 import static java.nio.charset.StandardCharsets.UTF_8;
-import static org.frostnova.nova.core.config.MemorySocks5Peer.assertPossiblyDelivered;
-import static org.frostnova.nova.core.config.Socks5ConnectException.Stage.*;
+import static org.frostnova.nova.core.plugin.proxy.MemorySocks5Peer.assertPossiblyDelivered;
+import static org.frostnova.nova.core.plugin.proxy.Socks5ConnectException.Stage.*;
 import static org.junit.jupiter.api.Assertions.*;
 
 class Socks5ExchangeTest {
@@ -224,7 +224,7 @@ class Socks5ExchangeTest {
     @DisplayName("禁止跳转的主模板和限时模板都交还首个 307，不重发带授权的 POST")
     void noRedirectReturnsFirstResponseWithoutReplayingCredentials(boolean timed) throws Exception {
         var settings = new Socks5ProxySettings(PROXY, 1080, null, null);
-        try (var root = RestTemplateConfig.buildProxyTemplate(settings, TIMEOUT, TIMEOUT, false)) {
+        try (var root = Socks5RestTemplate.buildProxyTemplate(settings, TIMEOUT, TIMEOUT, false)) {
             var template = timed ? root.withTimeout(TIMEOUT.minusSeconds(1)) : root;
             // 在公开入口建出的池上替换 TCP，子模板也要使用它自己的池。
             var peer = new MemoryProxy();

@@ -1,4 +1,4 @@
-package org.frostnova.nova.core.config;
+package org.frostnova.nova.core.plugin.proxy;
 
 import org.eclipse.jetty.util.ExceptionUtil;
 import org.springframework.http.client.JettyClientHttpRequestFactory;
@@ -39,11 +39,26 @@ public final class Socks5RestTemplate extends RestTemplate implements AutoClosea
         getInterceptors().add(new ProxyRedirects(client, readTimeout, followRedirects));
     }
 
+    /**
+     * 经指定 SOCKS5 代理发送请求。连接限时与整次请求的读限时均至少为一毫秒。
+     * 返回的模板可直接传给 HttpUtil，由调用方在停用时关闭。
+     */
+    public static Socks5RestTemplate buildProxyTemplate(Socks5ProxySettings proxy,
+                                                       Duration connectTimeout, Duration readTimeout) {
+        return buildProxyTemplate(proxy, connectTimeout, readTimeout, true);
+    }
+
+    /** followRedirects 为 false 时，调用方直接收到原站的跳转响应。 */
+    public static Socks5RestTemplate buildProxyTemplate(Socks5ProxySettings proxy, Duration connectTimeout,
+                                                       Duration readTimeout, boolean followRedirects) {
+        return new Socks5RestTemplate(new Socks5HttpClient(proxy), connectTimeout, readTimeout, followRedirects);
+    }
+
     /** 为限时取图复用同一代理下的独立连接池，随主模板关闭。 */
     public synchronized RestTemplate withTimeout(Duration timeout) {
         if (closed) throw new IllegalStateException("SOCKS5 client is closed");
         return timedTemplates.computeIfAbsent(timeout,
-                t -> RestTemplateConfig.buildProxyTemplate(client.settings, t, t, followRedirects));
+                t -> buildProxyTemplate(client.settings, t, t, followRedirects));
     }
 
     @Override

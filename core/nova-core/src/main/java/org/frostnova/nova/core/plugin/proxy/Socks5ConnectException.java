@@ -1,4 +1,4 @@
-package org.frostnova.nova.core.config;
+package org.frostnova.nova.core.plugin.proxy;
 
 import java.net.ConnectException;
 import java.net.SocketTimeoutException;

@@ -1,4 +1,4 @@
-package org.frostnova.nova.core.config;
+package org.frostnova.nova.core.plugin.proxy;
 
 import org.eclipse.jetty.client.HttpClient;
 import org.eclipse.jetty.io.ByteArrayEndPoint;

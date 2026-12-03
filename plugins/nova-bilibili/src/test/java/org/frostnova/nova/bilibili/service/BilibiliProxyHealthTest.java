@@ -8,13 +8,12 @@ import org.frostnova.nova.bilibili.health.BilibiliRiskHealthProbe;
 import org.frostnova.nova.bilibili.health.BilibiliRiskMetrics;
 import org.frostnova.nova.bilibili.model.Cookies;
 import org.frostnova.nova.bilibili.util.BilibiliApiUtil;
-import org.frostnova.nova.core.config.Socks5ConnectException;
 import org.frostnova.nova.core.event.live.common.LiveOnEvent;
 import org.frostnova.nova.core.model.LiveStreamerInfo;
+import org.frostnova.nova.core.plugin.config.NetworkTimeouts;
 import org.frostnova.nova.core.plugin.data.LiveDataService;
 import org.frostnova.nova.core.plugin.health.HealthStatus;
-import org.frostnova.nova.core.properties.LogProperties;
-import org.frostnova.nova.core.properties.NetworkProperties;
+import org.frostnova.nova.core.plugin.proxy.Socks5ConnectException;
 import org.frostnova.nova.core.service.live.LiveRoomInfoHistory;
 import org.frostnova.nova.core.util.HttpUtil;
 import org.junit.jupiter.api.Test;
@@ -106,10 +105,13 @@ class BilibiliProxyHealthTest {
         proxy.setEnabled(true);
         proxy.setHost("proxy.example.invalid");
         proxy.setPort("1080");
-        BilibiliNetworkClients network = spy(new BilibiliNetworkClients(
-                properties, new NetworkProperties(), http, null, new LogProperties()));
+        var timeouts = mock(NetworkTimeouts.class);
+        when(timeouts.getConnectTimeout()).thenReturn(10);
+        when(timeouts.getReadTimeout()).thenReturn(60);
+        var direct = mock(HttpUtil.class);
+        when(direct.withRestTemplate(any())).thenReturn(http);
+        var network = new BilibiliNetworkClients(properties, timeouts, direct);
         try {
-            doReturn(http).when(network).http();
             BilibiliApiUtil listener = new BilibiliApiUtil(properties, metrics, network);
             BilibiliApiUtil speaker = new BilibiliApiUtil(properties, new BilibiliRiskMetrics(), network);
             speaker.setCookies(new Cookies("speaker-session", "speaker-token", "speaker-device"));

@@ -4,7 +4,7 @@ import org.frostnova.nova.bilibili.service.BilibiliDynamicService;
 import org.frostnova.nova.core.plugin.console.RuntimeConfigurationApplierContributor;
 import org.frostnova.nova.core.plugin.NovaComponent;
 import lombok.extern.slf4j.Slf4j;
-import org.frostnova.nova.core.config.Socks5ProxySettings;
+import org.frostnova.nova.core.plugin.proxy.Socks5ProxySettings;
 import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.convert.ApplicationConversionService;

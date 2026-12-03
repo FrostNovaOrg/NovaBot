@@ -1,4 +1,4 @@
-package org.frostnova.nova.core.config;
+package org.frostnova.nova.core.plugin.proxy;
 
 import com.sun.net.httpserver.HttpExchange;
 import com.sun.net.httpserver.HttpServer;
@@ -21,7 +21,7 @@ import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
 
 import static java.nio.charset.StandardCharsets.UTF_8;
-import static org.frostnova.nova.core.config.Socks5ConnectException.Stage.*;
+import static org.frostnova.nova.core.plugin.proxy.Socks5ConnectException.Stage.*;
 import static org.junit.jupiter.api.Assertions.*;
 
 class Socks5ProxyLoopbackTest {
@@ -158,7 +158,7 @@ class Socks5ProxyLoopbackTest {
 
     @Test
     void readDeadlineExpiresWhileOriginIsSilent() throws Exception {
-        try (var proxy = proxy(Map.of(), 0); var template = RestTemplateConfig.buildProxyTemplate(
+        try (var proxy = proxy(Map.of(), 0); var template = Socks5RestTemplate.buildProxyTemplate(
                 new Socks5ProxySettings("127.0.0.1", proxy.port(), null, null), TIMEOUT, Duration.ofSeconds(2))) {
             assertThrows(ResourceAccessException.class, () -> template.getForObject(REMOTE + "/slow", String.class));
             assertEquals(1, requests.size());
@@ -172,7 +172,7 @@ class Socks5ProxyLoopbackTest {
     }
 
     private Socks5RestTemplate template(int port, String user, String password) {
-        return RestTemplateConfig.buildProxyTemplate(new Socks5ProxySettings("127.0.0.1", port, user, password),
+        return Socks5RestTemplate.buildProxyTemplate(new Socks5ProxySettings("127.0.0.1", port, user, password),
                 TIMEOUT, TIMEOUT);
     }
 }
