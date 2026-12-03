@@ -4,6 +4,7 @@ import org.frostnova.nova.bilibili.model.BilibiliLiveMetric;
 import org.frostnova.nova.bilibili.health.BilibiliRiskMetrics;
 import org.frostnova.nova.bilibili.model.Room;
 import org.frostnova.nova.bilibili.util.BilibiliApiUtil;
+import org.frostnova.nova.bilibili.util.BilibiliApiUtil.CountResult;
 import org.frostnova.nova.core.config.NovaCoreProperties;
 import org.frostnova.nova.core.event.live.common.LiveOnEvent;
 import org.frostnova.nova.core.model.LiveStreamerInfo;
@@ -17,7 +18,6 @@ import org.junit.jupiter.api.Test;
 
 import java.util.List;
 import java.time.Duration;
-import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -55,9 +55,9 @@ class BilibiliRoomStatsSnapshotterTest {
     @BeforeEach
     void setUp() {
         api = mock(BilibiliApiUtil.class);
-        when(api.getFansCount(anyLong())).thenReturn(Optional.of(243L));
-        when(api.getFansMedalCount(anyLong())).thenReturn(Optional.of(36));
-        when(api.getGuardCount(anyLong(), anyLong())).thenReturn(Optional.of(3));
+        when(api.readFansCount(anyLong())).thenReturn(new CountResult<>(243L, false));
+        when(api.readFansMedalCount(anyLong())).thenReturn(new CountResult<>(36, false));
+        when(api.readGuardCount(anyLong(), anyLong())).thenReturn(new CountResult<>(3, false));
 
         when(api.getLiveInfoByRoomId(anyLong())).thenReturn(new Room(1, null, "早八人的自习室", null));
 
@@ -70,9 +70,9 @@ class BilibiliRoomStatsSnapshotterTest {
     @Test
     @DisplayName("有快照项取不到时应记入风控指标，而不是悄悄少一项")
     void recordsSnapshotMissing() {
-        // 大航海端点若被平台下线，getGuardCount 返回空，调用方直接跳过，
+        // 大航海端点若被平台下线，取数结果为空，调用方直接跳过，
         // 报告里那张卡整个消失、数值不会变成 0 —— 这种静默降级必须能被自动发现
-        when(api.getGuardCount(anyLong(), anyLong())).thenReturn(Optional.empty());
+        when(api.readGuardCount(anyLong(), anyLong())).thenReturn(new CountResult<>(null, false));
 
         snapshotter.onLiveOn(event(false));
 
@@ -125,7 +125,7 @@ class BilibiliRoomStatsSnapshotterTest {
     @DisplayName("断线重连不应改写快照，否则涨幅基准会在直播中途挪位")
     void reconnectKeepsOriginalSnapshot() {
         snapshotter.onLiveOn(event(false));
-        when(api.getFansCount(anyLong())).thenReturn(Optional.of(999L));
+        when(api.readFansCount(anyLong())).thenReturn(new CountResult<>(999L, false));
 
         snapshotter.onLiveOn(event(true));
 
@@ -135,7 +135,7 @@ class BilibiliRoomStatsSnapshotterTest {
     @Test
     @DisplayName("单个接口取不到时其余仍应记下")
     void partialFailureStillRecordsOthers() {
-        when(api.getFansMedalCount(anyLong())).thenReturn(Optional.empty());
+        when(api.readFansMedalCount(anyLong())).thenReturn(new CountResult<>(null, false));
 
         snapshotter.onLiveOn(event(false));
 
@@ -148,7 +148,7 @@ class BilibiliRoomStatsSnapshotterTest {
     void skipsGuardWithoutRoomId() {
         snapshotter.onLiveOn(new LiveOnEvent(PLATFORM, new LiveStreamerInfo(UID, "测试主播", null)));
 
-        verify(api, never()).getGuardCount(anyLong(), anyLong());
+        verify(api, never()).readGuardCount(anyLong(), anyLong());
         assertEquals(243.0, liveDataService.getLiveMetric(PLATFORM, UID, BilibiliLiveMetric.FANS_AT_START));
     }
 
@@ -159,7 +159,7 @@ class BilibiliRoomStatsSnapshotterTest {
 
         snapshotter.onLiveOn(event);
 
-        verify(api, never()).getFansCount(anyLong());
+        verify(api, never()).readFansCount(anyLong());
     }
 
     private LiveOnEvent event(boolean reconnect) {
