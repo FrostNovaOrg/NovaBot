@@ -112,21 +112,26 @@ public class BilibiliNetworkClients {
     /** 从 HTTP 或 WebSocket 的异常链提取故障环节，不向控制台传递原始异常。 */
     public HealthStatus proxyFailure(Throwable error) {
         if (proxySocket == null) return configurationProblem;
+        Socks5ConnectException failure = findProxyFailure(error);
+        if (failure == null) return null;
+        String timeout = failure.isTimedOut() ? "（超时）" : "";
+        return switch (failure.getStage()) {
+            case PROXY_CONNECT -> HealthStatus.down("连不上代理 " + endpoint + timeout,
+                    "请检查代理主机和端口，并确认 NovaBot 能连到代理服务。", "unreachable");
+            case PROXY_AUTHENTICATION -> HealthStatus.down(failure.isTimedOut() ? "等待代理认证超时" : "代理拒绝了用户名或口令",
+                    "请核对代理的认证方式、用户名和口令，修改设置后重启。", "unreachable");
+            case TARGET_CONNECT -> HealthStatus.down("代理连不上 B 站目标" + timeout,
+                    "请检查代理服务器能否解析并连接 B 站目标域名。", "unreachable");
+            case TARGET_TLS -> HealthStatus.down("经代理与 B 站的 TLS 握手失败" + timeout,
+                    "请检查代理出口的网络、系统时间和目标证书。", "unreachable");
+            case WAITING_FOR_CONNECTION -> HealthStatus.down(failure.isTimedOut() ? "等待代理连接超时" : "等待代理连接失败",
+                    "请检查代理的响应速度和并发连接数。", "unreachable");
+        };
+    }
+
+    public static Socks5ConnectException findProxyFailure(Throwable error) {
         for (Throwable cause = error; cause != null; cause = cause.getCause()) {
-            if (!(cause instanceof Socks5ConnectException failure)) continue;
-            String timeout = failure.isTimedOut() ? "（超时）" : "";
-            return switch (failure.getStage()) {
-                case PROXY_CONNECT -> HealthStatus.down("连不上代理 " + endpoint + timeout,
-                        "请检查代理主机和端口，并确认 NovaBot 能连到代理服务。", "unreachable");
-                case PROXY_AUTHENTICATION -> HealthStatus.down(failure.isTimedOut() ? "等待代理认证超时" : "代理拒绝了用户名或口令",
-                        "请核对代理的认证方式、用户名和口令，修改设置后重启。", "unreachable");
-                case TARGET_CONNECT -> HealthStatus.down("代理连不上 B 站目标" + timeout,
-                        "请检查代理服务器能否解析并连接 B 站目标域名。", "unreachable");
-                case TARGET_TLS -> HealthStatus.down("经代理与 B 站的 TLS 握手失败" + timeout,
-                        "请检查代理出口的网络、系统时间和目标证书。", "unreachable");
-                case WAITING_FOR_CONNECTION -> HealthStatus.down(failure.isTimedOut() ? "等待代理连接超时" : "等待代理连接失败",
-                        "请检查代理的响应速度和并发连接数。", "unreachable");
-            };
+            if (cause instanceof Socks5ConnectException failure) return failure;
         }
         return null;
     }

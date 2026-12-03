@@ -503,7 +503,7 @@ public class BilibiliApiUtil {
         return network.configurationProblem();
     }
 
-    /** 只登记本账号的登录、复检与续期请求，取图和另一账号的成功不能清除这里的故障。 */
+    /** 由本账号的登录、复检与续期请求登记代理故障。 */
     private <T> T loginRequest(Supplier<T> request) {
         try {
             T result = request.get();
@@ -513,6 +513,14 @@ public class BilibiliApiUtil {
             loginProxyProblem = network.proxyFailure(e);
             throw e;
         }
+    }
+
+    /** 本账号的接口收到回包即可确认代理可用。取图的目标不同，发言账号持有自己的接口实例。 */
+    private JSONObject apiResponse(JSONObject response) {
+        if (response != null) {
+            loginProxyProblem = null;
+        }
+        return response;
     }
 
     /**
@@ -992,7 +1000,7 @@ public class BilibiliApiUtil {
     private JSONObject doRequest(String url, String method, Map<String, String> headers, Map<String, Object> params) {
         try {
             if ("POST".equalsIgnoreCase(method)) {
-                return network.http().postJsonAsForm(url, headers, params == null ? Map.of() : params);
+                return apiResponse(network.http().postJsonAsForm(url, headers, params == null ? Map.of() : params));
             }
 
             String target = url;
@@ -1001,7 +1009,7 @@ public class BilibiliApiUtil {
                 target = url + BilibiliWbiUtil.sign(params, sign.getImgKey(), sign.getSubKey());
             }
 
-            return network.http().getJson(target, headers);
+            return apiResponse(network.http().getJson(target, headers));
         } catch (Exception e) {
             recordHttpStatus(url, e);
             if (httpStatus(e) == 412) {
@@ -1223,7 +1231,7 @@ public class BilibiliApiUtil {
 
         try {
             String ticketUrl = BilibiliTicketUtil.buildTicketUrl(cookies.getBiliJct());
-            JSONObject ticket = extractData(network.http().postJsonWithHeaders(ticketUrl, headers), ticketUrl);
+            JSONObject ticket = extractData(apiResponse(network.http().postJsonWithHeaders(ticketUrl, headers)), ticketUrl);
             sign.setTicket(ticket.getString("ticket"));
             sign.setTicketExpires(ticket.getInteger("created_at") == null || ticket.getInteger("ttl") == null
                     ? (int) (Instant.now().getEpochSecond() + 259200)
@@ -1241,7 +1249,7 @@ public class BilibiliApiUtil {
 
         if (StringUtil.isBlank(sign.getImgKey()) || StringUtil.isBlank(sign.getSubKey())) {
             try {
-                JSONObject navData = network.http().getJson(NAV_API, headers).getJSONObject("data");
+                JSONObject navData = apiResponse(network.http().getJson(NAV_API, headers)).getJSONObject("data");
                 noteUnknownTopKeys(NAV_API, navData);
                 JSONObject wbi = navData.getJSONObject("wbi_img");
                 sign.setImgKey(BilibiliWbiUtil.extractKey(wbi.getString("img_url")));
@@ -1271,7 +1279,7 @@ public class BilibiliApiUtil {
         headers.put("Referer", MAIN_SITE);
 
         try {
-            JSONObject finger = extractData(network.http().getJson(FINGER_SPI_API, headers), FINGER_SPI_API);
+            JSONObject finger = extractData(apiResponse(network.http().getJson(FINGER_SPI_API, headers)), FINGER_SPI_API);
             String b3 = finger.getString("b_3");
             String b4 = finger.getString("b_4");
             if (StringUtil.isNotBlank(b3)) {
@@ -1282,7 +1290,7 @@ public class BilibiliApiUtil {
             log.debug("指纹接口获取设备标识失败, 退回旧接口: {}", e.getMessage());
         }
 
-        return extractData(network.http().getJson(BUVID_API, headers), BUVID_API).getString("buvid");
+        return extractData(apiResponse(network.http().getJson(BUVID_API, headers)), BUVID_API).getString("buvid");
     }
 
     /**
@@ -1696,11 +1704,8 @@ public class BilibiliApiUtil {
             return fetchLoginUid();
         } catch (Exception e) {
             log.debug("获取登录账号 uid 失败: {}", e.getMessage());
-            // 未登录走业务码（ResponseCodeException），不记；其余异常记进 LOGIN_UID_FAILURE，
-            // 否则网络故障与健康态在这句日志里永远分不开。取不到账号身份不是消息解析出了问题，不记 PARSE_FAILURE
-            if (riskMetrics != null && !(e instanceof ResponseCodeException)) {
-                riskMetrics.record(BilibiliRiskMetrics.Kind.LOGIN_UID_FAILURE,
-                        "MY_INFO_API:exception:" + e.getClass().getSimpleName());
+            if (!(e instanceof ResponseCodeException)) {
+                recordLoginUidFailure("MY_INFO_API:exception:" + e.getClass().getSimpleName(), e);
             }
             return null;
         }
@@ -1709,13 +1714,12 @@ public class BilibiliApiUtil {
     /**
      * 记一笔「获取登录账号失败」
      * <p>
-     * 口径与 {@link #getLoginUid()} 一致：只有「这次没问到答案」才记，明确未登录不记。
-     * 启动时验证保存的凭据走的是不吞异常的 {@link #fetchLoginUid()}，网络或接口异常时
-     * 凭据按「暂未确认」保留——那条路上同样没问到答案，这笔账不该因为换了条路就漏记。
+     * 获取 uid 和启动时验证保存的凭据都用这个口径：没问到答案时记数，代理故障由登录自检报告。
      * @param detail 记账明细，以端点名开头，与 {@link #getLoginUid()} 里的写法一致
+     * @param failure 请求失败的异常，接口未返回身份时为空
      */
-    public void recordLoginUidFailure(String detail) {
-        if (riskMetrics != null) {
+    public void recordLoginUidFailure(String detail, Throwable failure) {
+        if (riskMetrics != null && BilibiliNetworkClients.findProxyFailure(failure) == null) {
             riskMetrics.record(BilibiliRiskMetrics.Kind.LOGIN_UID_FAILURE, detail);
         }
     }
@@ -1856,12 +1860,12 @@ public class BilibiliApiUtil {
      * @return 粉丝数，取不到时为空
      */
     public Optional<Long> getFansCount(@NonNull Long uid) {
-        try {
-            return Optional.ofNullable(requestBilibiliApi(MASTER_INFO_API + uid).getLong("follower_num"));
-        } catch (Exception e) {
-            log.debug("获取 uid {} 的粉丝数失败: {}", uid, e.getMessage());
-            return Optional.empty();
-        }
+        return Optional.ofNullable(readFansCount(uid).value());
+    }
+
+    public CountResult<Long> readFansCount(@NonNull Long uid) {
+        return readCount(() -> requestBilibiliApi(MASTER_INFO_API + uid).getLong("follower_num"),
+                "获取 uid {} 的粉丝数失败: {}", uid);
     }
 
     /**
@@ -1870,12 +1874,12 @@ public class BilibiliApiUtil {
      * @return 粉丝团人数，取不到时为空
      */
     public Optional<Integer> getFansMedalCount(@NonNull Long uid) {
-        try {
-            return Optional.ofNullable(requestBilibiliApi(FANS_MEDAL_RANK_API + uid).getInteger("num"));
-        } catch (Exception e) {
-            log.debug("获取 uid {} 的粉丝团人数失败: {}", uid, e.getMessage());
-            return Optional.empty();
-        }
+        return Optional.ofNullable(readFansMedalCount(uid).value());
+    }
+
+    public CountResult<Integer> readFansMedalCount(@NonNull Long uid) {
+        return readCount(() -> requestBilibiliApi(FANS_MEDAL_RANK_API + uid).getInteger("num"),
+                "获取 uid {} 的粉丝团人数失败: {}", uid);
     }
 
     /**
@@ -1885,12 +1889,27 @@ public class BilibiliApiUtil {
      * @return 大航海人数，取不到时为空
      */
     public Optional<Integer> getGuardCount(@NonNull Long roomId, @NonNull Long uid) {
+        return Optional.ofNullable(readGuardCount(roomId, uid).value());
+    }
+
+    public CountResult<Integer> readGuardCount(@NonNull Long roomId, @NonNull Long uid) {
+        return readCount(() -> {
+            JSONObject info = requestBilibiliApi(GUARD_LIST_API + "&roomid=" + roomId + "&ruid=" + uid)
+                    .getJSONObject("info");
+            return info == null ? null : info.getInteger("num");
+        }, "获取直播间 {} 的大航海人数失败: {}", roomId);
+    }
+
+    /** 人数取不到时 value 为空，开播快照据此区分代理故障和其他缺项。 */
+    public record CountResult<T extends Number>(T value, boolean proxyFailure) {
+    }
+
+    private <T extends Number> CountResult<T> readCount(Supplier<T> request, String logMessage, Long id) {
         try {
-            JSONObject data = requestBilibiliApi(GUARD_LIST_API + "&roomid=" + roomId + "&ruid=" + uid);
-            return Optional.ofNullable(data.getJSONObject("info")).map(info -> info.getInteger("num"));
+            return new CountResult<>(request.get(), false);
         } catch (Exception e) {
-            log.debug("获取直播间 {} 的大航海人数失败: {}", roomId, e.getMessage());
-            return Optional.empty();
+            log.debug(logMessage, id, e.getMessage());
+            return new CountResult<>(null, BilibiliNetworkClients.findProxyFailure(e) != null);
         }
     }
 
@@ -2371,8 +2390,8 @@ public class BilibiliApiUtil {
         try {
             String payload = intervalSeconds + "|" + roomId + "|1|0";
             String hb = Base64.getEncoder().encodeToString(payload.getBytes(StandardCharsets.UTF_8));
-            network.http().getJson(LIVE_HEARTBEAT_API + URLEncoder.encode(hb, StandardCharsets.UTF_8),
-                    getBilibiliHeaders());
+            apiResponse(network.http().getJson(LIVE_HEARTBEAT_API + URLEncoder.encode(hb, StandardCharsets.UTF_8),
+                    getBilibiliHeaders()));
             // 取用为空：整路不记未知顶层键，避免观看心跳按拍累加
         } catch (Exception e) {
             log.debug("上报直播间 {} 观看心跳失败: {}", roomId, e.getMessage());

@@ -69,55 +69,39 @@ public class BilibiliRoomStatsSnapshotter {
         String platform = event.getPlatform();
         Long uid = source.getUid();
 
-        // 三个接口各自失败互不影响：拿到几项就记几项，报告里只展示记到的那几项。
-        // 但「少记了一项」必须被发现——它的表现是报告里那张卡整个消失，数值不会变成 0，
-        // 按数值告警永远不会触发，所以这里按「应记 N 项、实记 M 项」计数
-        int expected = 0;
-        int recorded = 0;
+        // 各项独立取数，报告只展示拿到的快照。风控读数只统计代理故障以外的缺项。
         List<String> missing = new ArrayList<>();
-
-        expected++;
-        if (api.getFansCount(uid).map(fans -> {
-            liveDataService.setLiveMetric(platform, uid, BilibiliLiveMetric.FANS_AT_START, fans);
-            return true;
-        }).orElse(false)) {
-            recorded++;
-        } else {
-            missing.add("粉丝数");
-        }
-
-        expected++;
-        if (api.getFansMedalCount(uid).map(medal -> {
-            liveDataService.setLiveMetric(platform, uid, BilibiliLiveMetric.FANS_MEDAL_AT_START, medal);
-            return true;
-        }).orElse(false)) {
-            recorded++;
-        } else {
-            missing.add("粉丝团");
-        }
+        int recorded = recordCount(platform, uid, BilibiliLiveMetric.FANS_AT_START,
+                api.readFansCount(uid), "粉丝数", missing);
+        recorded += recordCount(platform, uid, BilibiliLiveMetric.FANS_MEDAL_AT_START,
+                api.readFansMedalCount(uid), "粉丝团", missing);
 
         if (source.getRoomId() != null) {
-            expected++;
-            if (api.getGuardCount(source.getRoomId(), uid).map(guard -> {
-                liveDataService.setLiveMetric(platform, uid, BilibiliLiveMetric.GUARD_AT_START, guard);
-                return true;
-            }).orElse(false)) {
-                recorded++;
-            } else {
-                missing.add("大航海");
-            }
-
+            recorded += recordCount(platform, uid, BilibiliLiveMetric.GUARD_AT_START,
+                    api.readGuardCount(source.getRoomId(), uid), "大航海", missing);
             recordInitialTitle(platform, uid, source, event.getTimestamp());
         }
 
-        if (recorded < expected) {
+        if (!missing.isEmpty()) {
             riskMetrics.record(BilibiliRiskMetrics.Kind.SNAPSHOT_MISSING,
                     String.format("%s 开播快照应记 %d 项、实记 %d 项，缺 %s",
-                            source.getUname(), expected, recorded, String.join("、", missing)));
-            log.warn("{} 开播快照缺失 {} 项: {}", source.getUname(), expected - recorded, String.join("、", missing));
+                            source.getUname(), recorded + missing.size(), recorded, String.join("、", missing)));
+            log.warn("{} 开播快照缺失 {} 项: {}", source.getUname(), missing.size(), String.join("、", missing));
         } else {
             log.debug("已记录 {} 开播时的粉丝与大航海快照（{} 项）", source.getUname(), recorded);
         }
+    }
+
+    private int recordCount(String platform, Long uid, String metric, BilibiliApiUtil.CountResult<?> result,
+                            String name, List<String> missing) {
+        if (result.value() != null) {
+            liveDataService.setLiveMetric(platform, uid, metric, result.value().doubleValue());
+            return 1;
+        }
+        if (!result.proxyFailure()) {
+            missing.add(name);
+        }
+        return 0;
     }
 
     /**

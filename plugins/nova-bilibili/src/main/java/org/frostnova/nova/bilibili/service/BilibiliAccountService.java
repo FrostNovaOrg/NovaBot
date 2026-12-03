@@ -679,10 +679,10 @@ public class BilibiliAccountService {
                 }
 
                 // 接口通了却没给出账号身份，与网络故障一样属于「这次没问到答案」
-                return proceedWithUnverifiedCredentials("接口未返回账号身份");
+                return proceedWithUnverifiedCredentials("接口未返回账号身份", null);
             } catch (ResponseCodeException e) {
                 if (e.getCode() != BilibiliApiUtil.CODE_NOT_LOGGED_IN) {
-                    return proceedWithUnverifiedCredentials("接口返回未预期的错误代码 " + e.getCode());
+                    return proceedWithUnverifiedCredentials("接口返回未预期的错误代码 " + e.getCode(), e);
                 }
 
                 log.warn("{}保存的登录凭据已失效, 需要重新扫码登录", prefix);
@@ -690,7 +690,7 @@ public class BilibiliAccountService {
                 return loginByQrCode();
             } catch (Exception e) {
                 return proceedWithUnverifiedCredentials(
-                        "接口调用失败(" + e.getClass().getSimpleName() + "): " + e.getMessage());
+                        "接口调用失败(" + e.getClass().getSimpleName() + "): " + e.getMessage(), e);
             }
         }
 
@@ -735,18 +735,18 @@ public class BilibiliAccountService {
                 logCredentialCapability(api.getCookies());
                 return SavedLogin.LOGGED_IN;
             }
-            proceedWithUnverifiedCredentials("接口未返回账号身份");
+            proceedWithUnverifiedCredentials("接口未返回账号身份", null);
             return SavedLogin.UNVERIFIED;
         } catch (ResponseCodeException e) {
             if (e.getCode() != BilibiliApiUtil.CODE_NOT_LOGGED_IN) {
-                proceedWithUnverifiedCredentials("接口返回未预期的错误代码 " + e.getCode());
+                proceedWithUnverifiedCredentials("接口返回未预期的错误代码 " + e.getCode(), e);
                 return SavedLogin.UNVERIFIED;
             }
             this.lastVerifiedAt = Instant.now();
             log.warn("{}保存的登录凭据已失效, 需要重新扫码登录", prefix);
             return SavedLogin.EXPIRED;
         } catch (Exception e) {
-            proceedWithUnverifiedCredentials("接口调用失败(" + e.getClass().getSimpleName() + "): " + e.getMessage());
+            proceedWithUnverifiedCredentials("接口调用失败(" + e.getClass().getSimpleName() + "): " + e.getMessage(), e);
             return SavedLogin.UNVERIFIED;
         }
     }
@@ -780,14 +780,13 @@ public class BilibiliAccountService {
      * 就先留着，按已登录启动。网络恢复后由补问或定期复检给出真实结论，届时若确已失效，自会按
      * 既有告警提示重新扫码。uid 此时未知，首次确认成功后补上。
      * @param reason 验证未成的原因，写进日志
+     * @param failure 验证异常，接口未返回身份时为空
      * @return 恒为 true——按已登录继续
      */
-    private boolean proceedWithUnverifiedCredentials(String reason) {
+    private boolean proceedWithUnverifiedCredentials(String reason, Throwable failure) {
         this.loggedIn = true;
         log.warn("{}暂时无法验证保存的登录凭据（{}）, 已保留凭据并按已登录启动, 网络恢复后会自动确认", prefix, reason);
-        // 这次验证同样没问到答案，照旧在「获取登录账号失败」计一笔，口径与 getLoginUid 相同：
-        // 只有明确未登录不记，而那一档走的是转扫码那条路，到不了这里
-        api.recordLoginUidFailure("MY_INFO_API:unverified:" + reason);
+        api.recordLoginUidFailure("MY_INFO_API:unverified:" + reason, failure);
         logCredentialCapability(api.getCookies());
         return true;
     }
