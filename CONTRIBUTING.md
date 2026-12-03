@@ -52,7 +52,8 @@ mvn -Pinstall test
 
 ## 更新日志
 
-有使用者可见的改动时，在 `changelog.d/<类>/<英文小写短名>.md` 放一两句说明，不加开头的 `- `。
+有使用者可见的改动时，在 `changelog.d/<类>/<短名>.md` 放一两句说明，不加开头的 `- `。
+短名用英文小写字母、数字和连字符，各段以单个连字符分隔。
 类为 `added`、`changed`、`fixed`、`security`；具体用法见[碎片说明](changelog.d/README.md)。
 发版前运行 `tools/release/set-version.sh VER`，统一版本号并合并碎片，再将改动提交、合进主线。
 
