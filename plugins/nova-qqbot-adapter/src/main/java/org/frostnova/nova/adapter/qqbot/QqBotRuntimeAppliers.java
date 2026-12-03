@@ -1,8 +1,8 @@
 package org.frostnova.nova.adapter.qqbot;
 
-import org.frostnova.nova.core.config.Socks5ProxySettings;
 import org.frostnova.nova.core.plugin.NovaComponent;
 import org.frostnova.nova.core.plugin.console.RuntimeConfigurationApplierContributor;
+import org.frostnova.nova.core.plugin.proxy.Socks5ProxySettings;
 
 import java.util.LinkedHashMap;
 import java.util.Map;

@@ -2,11 +2,11 @@ package org.frostnova.nova.adapter.qqbot;
 
 import com.alibaba.fastjson2.JSONObject;
 import com.sun.net.httpserver.HttpServer;
-import org.frostnova.nova.core.config.MemorySocks5Peer;
 import org.frostnova.nova.core.config.NovaCoreProperties;
-import org.frostnova.nova.core.config.Socks5ConnectException;
-import org.frostnova.nova.core.config.Socks5RestTemplate;
 import org.frostnova.nova.core.plugin.health.HealthStatus;
+import org.frostnova.nova.core.plugin.proxy.MemorySocks5Peer;
+import org.frostnova.nova.core.plugin.proxy.Socks5ConnectException;
+import org.frostnova.nova.core.plugin.proxy.Socks5RestTemplate;
 import org.frostnova.nova.core.secret.SecretStore;
 import org.frostnova.nova.core.service.push.NovaSenderService;
 import org.frostnova.nova.core.util.MessageImageAddressPolicy;
@@ -55,6 +55,8 @@ import java.util.concurrent.atomic.AtomicReference;
 import static java.nio.charset.StandardCharsets.US_ASCII;
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.mockConstruction;
+import static org.mockito.Mockito.mockingDetails;
 import static org.mockito.Mockito.when;
 
 /**
@@ -224,6 +226,25 @@ class QqBotProxyNetworkTest {
         assertTrue(output.getAll().contains("QQ 官方机器人经 SOCKS5 代理 127.0.0.1:1 访问开放平台（使用账号认证）"),
                 "启用时应在启动日志里写明经哪个代理");
         assertFalse(output.getAll().contains(PASSWORD), "代理口令进了日志");
+    }
+
+    @Test
+    void proxyConnectFailureNeverCallsDirectTransport() throws Exception {
+        try (var direct = mockConstruction(JdkQqBotHttpTransport.class)) {
+            runner(proxy("gateway", "1080", "", "")).run(context -> {
+                var network = context.getBean(QqBotNetwork.class);
+                var proxy = (Socks5QqBotTransport) ReflectionTestUtils.getField(network, "proxy");
+                var stage = Socks5ConnectException.Stage.PROXY_CONNECT;
+                failConnection(apiClient(proxy), stage, QqBotHttpTransport.ORIGIN.getHost(), () -> assertAll(
+                        () -> assertEquals(stage, assertThrows(Socks5ConnectException.class,
+                                () -> network.send("GET", QqBotHttpTransport.ORIGIN, Map.of(), null)).getStage()),
+                        () -> {
+                            int directCalls = direct.constructed().stream()
+                                    .mapToInt(transport -> mockingDetails(transport).getInvocations().size()).sum();
+                            assertEquals(0, directCalls, "代理连接失败后调用了直连传输");
+                        }));
+            });
+        }
     }
 
     @Test

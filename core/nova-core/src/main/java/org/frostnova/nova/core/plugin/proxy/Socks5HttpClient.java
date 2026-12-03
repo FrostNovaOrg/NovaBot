@@ -1,4 +1,4 @@
-package org.frostnova.nova.core.config;
+package org.frostnova.nova.core.plugin.proxy;
 
 import ch.qos.logback.classic.Level;
 import ch.qos.logback.classic.Logger;
@@ -24,7 +24,7 @@ import org.eclipse.jetty.io.WriteFlusher;
 import org.eclipse.jetty.io.ssl.SslConnection;
 import org.eclipse.jetty.io.ssl.SslHandshakeListener;
 import org.eclipse.jetty.util.Promise;
-import org.frostnova.nova.core.config.Socks5ConnectException.Stage;
+import org.frostnova.nova.core.plugin.proxy.Socks5ConnectException.Stage;
 import org.slf4j.LoggerFactory;
 import org.slf4j.Marker;
 

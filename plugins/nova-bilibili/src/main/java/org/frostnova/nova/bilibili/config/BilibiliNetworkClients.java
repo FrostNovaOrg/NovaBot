@@ -3,19 +3,15 @@ package org.frostnova.nova.bilibili.config;
 import jakarta.annotation.PreDestroy;
 import lombok.extern.slf4j.Slf4j;
 import org.frostnova.nova.bilibili.exception.NetworkException;
-import org.frostnova.nova.core.config.RestTemplateConfig;
-import org.frostnova.nova.core.config.Socks5ConnectException;
-import org.frostnova.nova.core.config.Socks5ProxySettings;
-import org.frostnova.nova.core.config.Socks5RestTemplate;
-import org.frostnova.nova.core.config.Socks5WebSocketClient;
 import org.frostnova.nova.core.plugin.NovaComponent;
+import org.frostnova.nova.core.plugin.config.NetworkTimeouts;
 import org.frostnova.nova.core.plugin.health.HealthStatus;
-import org.frostnova.nova.core.properties.LogProperties;
-import org.frostnova.nova.core.properties.NetworkProperties;
+import org.frostnova.nova.core.plugin.proxy.Socks5ConnectException;
+import org.frostnova.nova.core.plugin.proxy.Socks5ProxySettings;
+import org.frostnova.nova.core.plugin.proxy.Socks5RestTemplate;
+import org.frostnova.nova.core.plugin.proxy.Socks5WebSocketClient;
 import org.frostnova.nova.core.util.HttpUtil;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.beans.factory.annotation.Qualifier;
-import org.springframework.scheduling.concurrent.ThreadPoolTaskExecutor;
 import org.springframework.util.function.SingletonSupplier;
 import org.springframework.web.socket.client.WebSocketClient;
 import org.springframework.web.socket.client.standard.StandardWebSocketClient;
@@ -38,9 +34,8 @@ public class BilibiliNetworkClients {
     private final HealthStatus configurationProblem;
 
     @Autowired
-    public BilibiliNetworkClients(NovaBilibiliProperties bilibili, NetworkProperties network, HttpUtil direct,
-                                  @Qualifier("networkThreadPool") ThreadPoolTaskExecutor executor,
-                                  LogProperties logging) throws Exception {
+    public BilibiliNetworkClients(NovaBilibiliProperties bilibili, NetworkTimeouts timeouts, HttpUtil direct)
+            throws Exception {
         var config = bilibili.getNetwork().getProxy();
         Socks5ProxySettings proxy = settings(config);
         configurationProblem = config.isEnabled() && proxy == null ? INVALID : null;
@@ -54,8 +49,8 @@ public class BilibiliNetworkClients {
 
         String host = proxy.host();
         endpoint = (host.contains(":") && !host.startsWith("[") ? "[" + host + "]" : host) + ":" + proxy.port();
-        Duration connect = Duration.ofSeconds(network.getConnectTimeout());
-        proxyTemplate = RestTemplateConfig.buildProxyTemplate(proxy, connect, Duration.ofSeconds(network.getReadTimeout()));
+        Duration connect = Duration.ofSeconds(timeouts.getConnectTimeout());
+        proxyTemplate = Socks5RestTemplate.buildProxyTemplate(proxy, connect, Duration.ofSeconds(timeouts.getReadTimeout()));
         try {
             proxySocket = new Socks5WebSocketClient(proxy, connect);
         } catch (Exception startupFailure) {
@@ -66,7 +61,7 @@ public class BilibiliNetworkClients {
             }
             throw startupFailure;
         }
-        http = new HttpUtil(executor, proxyTemplate, logging);
+        http = direct.withRestTemplate(proxyTemplate);
         log.info("B 站经 SOCKS5 代理 {}（{}）", endpoint, proxy.username() == null ? "免认证" : "使用账号认证");
     }
 

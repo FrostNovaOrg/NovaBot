@@ -155,8 +155,8 @@
                                 <include>org/frostnova/nova/core/config/ui/ConfigUiControllerFixture.class</include>
                                 <include>org/frostnova/nova/core/config/ui/ConfigUiControllerFixture$*.class</include>
                                 <include>org/frostnova/nova/core/config/ui/ConfigurationFileServiceFixture.class</include>
-                                <include>org/frostnova/nova/core/config/FakeSocks5Proxy*.class</include>
-                                <include>org/frostnova/nova/core/config/MemorySocks5Peer.class</include>
+                                <include>org/frostnova/nova/core/plugin/proxy/FakeSocks5Proxy*.class</include>
+                                <include>org/frostnova/nova/core/plugin/proxy/MemorySocks5Peer.class</include>
                                 <include>org/frostnova/nova/core/alert/LoopbackPort.class</include>
                                 <include>org/frostnova/nova/core/alert/LoopbackPort$*.class</include>
                             </includes>

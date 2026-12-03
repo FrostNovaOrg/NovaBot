@@ -1,4 +1,4 @@
-package org.frostnova.nova.core.config;
+package org.frostnova.nova.core.plugin.proxy;
 
 import lombok.experimental.Delegate;
 import org.eclipse.jetty.client.Origin;
@@ -7,7 +7,7 @@ import org.eclipse.jetty.io.EndPoint;
 import org.eclipse.jetty.io.ssl.SslConnection;
 import org.eclipse.jetty.util.Callback;
 import org.eclipse.jetty.util.Promise;
-import org.frostnova.nova.core.config.Socks5ConnectException.Stage;
+import org.frostnova.nova.core.plugin.proxy.Socks5ConnectException.Stage;
 
 import java.io.IOException;
 import java.nio.ByteBuffer;

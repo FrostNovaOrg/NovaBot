@@ -1,4 +1,4 @@
-package org.frostnova.nova.core.config;
+package org.frostnova.nova.core.plugin.proxy;
 
 import org.eclipse.jetty.client.ProxyAuthenticationProtocolHandler;
 import org.eclipse.jetty.client.Request;

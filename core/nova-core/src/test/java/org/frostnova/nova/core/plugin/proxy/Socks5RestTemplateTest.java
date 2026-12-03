@@ -1,5 +1,6 @@
-package org.frostnova.nova.core.config;
+package org.frostnova.nova.core.plugin.proxy;
 
+import org.frostnova.nova.core.config.RestTemplateConfig;
 import org.frostnova.nova.core.properties.LogProperties;
 import org.frostnova.nova.core.util.HttpUtil;
 import org.junit.jupiter.api.Test;
@@ -67,7 +68,7 @@ class Socks5RestTemplateTest {
 
     @Test
     void passesCallerEncodingAndDecodesBothFormats() throws Exception {
-        try (var client = RestTemplateConfig.buildProxyTemplate(
+        try (var client = Socks5RestTemplate.buildProxyTemplate(
                 new Socks5ProxySettings("localhost", 1080, null, ""), TIMEOUT, TIMEOUT)) {
             var server = MockRestServiceServer.bindTo(client).build();
             var headers = new HttpHeaders();
@@ -101,7 +102,7 @@ class Socks5RestTemplateTest {
     @Test
     void timedHttpUtilReadsUseTheOwnedProxyPool() throws Exception {
         var settings = new Socks5ProxySettings("localhost", 1080, null, null);
-        var root = RestTemplateConfig.buildProxyTemplate(settings, TIMEOUT, TIMEOUT);
+        var root = Socks5RestTemplate.buildProxyTemplate(settings, TIMEOUT, TIMEOUT);
         Duration shorter = Duration.ofSeconds(1);
         var timed = root.withTimeout(shorter);
         try (root) {

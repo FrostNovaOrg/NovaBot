@@ -3,7 +3,7 @@ package org.frostnova.nova.core.util;
 import com.alibaba.fastjson2.JSON;
 import com.alibaba.fastjson2.JSONObject;
 import org.frostnova.nova.core.config.RestTemplateConfig;
-import org.frostnova.nova.core.config.Socks5RestTemplate;
+import org.frostnova.nova.core.plugin.proxy.Socks5RestTemplate;
 import org.frostnova.nova.core.properties.LogProperties;
 import lombok.extern.slf4j.Slf4j;
 import org.slf4j.Logger;
@@ -62,6 +62,11 @@ public class HttpUtil {
         this.executor = executor;
         this.restTemplate = restTemplate;
         this.logConfig = logConfig;
+    }
+
+    /** 用指定模板新建请求工具，沿用当前线程池和日志设置。 */
+    public HttpUtil withRestTemplate(RestTemplate template) {
+        return new HttpUtil(executor, template, logConfig);
     }
 
     /**

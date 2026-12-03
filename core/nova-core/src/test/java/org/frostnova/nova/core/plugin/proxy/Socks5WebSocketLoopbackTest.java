@@ -1,4 +1,4 @@
-package org.frostnova.nova.core.config;
+package org.frostnova.nova.core.plugin.proxy;
 
 import com.sun.net.httpserver.HttpServer;
 import org.frostnova.nova.core.alert.LoopbackPort;
@@ -13,7 +13,7 @@ import java.util.concurrent.atomic.AtomicInteger;
 
 import static java.nio.charset.StandardCharsets.US_ASCII;
 import static java.util.concurrent.TimeUnit.SECONDS;
-import static org.frostnova.nova.core.config.WebSocketTestPeer.*;
+import static org.frostnova.nova.core.plugin.proxy.WebSocketTestPeer.*;
 import static org.junit.jupiter.api.Assertions.*;
 
 class Socks5WebSocketLoopbackTest {

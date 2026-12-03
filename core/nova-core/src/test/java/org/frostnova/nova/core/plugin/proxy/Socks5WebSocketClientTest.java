@@ -1,4 +1,4 @@
-package org.frostnova.nova.core.config;
+package org.frostnova.nova.core.plugin.proxy;
 
 import ch.qos.logback.classic.Level;
 import ch.qos.logback.classic.Logger;
@@ -41,8 +41,8 @@ import java.util.concurrent.LinkedBlockingQueue;
 import static java.nio.charset.StandardCharsets.US_ASCII;
 import static java.nio.charset.StandardCharsets.UTF_8;
 import static java.util.concurrent.TimeUnit.SECONDS;
-import static org.frostnova.nova.core.config.Socks5ConnectException.Stage.*;
-import static org.frostnova.nova.core.config.WebSocketTestPeer.*;
+import static org.frostnova.nova.core.plugin.proxy.Socks5ConnectException.Stage.*;
+import static org.frostnova.nova.core.plugin.proxy.WebSocketTestPeer.*;
 import static org.junit.jupiter.api.Assertions.*;
 
 class Socks5WebSocketClientTest {

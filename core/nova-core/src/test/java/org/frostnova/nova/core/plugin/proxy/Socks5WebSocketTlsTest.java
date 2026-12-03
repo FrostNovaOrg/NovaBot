@@ -1,4 +1,4 @@
-package org.frostnova.nova.core.config;
+package org.frostnova.nova.core.plugin.proxy;
 
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.DisplayName;
@@ -29,7 +29,7 @@ import java.util.concurrent.ExecutionException;
 
 import static java.nio.charset.StandardCharsets.US_ASCII;
 import static java.util.concurrent.TimeUnit.SECONDS;
-import static org.frostnova.nova.core.config.WebSocketTestPeer.*;
+import static org.frostnova.nova.core.plugin.proxy.WebSocketTestPeer.*;
 import static org.junit.jupiter.api.Assertions.*;
 
 class Socks5WebSocketTlsTest {

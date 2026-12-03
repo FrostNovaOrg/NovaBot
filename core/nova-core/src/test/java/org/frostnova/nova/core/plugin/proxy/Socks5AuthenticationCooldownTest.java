@@ -1,4 +1,4 @@
-package org.frostnova.nova.core.config;
+package org.frostnova.nova.core.plugin.proxy;
 
 import org.eclipse.jetty.client.HttpClient;
 import org.eclipse.jetty.io.Transport;
@@ -27,7 +27,7 @@ import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.AtomicLong;
 
 import static java.util.concurrent.TimeUnit.SECONDS;
-import static org.frostnova.nova.core.config.Socks5ConnectException.Stage.*;
+import static org.frostnova.nova.core.plugin.proxy.Socks5ConnectException.Stage.*;
 import static org.junit.jupiter.api.Assertions.*;
 
 @ExtendWith(OutputCaptureExtension.class)
@@ -51,7 +51,7 @@ class Socks5AuthenticationCooldownTest {
         int authentications = 0;
         for (int i = 0; i < 12; i++) {
             var peer = rejectingPeer();
-            try (var template = RestTemplateConfig.buildProxyTemplate(PROXY, TIMEOUT, TIMEOUT)) {
+            try (var template = Socks5RestTemplate.buildProxyTemplate(PROXY, TIMEOUT, TIMEOUT)) {
                 peer.install((HttpClient) ReflectionTestUtils.getField(template, "client"));
                 var failure = failedRequest(template);
                 assertEquals(PROXY_AUTHENTICATION, failure.getStage());
@@ -71,7 +71,7 @@ class Socks5AuthenticationCooldownTest {
     void cooledWebSocketNeverDialsProxyOrOrigin() throws Exception {
         var peer = rejectingPeer();
         String message;
-        try (var template = RestTemplateConfig.buildProxyTemplate(PROXY, TIMEOUT, TIMEOUT)) {
+        try (var template = Socks5RestTemplate.buildProxyTemplate(PROXY, TIMEOUT, TIMEOUT)) {
             peer.install((HttpClient) ReflectionTestUtils.getField(template, "client"));
             message = failedRequest(template).getMessage();
         }
