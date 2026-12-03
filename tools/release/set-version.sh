@@ -50,7 +50,8 @@ if [ -d changelog.d ]; then
       added|changed|fixed|security) ;;
       *) fail "碎片目录不认识：${fragment}（只认 added、changed、fixed、security）";;
     esac
-    [[ "$fragment" =~ ^changelog\.d/(added|changed|fixed|security)/[a-z]+(-[a-z]+)*\.md$ ]] || fail "碎片路径须为 changelog.d/<类>/<英文小写加连字符>.md：${fragment}"
+    [[ "$fragment" =~ ^changelog\.d/(added|changed|fixed|security)/[a-z0-9]+(-[a-z0-9]+)*\.md$ ]] ||
+      fail "碎片路径须为 changelog.d/<类>/<短名>.md（短名用英文小写字母、数字和连字符，各段以单个连字符分隔）：${fragment}"
     [ -f "$fragment" ] && [ ! -L "$fragment" ] || fail "碎片须为普通文件：${fragment}"
     LC_ALL=C grep -q '[^[:space:]]' "$fragment" || fail "碎片为空：${fragment}"
     fragments+=("$fragment")
