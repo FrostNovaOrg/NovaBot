@@ -296,7 +296,6 @@ public class LiveDetailArchive implements SmartLifecycle {
                         StandardCharsets.UTF_8, StandardOpenOption.CREATE, StandardOpenOption.APPEND);
                 count.incrementAndGet();
             } catch (IOException | UncheckedIOException e) {
-                lineCounts.remove(path.toString());
                 log.debug("留档事件流水失败: {}", e.getMessage());
             }
         }
