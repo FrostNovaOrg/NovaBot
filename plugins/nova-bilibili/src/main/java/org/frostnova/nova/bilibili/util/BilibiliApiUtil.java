@@ -2043,7 +2043,8 @@ public class BilibiliApiUtil {
         }
         long score = item.getLong("score") == null ? 0L : item.getLong("score");
         GuardMedal medal = uinfo == null ? null : parseMedal(uinfo.getJSONObject("medal"));
-        return new GuardMember(uid, name == null ? "" : name, level, score, medal);
+        Integer accompanyDays = GuardAccompanyDays.parse(item.get("accompany"));
+        return new GuardMember(uid, name == null ? "" : name, level, score, medal, accompanyDays);
     }
 
     /**

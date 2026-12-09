@@ -16,6 +16,7 @@ import org.frostnova.nova.bilibili.model.BilibiliUserInfo;
 import org.frostnova.nova.bilibili.model.FansMedal;
 import org.frostnova.nova.bilibili.model.Guard;
 import org.frostnova.nova.bilibili.protocol.BilibiliProtobufReader;
+import org.frostnova.nova.bilibili.util.GuardAccompanyDays;
 import org.frostnova.nova.core.event.live.NovaBaseLiveEvent;
 import org.frostnova.nova.core.event.live.common.MembershipEvent;
 import org.frostnova.nova.core.event.live.common.PkBattleEvent;
@@ -69,11 +70,6 @@ public class BilibiliEventParser {
      * 不限长的话可能跨过整句话去匹配到后面某个不相干的数字。
      */
     private static final Pattern COMPANION_DAYS = Pattern.compile("陪伴[^0-9]{0,30}?第\\s*([0-9]{1,6})\\s*天");
-
-    /**
-     * 陪伴天数的合理上限，超出即认为匹配错了位置。按平台自身年龄留足余量
-     */
-    private static final int MAX_COMPANION_DAYS = 36500;
 
     /**
      * 已播报过的红包，键为 {@code lot_id}，值为首次见到的时刻
@@ -2131,9 +2127,7 @@ public class BilibiliEventParser {
         }
 
         try {
-            int days = Integer.parseInt(matcher.group(1));
-            // 上限按平台自身年龄留足余量。超出说明多半匹配到了别的数字
-            return days > 0 && days <= MAX_COMPANION_DAYS ? days : null;
+            return GuardAccompanyDays.parse(Integer.parseInt(matcher.group(1)));
         } catch (NumberFormatException e) {
             return null;
         }
