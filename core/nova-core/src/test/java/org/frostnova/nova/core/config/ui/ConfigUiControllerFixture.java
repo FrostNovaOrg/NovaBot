@@ -257,7 +257,8 @@ public final class ConfigUiControllerFixture {
         return new ConfigUiPageController(
                 emptyProvider(ConsolePageProvider.class),
                 emptyProvider(ConsoleVocabulary.class),
-                buildProperties);
+                buildProperties,
+                properties);
     }
 
     public ConfigUiDatasourceController buildDatasource() {

@@ -109,6 +109,8 @@ class CoreSettingsSaveTest {
             change("novabot.core.config-ui.allow-ips", "127.0.0.1/32\n10.0.0.0/8", List.of("127.0.0.1/32", "10.0.0.0/8")),
             // 多开了组：设置页先问一句，答应了才写（见 ASKS_FIRST）
             change("novabot.core.config-ui.api-any-source-groups", "outbox\nreport", List.of("outbox", "report")),
+            change("novabot.core.config-ui.nav-links", " 服务首页 | https://example.invalid/ \n服务状态|http://status.example.invalid",
+                    List.of("服务首页|https://example.invalid/", "服务状态|http://status.example.invalid")),
             change("novabot.core.config-ui.auth.session-hours", "24", 24),
             change("novabot.core.config-ui.auth.idle-hours", "2", 2),
             change("novabot.core.config-ui.auth.max-failures", "3", 3),

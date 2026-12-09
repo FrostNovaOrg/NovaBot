@@ -15,6 +15,7 @@ import org.frostnova.nova.core.properties.LogProperties;
 import org.frostnova.nova.core.properties.NetworkProperties;
 import org.frostnova.nova.core.properties.NetworkThreadProperties;
 import jakarta.annotation.PostConstruct;
+import lombok.AccessLevel;
 import lombok.Getter;
 import lombok.Setter;
 import lombok.extern.slf4j.Slf4j;
@@ -168,6 +169,31 @@ public class NovaCoreProperties {
         @ConfigLevel(ConfigLevel.Level.ADVANCED)
         @ConfigSummary("支持 IP 与 CIDR 网段；默认仅允许本机。")
         private volatile List<String> allowIps = new ArrayList<>(List.of("127.0.0.1/32", "::1/128"));
+
+        /**
+         * 导航末尾的外部链接，每行一个「名字|地址」，最多 8 条，登录后可见。
+         */
+        @ConfigEffect(ConfigEffect.Effect.IMMEDIATE)
+        @ConfigLabel("控制台导航链接")
+        @ConfigLevel(ConfigLevel.Level.ADVANCED)
+        @ConfigSummary("每行「名字|地址」，最多 8 条。名字 1–16 字，HTTP 或 HTTPS 地址限 512 字符，不含用户名或密码。"
+                + "中文域名请填转换后的 xn-- 形式。保存后刷新控制台。")
+        private List<String> navLinks = List.of();
+
+        @Getter(AccessLevel.NONE)
+        @Setter(AccessLevel.NONE)
+        private volatile List<ConfigUiNavLink> publishedNavLinks = List.of();
+
+        public void setNavLinks(List<String> rows) {
+            List<String> snapshot = Collections.unmodifiableList(new ArrayList<>(rows));
+            List<ConfigUiNavLink> links = ConfigUiNavLink.fromConfig(snapshot);
+            navLinks = snapshot;
+            publishedNavLinks = links;
+        }
+
+        public List<ConfigUiNavLink> navigationLinks() {
+            return publishedNavLinks;
+        }
 
         /**
          * 对任何来源地址开放的程序接口组，每行一个组名（如 outbox）；默认为空，每组程序接口都只许本机上的程序调。开放后仍须有效的访问令牌与范围。

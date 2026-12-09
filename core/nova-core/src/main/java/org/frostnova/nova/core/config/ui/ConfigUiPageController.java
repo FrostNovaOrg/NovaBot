@@ -4,6 +4,7 @@ import com.alibaba.fastjson2.JSONArray;
 import com.alibaba.fastjson2.JSONObject;
 import jakarta.servlet.http.HttpServletRequest;
 import lombok.extern.slf4j.Slf4j;
+import org.frostnova.nova.core.config.NovaCoreProperties;
 import org.frostnova.nova.core.config.ui.page.ConsolePages;
 import org.frostnova.nova.core.config.ui.vocab.ConsoleVocabularies;
 import org.frostnova.nova.core.plugin.console.ConsolePageProvider;
@@ -90,6 +91,8 @@ public class ConfigUiPageController {
      */
     private final ObjectProvider<BuildProperties> buildProperties;
 
+    private final NovaCoreProperties properties;
+
     /** 未经打包直接运行时，每次启动使用独立的资源地址。 */
     private final String developmentAssetVersion = UUID.randomUUID().toString();
 
@@ -101,10 +104,12 @@ public class ConfigUiPageController {
 
     public ConfigUiPageController(ObjectProvider<ConsolePageProvider> pageProviders,
                                   ObjectProvider<ConsoleVocabulary> vocabProviders,
-                                  ObjectProvider<BuildProperties> buildProperties) {
+                                  ObjectProvider<BuildProperties> buildProperties,
+                                  NovaCoreProperties properties) {
         this.pageProviders = pageProviders;
         this.vocabProviders = vocabProviders;
         this.buildProperties = buildProperties;
+        this.properties = properties;
     }
 
     /**
@@ -266,6 +271,11 @@ public class ConfigUiPageController {
         }
 
         result.put("pages", pages);
+        JSONArray navLinks = new JSONArray();
+        for (var link : properties.getConfigUi().navigationLinks()) {
+            navLinks.add(JSONObject.of("name", link.name(), "url", link.url()));
+        }
+        result.put("navLinks", navLinks);
         if (ConfigUiAccess.memberAccount() != null) {
             List<String> accessible = new ArrayList<>(List.of("home"));
             for (Object value : pages) {

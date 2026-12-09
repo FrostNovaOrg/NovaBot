@@ -46,6 +46,7 @@ novabot.core.config-ui.auth.totp-secret|java.lang.String||二次验证密钥（T
 novabot.core.config-ui.auth.totp|java.lang.Boolean|true|是否要求二次验证。默认要求；只有密码的面板开到公网时，安全完全押在一个密码上。改完立即生效。
 novabot.core.config-ui.backup-keep|java.lang.Integer|10|配置文件备份保留份数，单位：份，默认 10，可填 1 到 100；保存配置时自动另留带时间的备份，超出份数删最旧的。改完立即生效。
 novabot.core.config-ui.enabled|java.lang.Boolean|true|是否启用配置界面。
+novabot.core.config-ui.nav-links|java.util.List<java.lang.String>|[]|导航末尾的外部链接，每行一个「名字|地址」，最多 8 条，登录后可见。
 novabot.core.config-ui.oidc.client-id|java.lang.String||在账户中心登记的客户端 ID。
 novabot.core.config-ui.oidc.client-secret|java.lang.String||客户端密钥；按机密字段保存和遮掩，仅用于 client_secret_basic。
 novabot.core.config-ui.oidc.enabled|java.lang.Boolean|false|是否启用外部账户中心客户端；不改变现有管理员登录方式。
