@@ -229,26 +229,28 @@ public class BilibiliLiveStatsAggregator {
      */
     @EventListener(BilibiliPaidGiftEvent.class)
     public void onPaidGift(BilibiliPaidGiftEvent event) {
-        if (!accepts(event)) { return; }
+        boolean withinCutoff = accepts(event);
         double value = Optional.ofNullable(event.getValue()).orElse(0.0);
         // 取不到实扣时回退到到手价值，而不是当作 0：把「不知道」记成「没花钱」会让营收凭空少一截
         double charged = Optional.ofNullable(event.getCharged()).orElse(value);
 
-        increment(event, BilibiliLiveMetric.GIFT_VALUE, value);
-        increment(event, BilibiliLiveMetric.GIFT_PAID, charged);
-        // 计分表记金额而非次数：礼物排行榜比的是送了多少，而人数仍是表的大小。
-        // 记到手价值而不是实扣——与 GIFT_VALUE 同口径，卡片与榜单必须能相加对上，
-        // 理由与背包礼物那个反例见 BilibiliLiveMetric.GIFT_USERS
-        scoreUser(event, BilibiliLiveMetric.GIFT_USERS, event.getSender(), value);
-        // 分人流水与礼物分表同一次调用一并写入，金额同源（见 REVENUE_USERS 的注释）
-        scoreUser(event, BilibiliLiveMetric.REVENUE_USERS, event.getSender(), value);
         var gift = event.getGiftInfo();
-        recordEvent(event, "gift", eventFields(event.getSender(),
+        if (withinCutoff) {
+            increment(event, BilibiliLiveMetric.GIFT_VALUE, value);
+            increment(event, BilibiliLiveMetric.GIFT_PAID, charged);
+            // 计分表记金额而非次数：礼物排行榜比的是送了多少，而人数仍是表的大小。
+            // 记到手价值而不是实扣——与 GIFT_VALUE 同口径，卡片与榜单必须能相加对上，
+            // 理由与背包礼物那个反例见 BilibiliLiveMetric.GIFT_USERS
+            scoreUser(event, BilibiliLiveMetric.GIFT_USERS, event.getSender(), value);
+            // 分人流水与礼物分表同一次调用一并写入，金额同源（见 REVENUE_USERS 的注释）
+            scoreUser(event, BilibiliLiveMetric.REVENUE_USERS, event.getSender(), value);
+            recordReceivedGift(event, gift);
+        }
+        recordEvent(event, withinCutoff, "gift", eventFields(event.getSender(),
                 "gid", gift == null ? null : gift.getId(),
                 "gn", gift == null ? null : gift.getName(),
                 "n", gift == null ? null : gift.getCount(),
                 "val", value, "pay", charged, "bag", event.isFromBag()));
-        recordReceivedGift(event, gift);
     }
 
     /**
@@ -289,7 +291,7 @@ public class BilibiliLiveStatsAggregator {
      */
     @EventListener(BilibiliRandomGiftEvent.class)
     public void onRandomGift(BilibiliRandomGiftEvent event) {
-        if (!accepts(event)) { return; }
+        boolean withinCutoff = accepts(event);
         int count = Optional.ofNullable(event.getRandomGiftInfo())
                 .map(gift -> Optional.ofNullable(gift.getCount()).orElse(1))
                 .orElse(1);
@@ -297,24 +299,26 @@ public class BilibiliLiveStatsAggregator {
         double price = Optional.ofNullable(event.getPrice()).orElse(0.0);
         double charged = Optional.ofNullable(event.getCharged()).orElse(price);
 
-        increment(event, BilibiliLiveMetric.BOX_COUNT, count);
-        increment(event, BilibiliLiveMetric.BOX_PROFIT, value - price);
-        increment(event, BilibiliLiveMetric.GIFT_VALUE, value);
-        increment(event, BilibiliLiveMetric.GIFT_PAID, charged);
-        scoreUser(event, BilibiliLiveMetric.GIFT_USERS, event.getSender(), value);
-        scoreUser(event, BilibiliLiveMetric.BOX_USERS, event.getSender(), count);
-        scoreUser(event, BilibiliLiveMetric.BOX_PROFIT_USERS, event.getSender(), value - price);
-        // 盲盒的流水按开出物价值计（与 GIFT_VALUE 同口径），与上面礼物分表同一次调用一并写入
-        scoreUser(event, BilibiliLiveMetric.REVENUE_USERS, event.getSender(), value);
         var box = event.getRandomGiftInfo();
         var gift = event.getGiftInfo();
-        recordEvent(event, "box", eventFields(event.getSender(),
+        if (withinCutoff) {
+            increment(event, BilibiliLiveMetric.BOX_COUNT, count);
+            increment(event, BilibiliLiveMetric.BOX_PROFIT, value - price);
+            increment(event, BilibiliLiveMetric.GIFT_VALUE, value);
+            increment(event, BilibiliLiveMetric.GIFT_PAID, charged);
+            scoreUser(event, BilibiliLiveMetric.GIFT_USERS, event.getSender(), value);
+            scoreUser(event, BilibiliLiveMetric.BOX_USERS, event.getSender(), count);
+            scoreUser(event, BilibiliLiveMetric.BOX_PROFIT_USERS, event.getSender(), value - price);
+            // 盲盒的流水按开出物价值计（与 GIFT_VALUE 同口径），与上面礼物分表同一次调用一并写入
+            scoreUser(event, BilibiliLiveMetric.REVENUE_USERS, event.getSender(), value);
+            recordReceivedGift(event, gift);
+        }
+        recordEvent(event, withinCutoff, "box", eventFields(event.getSender(),
                 "bn", box == null ? null : box.getName(), "bp", price,
                 "gid", gift == null ? null : gift.getId(),
                 "gn", gift == null ? null : gift.getName(),
                 "n", gift == null ? null : gift.getCount(),
                 "val", value, "pft", value - price));
-        recordReceivedGift(event, gift);
     }
 
     /**
@@ -348,14 +352,7 @@ public class BilibiliLiveStatsAggregator {
      */
     @EventListener(BilibiliCaptainEvent.class)
     public void onCaptain(BilibiliCaptainEvent event) {
-        if (!accepts(event)) { return; }
-        increment(event, BilibiliLiveMetric.CAPTAIN_COUNT, 1);
-        increment(event, BilibiliLiveMetric.GUARD_VALUE, Optional.ofNullable(event.getValue()).orElse(0.0));
-        scoreUser(event, BilibiliLiveMetric.GUARD_USERS, event.getSender(), 1);
-        scoreUser(event, BilibiliLiveMetric.REVENUE_USERS, event.getSender(),
-                Optional.ofNullable(event.getValue()).orElse(0.0));
-        countGuardOperate(event, event.getOperateType());
-        recordGuard(event, 3, event.getOperateType());
+        recordGuard(event, 3, event.getOperateType(), BilibiliLiveMetric.CAPTAIN_COUNT);
     }
 
     /**
@@ -363,14 +360,7 @@ public class BilibiliLiveStatsAggregator {
      */
     @EventListener(BilibiliCommanderEvent.class)
     public void onCommander(BilibiliCommanderEvent event) {
-        if (!accepts(event)) { return; }
-        increment(event, BilibiliLiveMetric.COMMANDER_COUNT, 1);
-        increment(event, BilibiliLiveMetric.GUARD_VALUE, Optional.ofNullable(event.getValue()).orElse(0.0));
-        scoreUser(event, BilibiliLiveMetric.GUARD_USERS, event.getSender(), 1);
-        scoreUser(event, BilibiliLiveMetric.REVENUE_USERS, event.getSender(),
-                Optional.ofNullable(event.getValue()).orElse(0.0));
-        countGuardOperate(event, event.getOperateType());
-        recordGuard(event, 2, event.getOperateType());
+        recordGuard(event, 2, event.getOperateType(), BilibiliLiveMetric.COMMANDER_COUNT);
     }
 
     /**
@@ -378,14 +368,7 @@ public class BilibiliLiveStatsAggregator {
      */
     @EventListener(BilibiliGovernorEvent.class)
     public void onGovernor(BilibiliGovernorEvent event) {
-        if (!accepts(event)) { return; }
-        increment(event, BilibiliLiveMetric.GOVERNOR_COUNT, 1);
-        increment(event, BilibiliLiveMetric.GUARD_VALUE, Optional.ofNullable(event.getValue()).orElse(0.0));
-        scoreUser(event, BilibiliLiveMetric.GUARD_USERS, event.getSender(), 1);
-        scoreUser(event, BilibiliLiveMetric.REVENUE_USERS, event.getSender(),
-                Optional.ofNullable(event.getValue()).orElse(0.0));
-        countGuardOperate(event, event.getOperateType());
-        recordGuard(event, 1, event.getOperateType());
+        recordGuard(event, 1, event.getOperateType(), BilibiliLiveMetric.GOVERNOR_COUNT);
     }
 
     /**
@@ -735,14 +718,17 @@ public class BilibiliLiveStatsAggregator {
                 type, recovered, value));
     }
 
-    /** 与 {@link #recordDanmu} 同守卫：无开播时刻即不留。 */
     private void recordEvent(NovaBaseLiveEvent event, String type, Map<String, Object> fields) {
+        recordEvent(event, true, type, fields);
+    }
+
+    private void recordEvent(NovaBaseLiveEvent event, boolean withinCutoff, String type, Map<String, Object> fields) {
         if (event.getSource() == null || event.getSource().getUid() == null) {
             return;
         }
         Long uid = event.getSource().getUid();
-        liveDataService.getLiveStartTime(event.getPlatform(), uid).ifPresent(start ->
-                details.appendEvent(event.getPlatform(), uid, start, event.getTimestamp(), type, fields));
+        Optional<Long> start = withinCutoff ? liveDataService.getLiveStartTime(event.getPlatform(), uid) : Optional.empty();
+        details.appendEvent(event.getPlatform(), uid, start, event.getTimestamp(), type, fields);
     }
 
     /**
@@ -750,9 +736,18 @@ public class BilibiliLiveStatsAggregator {
      *                    不写中文显示字——日后读档按码判，显示字改了不影响旧档；
      *                    旧档里没有这一字段的行，读的时候当「未知」
      */
-    private void recordGuard(MembershipEvent event, int level, GuardOperateType operateType) {
+    private void recordGuard(MembershipEvent event, int level, GuardOperateType operateType, String countMetric) {
+        boolean withinCutoff = accepts(event);
+        if (withinCutoff) {
+            double value = Optional.ofNullable(event.getValue()).orElse(0.0);
+            increment(event, countMetric, 1);
+            increment(event, BilibiliLiveMetric.GUARD_VALUE, value);
+            scoreUser(event, BilibiliLiveMetric.GUARD_USERS, event.getSender(), 1);
+            scoreUser(event, BilibiliLiveMetric.REVENUE_USERS, event.getSender(), value);
+            countGuardOperate(event, operateType);
+        }
         int op = operateType == null ? GuardOperateType.UNKNOWN.getCode() : operateType.getCode();
-        recordEvent(event, "guard", eventFields(event.getSender(),
+        recordEvent(event, withinCutoff, "guard", eventFields(event.getSender(),
                 "lv", level, "ot", op, "n", event.getCount(), "u", event.getUnit(),
                 "days", event.getCompanionDays(), "val", event.getValue(),
                 "pay", Optional.ofNullable(event.getCharged()).orElse(event.getValue())));

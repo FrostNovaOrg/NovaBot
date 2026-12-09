@@ -53,7 +53,9 @@ import java.util.Map;
 import java.util.function.Function;
 import java.util.stream.Stream;
 
+import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.junit.jupiter.api.Assertions.fail;
@@ -1061,6 +1063,87 @@ class BilibiliLiveStatsAggregatorTest {
         if (!red.isEmpty()) {
             fail(red.size() + " 问红：" + String.join("；", red));
         }
+    }
+
+    @Test
+    void guardRenewalBetweenSessionsKeepsTheSameFields() throws Exception {
+        Instant at = Instant.parse("2026-08-10T12:00:00Z");
+        long start = at.minusSeconds(60).toEpochMilli();
+        long uid = STREAMER.getUid();
+        liveDataService.setLiveStartTime(PLATFORM, uid, start);
+        aggregator.onCaptain(renewal(at));
+        Path session = dir.resolve("details/" + PLATFORM + "-" + uid + "-" + start + "/events.jsonl");
+        byte[] before = Files.readAllBytes(session);
+        String guard = Files.readAllLines(session).get(0);
+        JSONObject fields = JSON.parseObject(guard);
+        assertEquals(91, fields.getIntValue("days"));
+        assertEquals(3, fields.getIntValue("n"));
+        assertEquals("月", fields.getString("u"));
+        assertEquals(2, fields.getIntValue("ot"));
+        assertFalse(Files.exists(dir.resolve("offair")));
+
+        var history = new LiveRoomInfoHistory(new NovaStateStore(properties));
+        new LiveSessionDetailArchiver(liveDataService, history, details)
+                .store(PLATFORM, STREAMER, start, at.toEpochMilli(), 60, Map.of(), Map.of(), Long.MAX_VALUE);
+        Instant after = at.plusSeconds(30);
+        aggregator.onCaptain(renewal(after));
+        aggregator.onFollow(new BilibiliFollowEvent(STREAMER, user(2L), at));
+        assertArrayEquals(before, Files.readAllBytes(session));
+        Path day = dir.resolve("offair/" + PLATFORM + "-" + uid + "/2026-08-10.jsonl");
+        assertTrue(Files.isRegularFile(day), "封存后的续费应留在当天文件");
+        String laterGuard = guard.replace(Long.toString(at.toEpochMilli()), Long.toString(after.toEpochMilli()));
+        assertEquals(List.of(laterGuard), Files.readAllLines(day));
+
+        details.reopen(PLATFORM, uid, start);
+        aggregator.onCaptain(renewal(after));
+        assertEquals(List.of(guard, laterGuard), Files.readAllLines(session));
+        assertEquals(List.of(laterGuard), Files.readAllLines(day));
+    }
+
+    private BilibiliCaptainEvent renewal(Instant at) {
+        var renewal = new BilibiliCaptainEvent(STREAMER, user(1L), 138.0, 3, "月", at);
+        renewal.setOperateType(GuardOperateType.RENEWAL);
+        renewal.setCompanionDays(91);
+        renewal.setCharged(388.0);
+        return renewal;
+    }
+
+    @Test
+    void purchasesWithoutStartOrAfterCutoffUseTheirUtcDates() throws Exception {
+        Instant midnight = Instant.parse("2026-08-11T00:00:00Z");
+        long uid = STREAMER.getUid();
+        Path streamer = dir.resolve("offair/" + PLATFORM + "-" + uid);
+        var paid = new BilibiliPaidGiftEvent(STREAMER, user(1L), gift(5.2, 2), 10.4, midnight.minusMillis(1));
+        aggregator.onPaidGift(paid);
+        aggregator.onFollow(new BilibiliFollowEvent(STREAMER, user(2L), midnight.minusMillis(1)));
+        assertFalse(Files.exists(dir.resolve("details")));
+        assertEquals(List.of("gift"), Files.readAllLines(streamer.resolve("2026-08-10.jsonl")).stream()
+                .map(line -> JSON.parseObject(line).getString("t")).toList());
+
+        long start = midnight.minusSeconds(60).toEpochMilli();
+        liveDataService.setLiveStartTime(PLATFORM, uid, start);
+        liveDataService.setLiveCollectionCutoff(PLATFORM, uid, midnight.minusMillis(1).toEpochMilli());
+        aggregator.onRandomGift(new BilibiliRandomGiftEvent(STREAMER, user(1L),
+                gift(9.9, 1), gift(6.6, 1), 9.9, 6.6, midnight));
+        aggregator.onGovernor(new BilibiliGovernorEvent(STREAMER, user(2L), 19998.0, 1, "月", midnight));
+        aggregator.onFollow(new BilibiliFollowEvent(STREAMER, user(2L), midnight));
+        var rows = Files.readAllLines(streamer.resolve("2026-08-11.jsonl")).stream()
+                .map(JSON::parseObject).toList();
+        assertEquals(List.of("box", "guard"), rows.stream().map(row -> row.getString("t")).toList());
+        assertEquals(midnight.toEpochMilli(), rows.get(0).getLongValue("at"));
+        assertEquals(1, rows.get(1).getIntValue("lv"));
+        assertTrue(details.readEvents(PLATFORM, uid, start).isEmpty());
+        assertEquals(10.4, metric(BilibiliLiveMetric.GIFT_VALUE));
+        assertEquals(0.0, metric(BilibiliLiveMetric.BOX_COUNT));
+        assertEquals(0.0, metric(BilibiliLiveMetric.GUARD_VALUE));
+    }
+
+    @Test
+    void invalidPlatformCannotCreateOffairArchive() {
+        BilibiliCaptainEvent event = renewal(Instant.parse("2026-08-10T12:00:00Z"));
+        event.setPlatform("invalid.platform");
+        aggregator.onCaptain(event);
+        assertFalse(Files.exists(dir.resolve("offair")));
     }
 
     private double metric(String name) {

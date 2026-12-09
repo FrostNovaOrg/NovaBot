@@ -23,6 +23,9 @@ import java.nio.file.FileSystemException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
+import java.nio.file.StandardOpenOption;
+import java.time.LocalDate;
+import java.time.ZoneOffset;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -398,6 +401,72 @@ class LiveDetailArchiveTest {
                 () -> assertEquals(List.of("前一句", "后一句"), archive.readDanmuPresent(PLATFORM, UID, START)
                         .orElseThrow().stream().map(DanmuRecord::text).toList(), "导出用的弹幕原文"),
                 () -> assertEquals(2, archive.readEvents(PLATFORM, UID, START).size(), "事件流水"));
+    }
+
+    @Test
+    void offairAppendsAfterRestartAndSeparatesTruncatedTail() throws IOException {
+        archive.store(detail(1, 1, 1));
+        archive.appendEvent(PLATFORM, UID, START, START, "gift", Map.of("n", 1));
+        Path day = dir.resolve("offair/" + PLATFORM + "-" + UID + "/2023-11-14.jsonl");
+        String first = Files.readAllLines(day).get(0);
+        Files.writeString(day, "{", StandardOpenOption.APPEND);
+        new LiveDetailArchive(properties).appendEvent(PLATFORM, UID, START, START + 1, "box", Map.of("n", 2));
+        List<String> lines = Files.readAllLines(day);
+        assertEquals(3, lines.size());
+        assertEquals(first, lines.get(0));
+        assertEquals("{", lines.get(1));
+        assertEventRoundTrip(JSON.parseObject(lines.get(2)), START + 1, "box", Map.of("n", 2));
+    }
+
+    @Test
+    void eachEventFileHasItsOwnLineLimitAndWriteFailureDoesNotRedirect() throws IOException {
+        Path session = Files.createDirectories(dir.resolve("details/" + PLATFORM + "-" + UID + "-" + START));
+        Path events = Files.writeString(session.resolve("events.jsonl"), "{}\n".repeat(500_000));
+        long fullSize = Files.size(events);
+        archive.appendEvent(PLATFORM, UID, START, START, "guard", Map.of());
+        assertEquals(fullSize, Files.size(events));
+        Path blocked = Files.createDirectories(dir.resolve("details/" + PLATFORM + "-" + UID + "-" + (START + 1))
+                .resolve("events.jsonl"));
+        archive.appendEvent(PLATFORM, UID, START + 1, START, "gift", Map.of());
+        assertTrue(Files.isDirectory(blocked));
+        assertFalse(Files.exists(dir.resolve("offair")));
+
+        archive.store(detail(1, 1, 1));
+        Path room = Files.createDirectories(dir.resolve("offair/" + PLATFORM + "-" + UID));
+        Path day = Files.writeString(room.resolve("2023-11-14.jsonl"), "{}\n".repeat(499_999));
+        archive.appendEvent(PLATFORM, UID, START, START, "guard", Map.of());
+        long lastSize = Files.size(day);
+        archive.appendEvent(PLATFORM, UID, START, START, "gift", Map.of());
+        assertEquals(lastSize, Files.size(day));
+        try (var lines = Files.lines(day)) {
+            assertEquals(500_000, lines.count());
+        }
+        archive.appendEvent(PLATFORM, UID, START, START + 86_400_000L, "gift", Map.of());
+        assertEquals(1, Files.readAllLines(room.resolve("2023-11-15.jsonl")).size());
+    }
+
+    @Test
+    void purgeOffairByEndOfUtcDayEvenWithoutSessionDetails() throws IOException {
+        LocalDate cutoffDay = LocalDate.now(ZoneOffset.UTC).minusDays(7);
+        Path root = dir.resolve("offair");
+        Path room = Files.createDirectories(root.resolve(PLATFORM + "-" + UID));
+        String oldName = cutoffDay.minusDays(2) + ".jsonl";
+        Path old = Files.createFile(room.resolve(oldName));
+        Path fresh = Files.createFile(room.resolve(cutoffDay + ".jsonl"));
+        Path invalidDate = Files.createFile(room.resolve("2001-02-29.jsonl"));
+        Path otherFile = Files.createFile(room.resolve("2000-01-01.txt"));
+        Path nested = Files.createDirectories(room.resolve("2000-01-01.jsonl"));
+        Path otherRoom = Files.createFile(Files.createDirectories(root.resolve("unknown")).resolve(oldName));
+        Path invalidUid = Files.createFile(Files.createDirectories(root.resolve(PLATFORM + "-9999999999999999999"))
+                .resolve(oldName));
+        archive.start();
+        assertTrue(Files.exists(old));
+        properties.getLive().setDetailRetentionDays(7);
+        new LiveDetailArchive(properties).start();
+        assertFalse(Files.exists(old));
+        for (Path kept : List.of(fresh, invalidDate, otherFile, nested, otherRoom, invalidUid)) {
+            assertTrue(Files.exists(kept), kept.toString());
+        }
     }
 
     @Test

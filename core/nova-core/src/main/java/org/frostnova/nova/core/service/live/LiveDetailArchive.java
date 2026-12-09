@@ -22,20 +22,28 @@ import org.springframework.context.SmartLifecycle;
 import org.springframework.stereotype.Service;
 
 import java.io.IOException;
+import java.io.UncheckedIOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.AtomicMoveNotSupportedException;
+import java.nio.file.DirectoryIteratorException;
 import java.nio.file.FileAlreadyExistsException;
 import java.nio.file.Files;
+import java.nio.file.LinkOption;
 import java.nio.file.NoSuchFileException;
 import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
 import java.nio.file.StandardOpenOption;
+import java.time.Instant;
+import java.time.LocalDate;
+import java.time.ZoneOffset;
+import java.time.format.DateTimeParseException;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 import java.util.TreeMap;
 import java.util.concurrent.atomic.AtomicLong;
 import java.util.regex.Pattern;
@@ -74,6 +82,11 @@ import java.util.stream.Stream;
  * <p>
  * 例外是断线重连：下播后在重连间隔内再开播，算同一场接着播，见 {@link #reopen}。
  * 续上之后这道闸让开，真下播再落一次明细时重新关上。
+ * <p>
+ * 与 {@code details/} 同级的 {@code offair/<平台>-<uid>/<yyyy-MM-dd>.jsonl} 保存场外的上舰与续费
+ * （{@code guard}）、付费礼物（{@code gift}）和盲盒（{@code box}）。文件名取事件 {@code at} 的 UTC 日期，
+ * 每行与场内 {@code events.jsonl} 的字段、值和顺序相同。保留期沿用 {@code novabot.core.live.detail-retention-days}。
+ * 设为 0 时永久保存。设为 N 天时，启动清理会删除文件名日期的次日 UTC 零点早于当前时刻减 N 天的文件。
  * <p>
  * ⚠️ <b>保留期默认永久</b>（{@code novabot.core.live.detail-retention-days} 为 0）：
  * 明细是唯一一份原始数据，删掉之后<b>连报告图都重画不出来</b>。
@@ -118,6 +131,8 @@ public class LiveDetailArchive implements SmartLifecycle {
      * 路径穿越连拼都拼不出来。
      */
     private static final Pattern PLATFORM = Pattern.compile("[A-Za-z0-9_-]{1,32}");
+    private static final Pattern OFFAIR_STREAMER = Pattern.compile("(.+?)-(0|-?[1-9][0-9]{0,18})");
+    private static final Set<String> OFFAIR_TYPES = Set.of("guard", "gift", "box");
 
     /**
      * 一份 jsonl 文件最多留多少行
@@ -211,42 +226,60 @@ public class LiveDetailArchive implements SmartLifecycle {
         }
     }
 
-    /** 追加一条事件流水。失败只记日志；本场已封存时直接跳过。 */
+    /** 追加一条事件流水；本场已封存时按场外规则留档。 */
     public void appendEvent(@NonNull String platform, @NonNull Long uid, long startTime, long at,
+                            @NonNull String type, @NonNull Map<String, Object> fields) {
+        appendEvent(platform, uid, Optional.of(startTime), at, type, fields);
+    }
+
+    /** 没有可归属的开播时刻时，只收录场外的三种付费事件。 */
+    public void appendEvent(@NonNull String platform, @NonNull Long uid, @NonNull Optional<Long> startTime, long at,
                             @NonNull String type, @NonNull Map<String, Object> fields) {
         if (fields.containsKey("at") || fields.containsKey("t")) {
             throw new IllegalArgumentException("fields must not contain at or t");
         }
-        Optional<Path> dir = directory(platform, uid, startTime);
-        if (dir.isEmpty()) {
+        if (!PLATFORM.matcher(platform).matches()) {
             return;
         }
-        Path path = dir.get().resolve(EVENT_FILE);
+        Path session = startTime.map(start -> sessionDirectory(platform, uid, start)).orElse(null);
         synchronized (writeLock) {
-            if (sealed(dir.get())) {
-                log.debug("{} 的这一场已封存, 不再收录事件流水", uid);
-                return;
-            }
-            long count = lineCounts.computeIfAbsent(path.toString(), key -> new AtomicLong(countLines(path))).get();
-            if (count >= LINE_LIMIT) {
-                if (count == LINE_LIMIT) {
-                    log.warn("主播 {} 本场事件流水已达上限 {} 条, 后续不再留档", uid, LINE_LIMIT);
-                    lineCounts.get(path.toString()).incrementAndGet();
+            boolean offair = session == null || sealed(session);
+            Path path;
+            if (offair) {
+                if (!OFFAIR_TYPES.contains(type)) {
+                    if (session != null) {
+                        log.debug("{} 的这一场已封存, 不再收录事件流水", uid);
+                    }
+                    return;
                 }
-                return;
+                LocalDate day = LocalDate.ofInstant(Instant.ofEpochMilli(at), ZoneOffset.UTC);
+                path = offairRoot().resolve(platform + "-" + uid).resolve(day + ".jsonl");
+            } else {
+                path = session.resolve(EVENT_FILE);
             }
             try {
+                AtomicLong count = lineCounts.computeIfAbsent(path.toString(),
+                        key -> new AtomicLong(Math.min(countLines(path), LINE_LIMIT)));
+                if (count.get() >= LINE_LIMIT) {
+                    if (count.get() == LINE_LIMIT) {
+                        log.warn("主播 {} {}事件流水已达上限 {} 条, 后续不再留档",
+                                uid, offair ? path.getFileName() : "本场", LINE_LIMIT);
+                        count.incrementAndGet();
+                    }
+                    return;
+                }
                 JSONObject json = new JSONObject();
                 json.put("at", at);
                 json.put("t", type);
                 fields.forEach(json::put);
-                Files.createDirectories(dir.get());
+                Files.createDirectories(path.getParent());
                 // 同上：半行不该连累下一条事件
                 JsonlFiles.separateTruncatedTail(path);
                 Files.writeString(path, json.toJSONString() + System.lineSeparator(),
                         StandardCharsets.UTF_8, StandardOpenOption.CREATE, StandardOpenOption.APPEND);
-                lineCounts.get(path.toString()).incrementAndGet();
-            } catch (IOException e) {
+                count.incrementAndGet();
+            } catch (IOException | UncheckedIOException e) {
+                lineCounts.remove(path.toString());
                 log.debug("留档事件流水失败: {}", e.getMessage());
             }
         }
@@ -656,6 +689,7 @@ public class LiveDetailArchive implements SmartLifecycle {
         }
 
         long deadline = System.currentTimeMillis() - days * 86_400_000L;
+        purgeExpiredOffair(Instant.ofEpochMilli(deadline));
         Path root = root();
         if (!Files.isDirectory(root)) {
             return;
@@ -672,6 +706,63 @@ public class LiveDetailArchive implements SmartLifecycle {
             }
         } catch (IOException e) {
             log.error("清理过期直播明细失败", e);
+        }
+    }
+
+    private void purgeExpiredOffair(Instant deadline) {
+        Path root = offairRoot();
+        if (!Files.isDirectory(root, LinkOption.NOFOLLOW_LINKS)) {
+            return;
+        }
+        synchronized (writeLock) {
+            try (var rooms = Files.newDirectoryStream(root)) {
+                for (Path room : rooms) {
+                    if (Files.isDirectory(room, LinkOption.NOFOLLOW_LINKS) && isOffairStreamer(room)) {
+                        purgeOffairDays(room, deadline);
+                    }
+                }
+            } catch (IOException | DirectoryIteratorException e) {
+                log.error("清理场外流水失败: {}", root, e);
+            }
+        }
+    }
+
+    private void purgeOffairDays(Path room, Instant deadline) {
+        try (var files = Files.newDirectoryStream(room, "*.jsonl")) {
+            for (Path file : files) {
+                if (Files.isRegularFile(file, LinkOption.NOFOLLOW_LINKS) && expiredOffairDay(file, deadline)) {
+                    Files.deleteIfExists(file);
+                    lineCounts.remove(file.toString());
+                }
+            }
+        } catch (IOException | DirectoryIteratorException e) {
+            log.error("清理场外流水失败: {}", room, e);
+        }
+    }
+
+    private boolean isOffairStreamer(Path room) {
+        var name = OFFAIR_STREAMER.matcher(room.getFileName().toString());
+        if (!name.matches() || !PLATFORM.matcher(name.group(1)).matches()) {
+            return false;
+        }
+        try {
+            Long.parseLong(name.group(2));
+            return true;
+        } catch (NumberFormatException e) {
+            return false;
+        }
+    }
+
+    private boolean expiredOffairDay(Path file, Instant deadline) {
+        String name = file.getFileName().toString();
+        if (name.length() != "yyyy-MM-dd.jsonl".length() || !name.endsWith(".jsonl")) {
+            return false;
+        }
+        try {
+            LocalDate day = LocalDate.parse(name.substring(0, 10));
+            return day.plusDays(1).atStartOfDay(ZoneOffset.UTC).toInstant().isBefore(deadline);
+        } catch (DateTimeParseException e) {
+            return false;
         }
     }
 
@@ -1038,7 +1129,15 @@ public class LiveDetailArchive implements SmartLifecycle {
         if (platform == null || uid == null || !PLATFORM.matcher(platform).matches()) {
             return Optional.empty();
         }
-        return Optional.of(root().resolve(platform + "-" + uid + "-" + startTime));
+        return Optional.of(sessionDirectory(platform, uid, startTime));
+    }
+
+    private Path sessionDirectory(String platform, Long uid, long startTime) {
+        return root().resolve(platform + "-" + uid + "-" + startTime);
+    }
+
+    private Path offairRoot() {
+        return root().resolveSibling("offair");
     }
 
     /**
