@@ -57,9 +57,23 @@ public record ConfigUiNavLink(String name, String url) {
         }
         try {
             URI uri = new URI(url);
-            if (uri.getHost() != null && uri.getRawUserInfo() == null
+            String authority = uri.getRawAuthority();
+            if (authority != null && authority.indexOf('@') < 0
                     && ("https".equalsIgnoreCase(uri.getScheme()) || "http".equalsIgnoreCase(uri.getScheme()))) {
-                return new ConfigUiNavLink(name, url);
+                // IPv6 地址自身的冒号在方括号内。
+                int colon = authority.lastIndexOf(':');
+                boolean hasPort = colon > authority.lastIndexOf(']');
+                String host = hasPort ? authority.substring(0, colon) : authority;
+                if (host.chars().anyMatch(character -> character > 127)) {
+                    throw new IllegalArgumentException("中文域名请填转换后的 xn-- 形式");
+                }
+                if (uri.getHost() != null) {
+                    int port = uri.getPort();
+                    if (hasPort && (port < 1 || port > 65535)) {
+                        throw new IllegalArgumentException("端口须为 1 至 65535 的数字");
+                    }
+                    return new ConfigUiNavLink(name, url);
+                }
             }
         } catch (URISyntaxException ignored) {
             // 与其他无效地址使用同一条说明。

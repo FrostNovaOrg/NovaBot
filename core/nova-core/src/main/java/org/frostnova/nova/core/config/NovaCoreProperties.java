@@ -176,8 +176,8 @@ public class NovaCoreProperties {
         @ConfigEffect(ConfigEffect.Effect.IMMEDIATE)
         @ConfigLabel("控制台导航链接")
         @ConfigLevel(ConfigLevel.Level.ADVANCED)
-        @ConfigSummary("每行一个「名字|地址」，最多 8 条。名字限 1–16 字，地址须以 https:// 或 http:// 开头，"
-                + "最多 512 字符，且不含用户名或密码。保存后刷新控制台。")
+        @ConfigSummary("每行「名字|地址」，最多 8 条。名字 1–16 字，HTTP 或 HTTPS 地址限 512 字符，不含用户名或密码。"
+                + "中文域名请填转换后的 xn-- 形式。保存后刷新控制台。")
         private List<String> navLinks = List.of();
 
         @Getter(AccessLevel.NONE)

@@ -7,6 +7,8 @@ import org.frostnova.nova.core.plugin.console.ConfigUiAccount;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.api.io.TempDir;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.boot.context.properties.bind.Bindable;
 import org.springframework.boot.context.properties.bind.Binder;
 import org.springframework.boot.context.properties.source.MapConfigurationPropertySource;
@@ -28,6 +30,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 
+import static org.hamcrest.Matchers.containsString;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -83,6 +86,67 @@ class ConfigUiNavLinksTest {
             assertEquals(1L, output.getAll().lines()
                     .filter(line -> line.contains(KEY) && line.contains(lineNumber)).count(), lineNumber);
         }
+    }
+
+    /** 手写配置下发无效端口，或丢掉省略端口及使用边界端口的链接。 */
+    @Test
+    void invalidPortsAreSkippedAndWarnedOnce(CapturedOutput output) throws Exception {
+        MockMvc mvc = pages(bound(List.of(
+                "下限|http://example.invalid:1/",
+                "零端口|http://example.invalid:0/",
+                "越界端口|http://example.invalid:65536/",
+                "非数字端口|http://example.invalid:abc/",
+                "空端口|http://example.invalid:/",
+                "上限|https://[::1]:65535/",
+                "省略端口|https://[::1]/状态")));
+        var expected = List.of(link("下限", "http://example.invalid:1/"), link("上限", "https://[::1]:65535/"),
+                link("省略端口", "https://[::1]/状态"));
+        assertEquals(expected, navLinks(mvc, ADMIN));
+        assertEquals(expected, navLinks(mvc, MEMBER));
+        for (int i = 2; i <= 5; i++) {
+            String lineNumber = "第 " + i + " 行";
+            assertEquals(1L, output.getAll().lines()
+                    .filter(line -> line.contains("WARN") && line.contains(KEY) && line.contains(lineNumber)).count(),
+                    lineNumber);
+        }
+    }
+
+    /** 保存时收下无效端口，或报错未指出出错行。 */
+    @ParameterizedTest
+    @ValueSource(strings = {"0", "65536", "abc", ""})
+    void invalidPortSaveReportsTheLine(String port) throws Exception {
+        MockMvc mvc = settingsAndPages(new NovaCoreProperties());
+        Path file = directory.resolve("application.yml");
+        String before = Files.readString(file);
+        mvc.perform(save("有效|https://example.invalid/\n\n坏端口|http://example.invalid:" + port + "/"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.issues[0]", containsString("第 3 行")));
+        assertEquals(before, Files.readString(file));
+    }
+
+    /** 中文主机名进入回包，或日志未提示转换，或转换后的主机名被误拒。 */
+    @Test
+    void unicodeHostIsSkippedWithConversionHint(CapturedOutput output) throws Exception {
+        MockMvc mvc = pages(bound(List.of("中文域名|https://例子.测试/", "转换后的域名|https://xn--fsqu00a.xn--0zwm56d/")));
+        var expected = List.of(link("转换后的域名", "https://xn--fsqu00a.xn--0zwm56d/"));
+        assertEquals(expected, navLinks(mvc, ADMIN));
+        assertEquals(expected, navLinks(mvc, MEMBER));
+        var warnings = output.getAll().lines().filter(line -> line.contains("WARN") && line.contains(KEY)).toList();
+        assertEquals(1, warnings.size());
+        assertTrue(warnings.get(0).contains("第 1 行") && warnings.get(0).contains("xn--"), warnings.get(0));
+    }
+
+    /** 中文主机名保存失败时没有转换提示，或转换后保存成功却未下发。 */
+    @Test
+    void unicodeHostSaveReportsConversionHintAndAcceptsPunycode() throws Exception {
+        MockMvc mvc = settingsAndPages(new NovaCoreProperties());
+        mvc.perform(save("有效|https://example.invalid/\n中文域名|https://例子.测试/"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.issues[0]", containsString("第 2 行")))
+                .andExpect(jsonPath("$.issues[0]", containsString("xn--")));
+        mvc.perform(save("转换后的域名|https://xn--fsqu00a.xn--0zwm56d/"))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.success").value(true));
+        assertEquals(List.of(link("转换后的域名", "https://xn--fsqu00a.xn--0zwm56d/")), navLinks(mvc, MEMBER));
     }
 
     /** 没配置时接口省略字段，或给出一条空入口。 */
