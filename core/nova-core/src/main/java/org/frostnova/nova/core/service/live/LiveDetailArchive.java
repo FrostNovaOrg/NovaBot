@@ -87,6 +87,7 @@ import java.util.stream.Stream;
  * （{@code guard}）、付费礼物（{@code gift}）和盲盒（{@code box}）。文件名取事件 {@code at} 的 UTC 日期，
  * 每行与场内 {@code events.jsonl} 的字段、值和顺序相同。保留期沿用 {@code novabot.core.live.detail-retention-days}。
  * 设为 0 时永久保存。设为 N 天时，启动清理会删除文件名日期的次日 UTC 零点早于当前时刻减 N 天的文件。
+ * 下播后若旧场目录已清理，仍按场外收录这三种流水，弹幕与其他事件也不会重建旧场目录。
  * <p>
  * ⚠️ <b>保留期默认永久</b>（{@code novabot.core.live.detail-retention-days} 为 0）：
  * 明细是唯一一份原始数据，删掉之后<b>连报告图都重画不出来</b>。
@@ -189,6 +190,12 @@ public class LiveDetailArchive implements SmartLifecycle {
      */
     public void appendDanmu(@NonNull String platform, @NonNull Long uid, long startTime,
                             @NonNull DanmuRecord record) {
+        appendDanmu(platform, uid, startTime, true, record);
+    }
+
+    /** 下播后仍可向尚未封存的目录追加原文，只有在播时才为首条原文建目录。 */
+    public void appendDanmu(@NonNull String platform, @NonNull Long uid, long startTime, boolean live,
+                            @NonNull DanmuRecord record) {
         Optional<Path> dir = directory(platform, uid, startTime);
         if (dir.isEmpty()) {
             return;
@@ -196,8 +203,8 @@ public class LiveDetailArchive implements SmartLifecycle {
 
         Path path = dir.get().resolve(DANMU_FILE);
         synchronized (writeLock) {
-            if (sealed(dir.get())) {
-                log.debug("{} 的这一场已封存, 不再收录弹幕原文", uid);
+            if (closedForAppend(dir.get(), live)) {
+                log.debug("{} 的这一场不再收录弹幕原文", uid);
                 return;
             }
 
@@ -214,7 +221,9 @@ public class LiveDetailArchive implements SmartLifecycle {
             }
 
             try {
-                Files.createDirectories(dir.get());
+                if (live) {
+                    Files.createDirectories(dir.get());
+                }
                 // 上一行没写完时先补一个换行，把坏的半行隔开——半行不该连累下一句弹幕
                 JsonlFiles.separateTruncatedTail(path);
                 Files.writeString(path, toJson(record).toJSONString() + System.lineSeparator(),
@@ -235,6 +244,12 @@ public class LiveDetailArchive implements SmartLifecycle {
     /** 没有可归属的开播时刻时，只收录场外的三种付费事件。 */
     public void appendEvent(@NonNull String platform, @NonNull Long uid, @NonNull Optional<Long> startTime, long at,
                             @NonNull String type, @NonNull Map<String, Object> fields) {
+        appendEvent(platform, uid, startTime, true, at, type, fields);
+    }
+
+    /** 下播后若开播时刻对应的目录已清理，按场外规则留档。 */
+    public void appendEvent(@NonNull String platform, @NonNull Long uid, @NonNull Optional<Long> startTime,
+                            boolean live, long at, @NonNull String type, @NonNull Map<String, Object> fields) {
         if (fields.containsKey("at") || fields.containsKey("t")) {
             throw new IllegalArgumentException("fields must not contain at or t");
         }
@@ -243,12 +258,12 @@ public class LiveDetailArchive implements SmartLifecycle {
         }
         Path session = startTime.map(start -> sessionDirectory(platform, uid, start)).orElse(null);
         synchronized (writeLock) {
-            boolean offair = session == null || sealed(session);
+            boolean offair = session == null || closedForAppend(session, live);
             Path path;
             if (offair) {
                 if (!OFFAIR_TYPES.contains(type)) {
                     if (session != null) {
-                        log.debug("{} 的这一场已封存, 不再收录事件流水", uid);
+                        log.debug("{} 的这一场不再收录事件流水", uid);
                     }
                     return;
                 }
@@ -272,7 +287,9 @@ public class LiveDetailArchive implements SmartLifecycle {
                 json.put("at", at);
                 json.put("t", type);
                 fields.forEach(json::put);
-                Files.createDirectories(path.getParent());
+                if (offair || live) {
+                    Files.createDirectories(path.getParent());
+                }
                 // 同上：半行不该连累下一条事件
                 JsonlFiles.separateTruncatedTail(path);
                 Files.writeString(path, json.toJSONString() + System.lineSeparator(),
@@ -360,9 +377,12 @@ public class LiveDetailArchive implements SmartLifecycle {
     }
 
     /**
-     * 这一场是否已封存：明细已落盘、且不是续上的那一场
+     * 下播后不重建已清理的目录。目录仍在时，明细已落盘且没有续场标记才算封存。
      */
-    private boolean sealed(Path dir) {
+    private boolean closedForAppend(Path dir, boolean live) {
+        if (!live && Files.notExists(dir)) {
+            return true;
+        }
         return Files.exists(dir.resolve(DETAIL_FILE)) && !Files.exists(dir.resolve(RESUMED_FILE));
     }
 

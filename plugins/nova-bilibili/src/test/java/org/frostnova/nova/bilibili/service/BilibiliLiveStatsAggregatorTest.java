@@ -11,6 +11,7 @@ import org.frostnova.nova.bilibili.event.live.BilibiliLikeEvent;
 import org.frostnova.nova.bilibili.event.live.BilibiliLikeUpdateEvent;
 import org.frostnova.nova.bilibili.event.live.BilibiliPaidGiftEvent;
 import org.frostnova.nova.bilibili.event.live.BilibiliOnlineRankCountUpdateEvent;
+import org.frostnova.nova.bilibili.event.live.BilibiliPkBattleEvent;
 import org.frostnova.nova.bilibili.event.live.BilibiliRandomGiftEvent;
 import org.frostnova.nova.bilibili.event.live.BilibiliWatchedUpdateEvent;
 import org.frostnova.nova.bilibili.event.live.BilibiliSuperChatEvent;
@@ -45,7 +46,9 @@ import org.junit.jupiter.params.provider.ValueSource;
 
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.time.Duration;
 import java.time.Instant;
+import java.time.ZoneOffset;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -562,7 +565,7 @@ class BilibiliLiveStatsAggregatorTest {
     void guardRowsRecordOpenOrRenewByCode() {
         List<String> red = new ArrayList<>();
         long start = 1_700_000_040_000L;
-        liveDataService.setLiveStartTime(PLATFORM, STREAMER.getUid(), start);
+        startSession(start);
 
         BilibiliCaptainEvent renewal = new BilibiliCaptainEvent(STREAMER, user(11L), 138.0, 1, "月", Instant.ofEpochMilli(start));
         renewal.setOperateType(GuardOperateType.RENEWAL);
@@ -612,7 +615,7 @@ class BilibiliLiveStatsAggregatorTest {
         aggregator = new BilibiliLiveStatsAggregator(liveDataService, details);
         List<String> red = new ArrayList<>();
         long start = 1_700_000_000_000L;
-        liveDataService.setLiveStartTime(PLATFORM, STREAMER.getUid(), start);
+        startSession(start);
         // 平台只留昵称首字，头像却是真的；这是两位不同的观众，uid 却都是 0
         UserInfo maskedA = new UserInfo(0L, "甲***", "https://face.example.invalid/a.jpg");
         UserInfo maskedB = new UserInfo(0L, "乙***", "https://face.example.invalid/b.jpg");
@@ -687,7 +690,7 @@ class BilibiliLiveStatsAggregatorTest {
         aggregator = new BilibiliLiveStatsAggregator(liveDataService, details);
         List<String> red = new ArrayList<>();
         // 有开播时刻，原文与事件留档那几段也一并走到
-        liveDataService.setLiveStartTime(PLATFORM, STREAMER.getUid(), 1_700_000_000_000L);
+        startSession(1_700_000_000_000L);
 
         try {
             // 每一路的发送者昵称头像各不相同：哪一路漏过了守卫，昵称表、头像表里留下的就是哪一路的名字
@@ -746,7 +749,7 @@ class BilibiliLiveStatsAggregatorTest {
     void senderWithNullUidIsSkippedWithoutThrowing() {
         List<String> red = new ArrayList<>();
         // 有开播时刻，原文与事件留档那几段也一并走到
-        liveDataService.setLiveStartTime(PLATFORM, STREAMER.getUid(), 1_700_000_000_000L);
+        startSession(1_700_000_000_000L);
 
         try {
             // uid 是包装类型，拿空值比大小会在拆箱时抛空指针，而事件是在直播间消息线程上同步分发的
@@ -904,7 +907,7 @@ class BilibiliLiveStatsAggregatorTest {
     @DisplayName("弹幕原文逐条留下：文字、表情、付费留言各标各的类型")
     void keepsRawDanmuByType() {
         long start = 1_700_000_000_000L;
-        liveDataService.setLiveStartTime(PLATFORM, STREAMER.getUid(), start);
+        startSession(start);
 
         aggregator.onDanmu(new BilibiliDanmuEvent(STREAMER, user(1L), "好听", "好听"));
         aggregator.onEmoji(new BilibiliEmojiEvent(STREAMER, user(2L),
@@ -924,7 +927,7 @@ class BilibiliLiveStatsAggregatorTest {
     @DisplayName("按原文数出来的弹幕密度，与弹幕条数同口径")
     void rawDanmuMatchesTheDanmuCount() {
         long start = 1_700_000_000_000L;
-        liveDataService.setLiveStartTime(PLATFORM, STREAMER.getUid(), start);
+        startSession(start);
 
         aggregator.onDanmu(new BilibiliDanmuEvent(STREAMER, user(1L), "一", "一"));
         aggregator.onEmoji(new BilibiliEmojiEvent(STREAMER, user(2L),
@@ -951,7 +954,7 @@ class BilibiliLiveStatsAggregatorTest {
     @DisplayName("空弹幕不占一行：一条没有内容的记录答不出任何问题")
     void blankTextIsNotArchived() {
         long start = 1_700_000_000_000L;
-        liveDataService.setLiveStartTime(PLATFORM, STREAMER.getUid(), start);
+        startSession(start);
 
         aggregator.onDanmu(new BilibiliDanmuEvent(STREAMER, user(1L), "", ""));
         aggregator.onEmoji(new BilibiliEmojiEvent(STREAMER, user(2L), null));
@@ -966,7 +969,7 @@ class BilibiliLiveStatsAggregatorTest {
         long start = 1_700_000_000_000L;
 
         try {
-            liveDataService.setLiveStartTime(PLATFORM, STREAMER.getUid(), start);
+            startSession(start);
             BilibiliPaidGiftEvent paid = new BilibiliPaidGiftEvent(STREAMER, user(1L),
                     new GiftInfo(31036L, "小花花", 5.2, 1, null), 5.2);
             paid.setCharged(3.0);
@@ -1070,7 +1073,8 @@ class BilibiliLiveStatsAggregatorTest {
         Instant at = Instant.parse("2026-08-10T12:00:00Z");
         long start = at.minusSeconds(60).toEpochMilli();
         long uid = STREAMER.getUid();
-        liveDataService.setLiveStartTime(PLATFORM, uid, start);
+        startSession(start);
+        assertFalse(Files.exists(dir.resolve("details")));
         aggregator.onCaptain(renewal(at));
         Path session = dir.resolve("details/" + PLATFORM + "-" + uid + "-" + start + "/events.jsonl");
         byte[] before = Files.readAllBytes(session);
@@ -1085,6 +1089,7 @@ class BilibiliLiveStatsAggregatorTest {
         var history = new LiveRoomInfoHistory(new NovaStateStore(properties));
         new LiveSessionDetailArchiver(liveDataService, history, details)
                 .store(PLATFORM, STREAMER, start, at.toEpochMilli(), 60, Map.of(), Map.of(), Long.MAX_VALUE);
+        liveDataService.setLiveStatus(PLATFORM, uid, false);
         Instant after = at.plusSeconds(30);
         aggregator.onCaptain(renewal(after));
         aggregator.onFollow(new BilibiliFollowEvent(STREAMER, user(2L), at));
@@ -1094,10 +1099,143 @@ class BilibiliLiveStatsAggregatorTest {
         String laterGuard = guard.replace(Long.toString(at.toEpochMilli()), Long.toString(after.toEpochMilli()));
         assertEquals(List.of(laterGuard), Files.readAllLines(day));
 
+        liveDataService.setLiveStatus(PLATFORM, uid, true);
         details.reopen(PLATFORM, uid, start);
         aggregator.onCaptain(renewal(after));
         assertEquals(List.of(guard, laterGuard), Files.readAllLines(session));
         assertEquals(List.of(laterGuard), Files.readAllLines(day));
+    }
+
+    private void startSession(long start) {
+        liveDataService.setLiveStartTime(PLATFORM, STREAMER.getUid(), start);
+        liveDataService.setLiveStatus(PLATFORM, STREAMER.getUid(), true);
+    }
+
+    private Path offairFile(Instant at) {
+        return dir.resolve("offair/" + PLATFORM + "-" + STREAMER.getUid())
+                .resolve(at.atZone(ZoneOffset.UTC).toLocalDate() + ".jsonl");
+    }
+
+    private void sendGiftAndBox(Instant at) {
+        var paid = new BilibiliPaidGiftEvent(STREAMER, user(2L), gift(5.0, 1), 5.0, at);
+        paid.setCharged(3.0);
+        aggregator.onPaidGift(paid);
+        aggregator.onRandomGift(new BilibiliRandomGiftEvent(STREAMER, user(3L),
+                gift(9.0, 1), gift(6.0, 1), 9.0, 6.0, at));
+    }
+
+    private Path finishAndPurgeOldSession(Instant now) {
+        properties.getLive().setDetailRetentionDays(1);
+        Instant end = now.minus(Duration.ofDays(5));
+        long start = end.minusSeconds(3600).toEpochMilli();
+        startSession(start);
+        var history = new LiveRoomInfoHistory(new NovaStateStore(properties));
+        var archiver = new LiveSessionDetailArchiver(liveDataService, history, details);
+        new NovaDefaultLiveOffEventListener(liveDataService, new LiveSessionArchive(properties),
+                new LiveInterventionTracker(), history, archiver)
+                .onLiveOffEvent(new LiveOffEvent(PLATFORM, STREAMER, end));
+        Path old = dir.resolve("details/" + PLATFORM + "-" + STREAMER.getUid() + "-" + start);
+        assertTrue(Files.isRegularFile(old.resolve("detail.json")));
+        assertFalse(liveDataService.getLiveStatus(PLATFORM, STREAMER.getUid()).orElseThrow());
+        assertEquals(start, liveDataService.getLiveStartTime(PLATFORM, STREAMER.getUid()).orElseThrow());
+        details = new LiveDetailArchive(properties);
+        details.start();
+        assertFalse(Files.exists(old));
+        return old;
+    }
+
+    @Test
+    void offairPurchasesSurviveAnotherStartupAfterSessionExpiry() throws Exception {
+        Instant at = Instant.now();
+        Path old = finishAndPurgeOldSession(at);
+        long savedStart = liveDataService.getLiveStartTime(PLATFORM, STREAMER.getUid()).orElseThrow();
+        properties.getLive().setSaveLiveData(true);
+        liveDataService.onContextClosedEvent();
+        liveDataService = new DefaultLiveDataService(properties);
+        liveDataService.onApplicationReadyEvent();
+        try {
+            aggregator = new BilibiliLiveStatsAggregator(liveDataService, details);
+            assertEquals(savedStart, liveDataService.getLiveStartTime(PLATFORM, STREAMER.getUid()).orElseThrow());
+            assertFalse(liveDataService.getLiveStatus(PLATFORM, STREAMER.getUid()).orElseThrow());
+            aggregator.onCaptain(renewal(at));
+            sendGiftAndBox(at);
+            Path day = offairFile(at);
+            assertTrue(Files.isRegularFile(day), "旧场清理后的三笔付费流水应写入当天的场外文件");
+            assertFalse(Files.exists(old));
+            var lines = Files.readAllLines(day);
+            assertEquals(List.of("guard", "gift", "box"), lines.stream()
+                    .map(line -> JSON.parseObject(line).getString("t")).toList());
+            new LiveDetailArchive(properties).start();
+            assertEquals(lines, Files.readAllLines(day));
+        } finally {
+            liveDataService.onContextClosedEvent();
+        }
+    }
+
+    @Test
+    void offlineChatAndFollowCannotRecreateExpiredSession() throws Exception {
+        Instant at = Instant.now();
+        Path old = finishAndPurgeOldSession(at);
+        aggregator = new BilibiliLiveStatsAggregator(liveDataService, details);
+        aggregator.onDanmu(new BilibiliDanmuEvent(STREAMER, user(2L), "晚上好", "晚上好"));
+        aggregator.onFollow(new BilibiliFollowEvent(STREAMER, user(2L), at));
+        aggregator.onSuperChat(new BilibiliSuperChatEvent(STREAMER, user(3L), "感谢", 30.0));
+        assertFalse(Files.exists(old), "场外弹幕、关注和醒目留言不应重建旧场目录");
+        assertFalse(Files.exists(dir.resolve("offair")));
+        aggregator.onCaptain(renewal(at));
+        assertEquals(List.of("guard"), Files.readAllLines(offairFile(at)).stream()
+                .map(line -> JSON.parseObject(line).getString("t")).toList());
+        assertFalse(Files.exists(old));
+    }
+
+    @Test
+    void unsealedSessionStillAcceptsRowsAfterLiveOff() {
+        Instant at = Instant.now();
+        long start = at.minusSeconds(3600).toEpochMilli();
+        startSession(start);
+        aggregator.onCaptain(renewal(at));
+        liveDataService.setLiveStatus(PLATFORM, STREAMER.getUid(), false);
+        aggregator.onFollow(new BilibiliFollowEvent(STREAMER, user(2L), at));
+        aggregator.onDanmu(new BilibiliDanmuEvent(STREAMER, user(2L), "再见", "再见"));
+        sendGiftAndBox(at);
+        assertEquals(List.of("guard", "follow", "gift", "box"), details.readEvents(PLATFORM, STREAMER.getUid(), start)
+                .stream().map(row -> row.get("t")).toList());
+        assertEquals(List.of("再见"), details.readDanmu(PLATFORM, STREAMER.getUid(), start)
+                .stream().map(DanmuRecord::text).toList());
+        assertFalse(Files.exists(dir.resolve("offair")));
+    }
+
+    @Test
+    void giftsAndBoxesUseTheSameRowsAcrossSealAndReopen() throws Exception {
+        Instant at = Instant.parse("2026-08-10T12:00:00Z");
+        long uid = STREAMER.getUid();
+        long start = at.minusSeconds(60).toEpochMilli();
+        startSession(start);
+        sendGiftAndBox(at);
+        Path session = dir.resolve("details/" + PLATFORM + "-" + uid + "-" + start + "/events.jsonl");
+        var liveRows = Files.readAllLines(session);
+        assertEquals(List.of("gift", "box"), liveRows.stream().map(line -> JSON.parseObject(line).getString("t")).toList());
+        assertEquals(3.0, JSON.parseObject(liveRows.get(0)).getDouble("pay"));
+        assertEquals(-3.0, JSON.parseObject(liveRows.get(1)).getDouble("pft"));
+        assertFalse(Files.exists(dir.resolve("offair")));
+
+        liveDataService.setLiveStatus(PLATFORM, uid, false);
+        var history = new LiveRoomInfoHistory(new NovaStateStore(properties));
+        new LiveSessionDetailArchiver(liveDataService, history, details)
+                .store(PLATFORM, STREAMER, start, at.toEpochMilli(), 60, Map.of(), Map.of(), Long.MAX_VALUE);
+        sendGiftAndBox(at);
+        for (var stage : BilibiliPkBattleEvent.Stage.values()) {
+            aggregator.onPkBattle(new BilibiliPkBattleEvent(STREAMER, 42L, 6, stage, 2,
+                    10L, 20L, false, 20L, 0L, 1, 2, List.of(), at));
+        }
+        assertEquals(liveRows, Files.readAllLines(offairFile(at)));
+        assertEquals(liveRows, Files.readAllLines(session));
+
+        liveDataService.setLiveStatus(PLATFORM, uid, true);
+        details.reopen(PLATFORM, uid, start);
+        sendGiftAndBox(at);
+        assertEquals(Stream.concat(liveRows.stream(), liveRows.stream()).toList(), Files.readAllLines(session));
+        assertEquals(liveRows, Files.readAllLines(offairFile(at)));
     }
 
     private BilibiliCaptainEvent renewal(Instant at) {
@@ -1114,28 +1252,32 @@ class BilibiliLiveStatsAggregatorTest {
         long uid = STREAMER.getUid();
         Path streamer = dir.resolve("offair/" + PLATFORM + "-" + uid);
         var paid = new BilibiliPaidGiftEvent(STREAMER, user(1L), gift(5.2, 2), 10.4, midnight.minusMillis(1));
+        aggregator.onCaptain(renewal(midnight.minusMillis(1)));
+        aggregator.onRandomGift(new BilibiliRandomGiftEvent(STREAMER, user(1L),
+                gift(9.0, 1), gift(6.0, 1), 9.0, 6.0, midnight.minusMillis(1)));
         aggregator.onPaidGift(paid);
         aggregator.onFollow(new BilibiliFollowEvent(STREAMER, user(2L), midnight.minusMillis(1)));
         assertFalse(Files.exists(dir.resolve("details")));
-        assertEquals(List.of("gift"), Files.readAllLines(streamer.resolve("2026-08-10.jsonl")).stream()
+        assertEquals(List.of("guard", "box", "gift"), Files.readAllLines(streamer.resolve("2026-08-10.jsonl")).stream()
                 .map(line -> JSON.parseObject(line).getString("t")).toList());
 
         long start = midnight.minusSeconds(60).toEpochMilli();
-        liveDataService.setLiveStartTime(PLATFORM, uid, start);
+        startSession(start);
         liveDataService.setLiveCollectionCutoff(PLATFORM, uid, midnight.minusMillis(1).toEpochMilli());
         aggregator.onRandomGift(new BilibiliRandomGiftEvent(STREAMER, user(1L),
                 gift(9.9, 1), gift(6.6, 1), 9.9, 6.6, midnight));
+        aggregator.onPaidGift(new BilibiliPaidGiftEvent(STREAMER, user(1L), gift(2.0, 1), 2.0, midnight));
         aggregator.onGovernor(new BilibiliGovernorEvent(STREAMER, user(2L), 19998.0, 1, "月", midnight));
         aggregator.onFollow(new BilibiliFollowEvent(STREAMER, user(2L), midnight));
         var rows = Files.readAllLines(streamer.resolve("2026-08-11.jsonl")).stream()
                 .map(JSON::parseObject).toList();
-        assertEquals(List.of("box", "guard"), rows.stream().map(row -> row.getString("t")).toList());
+        assertEquals(List.of("box", "gift", "guard"), rows.stream().map(row -> row.getString("t")).toList());
         assertEquals(midnight.toEpochMilli(), rows.get(0).getLongValue("at"));
-        assertEquals(1, rows.get(1).getIntValue("lv"));
+        assertEquals(1, rows.get(2).getIntValue("lv"));
         assertTrue(details.readEvents(PLATFORM, uid, start).isEmpty());
-        assertEquals(10.4, metric(BilibiliLiveMetric.GIFT_VALUE));
-        assertEquals(0.0, metric(BilibiliLiveMetric.BOX_COUNT));
-        assertEquals(0.0, metric(BilibiliLiveMetric.GUARD_VALUE));
+        assertEquals(16.4, metric(BilibiliLiveMetric.GIFT_VALUE));
+        assertEquals(1.0, metric(BilibiliLiveMetric.BOX_COUNT));
+        assertEquals(414.0, metric(BilibiliLiveMetric.GUARD_VALUE));
     }
 
     @Test

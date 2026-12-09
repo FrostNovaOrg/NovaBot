@@ -64,6 +64,7 @@ class BilibiliGiftV2MultiBlockTest {
         details = new LiveDetailArchive(properties);
         aggregator = new BilibiliLiveStatsAggregator(liveDataService, details);
         liveDataService.setLiveStartTime(PLATFORM, BilibiliConnectorHarness.STREAMER_UID, START);
+        liveDataService.setLiveStatus(PLATFORM, BilibiliConnectorHarness.STREAMER_UID, true);
     }
 
     /** 盒子：一种盲盒，盒价 9 元 */

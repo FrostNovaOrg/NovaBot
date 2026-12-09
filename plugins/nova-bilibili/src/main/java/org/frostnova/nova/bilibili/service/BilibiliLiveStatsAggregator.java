@@ -54,7 +54,7 @@ import java.util.Set;
  * 供下播报告绘制使用。指标存放于 {@link LiveDataService}（随直播数据一并持久化，
  * 程序中途重启不丢），并在开播时由 {@code resetLiveData} 清零。
  * <p>
- * 不判断直播间是否处于直播中：下播到次日开播之间累计的少量数据会在开播清零时一并丢弃，
+ * 统计指标不判断直播间是否处于直播中：下播到次日开播之间累计的少量数据会在开播清零时一并丢弃，
  * 不会出现在任何一场报告里。
  */
 @Slf4j
@@ -710,7 +710,8 @@ public class BilibiliLiveStatsAggregator {
             return;
         }
 
-        details.appendDanmu(event.getPlatform(), uid, start.get(), new DanmuRecord(
+        boolean live = liveDataService.getLiveStatus(event.getPlatform(), uid).orElse(false);
+        details.appendDanmu(event.getPlatform(), uid, start.get(), live, new DanmuRecord(
                 event.getTimestamp(),
                 sender == null ? null : sender.getUid(),
                 sender == null ? null : sender.getUname(),
@@ -728,7 +729,8 @@ public class BilibiliLiveStatsAggregator {
         }
         Long uid = event.getSource().getUid();
         Optional<Long> start = withinCutoff ? liveDataService.getLiveStartTime(event.getPlatform(), uid) : Optional.empty();
-        details.appendEvent(event.getPlatform(), uid, start, event.getTimestamp(), type, fields);
+        boolean live = start.isPresent() && liveDataService.getLiveStatus(event.getPlatform(), uid).orElse(false);
+        details.appendEvent(event.getPlatform(), uid, start, live, event.getTimestamp(), type, fields);
     }
 
     /**
