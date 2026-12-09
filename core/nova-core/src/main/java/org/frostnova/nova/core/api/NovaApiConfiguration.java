@@ -17,6 +17,7 @@ import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 
 import java.util.List;
+import java.util.function.Supplier;
 
 /**
  * 统一接口面的装配
@@ -85,20 +86,41 @@ public class NovaApiConfiguration {
         NovaApiOpenGroups openGroups = new NovaApiOpenGroups(properties.getConfigUi()::getApiAnySourceGroups, registry);
         NovaApiFilter filter = new NovaApiFilter(openGroups, tokens,
                 accountStore, memberSignIn, registry, throttle,
-                () -> {
-                    DataSourceServiceRegistry registered = platforms.getIfAvailable();
-                    return registered == null ? List.of() : registered.platforms();
-                },
-                () -> {
-                    StreamerDirectory streamers = directory.getIfAvailable();
-                    AbstractDataSource source = dataSource.getIfAvailable();
-                    List<PushUser> loaded = source == null ? List.of() : source.getAllUsers();
-                    return NovaApiMe.roster(streamers == null ? List.of() : streamers.entries(), loaded);
-                });
+                installedPlatforms(platforms), roster(directory, dataSource));
         FilterRegistrationBean<NovaApiFilter> registration = new FilterRegistrationBean<>(filter);
         registration.addUrlPatterns(NovaApiFilter.PREFIX, NovaApiFilter.PREFIX + "/*");
         registration.setOrder(FILTER_ORDER);
         registration.setName("novaApiFilter");
         return registration;
+    }
+
+    /**
+     * 此刻装着的平台，每次现取
+     * <p>
+     * 调用者能看见哪几位主播（{@link NovaApiVisibleStreamers}）按这一份判；别的接口组要同一个口径时也取它。
+     * @param platforms 平台登记处，没有时当一个平台也没装
+     * @return 取平台的方法
+     */
+    public static Supplier<List<String>> installedPlatforms(ObjectProvider<DataSourceServiceRegistry> platforms) {
+        return () -> {
+            DataSourceServiceRegistry registered = platforms.getIfAvailable();
+            return registered == null ? List.of() : registered.platforms();
+        };
+    }
+
+    /**
+     * 在册主播名单（含停用的），每次现取；{@code /me} 列的就是这一份
+     * @param directory  推送配置里的名单
+     * @param dataSource 已载入的主播
+     * @return 取名单的方法
+     */
+    public static Supplier<List<NovaApiStreamer>> roster(ObjectProvider<StreamerDirectory> directory,
+                                                         ObjectProvider<AbstractDataSource> dataSource) {
+        return () -> {
+            StreamerDirectory streamers = directory.getIfAvailable();
+            AbstractDataSource source = dataSource.getIfAvailable();
+            List<PushUser> loaded = source == null ? List.of() : source.getAllUsers();
+            return NovaApiMe.roster(streamers == null ? List.of() : streamers.entries(), loaded);
+        };
     }
 }
