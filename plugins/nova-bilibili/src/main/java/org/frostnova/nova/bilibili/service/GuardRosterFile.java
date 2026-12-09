@@ -51,6 +51,9 @@ public final class GuardRosterFile {
                 one.put("name", member.name() == null ? "" : member.name());
                 one.put("level", member.level());
                 one.put("score", member.score());
+                if (member.accompanyDays() != null) {
+                    one.put("days", member.accompanyDays());
+                }
                 if (member.medal() != null) {
                     one.put("medal", medalJson(member.medal()));
                 }
@@ -119,8 +122,9 @@ public final class GuardRosterFile {
             return null;
         }
         String name = json.getString("name");
+        Integer days = json.get("days") instanceof Integer value ? value : null;
         return new GuardMember(json.getLongValue("uid"), name == null ? "" : name,
-                json.getIntValue("level"), json.getLongValue("score"), medal(json.getJSONObject("medal")));
+                json.getIntValue("level"), json.getLongValue("score"), medal(json.getJSONObject("medal")), days);
     }
 
     private static GuardMedal medal(JSONObject json) {

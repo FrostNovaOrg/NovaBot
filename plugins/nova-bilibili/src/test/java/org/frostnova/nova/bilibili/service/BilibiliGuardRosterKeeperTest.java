@@ -4,6 +4,8 @@ import ch.qos.logback.classic.Level;
 import ch.qos.logback.classic.Logger;
 import ch.qos.logback.classic.spi.ILoggingEvent;
 import ch.qos.logback.core.read.ListAppender;
+import com.alibaba.fastjson2.JSON;
+import com.alibaba.fastjson2.JSONArray;
 import org.frostnova.nova.bilibili.BilibiliPlatform;
 import org.frostnova.nova.bilibili.event.live.BilibiliLiveOffEvent;
 import org.frostnova.nova.bilibili.model.GuardListFetch;
@@ -35,6 +37,7 @@ import static org.junit.jupiter.api.Assertions.assertAll;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.ArgumentMatchers.anyString;
@@ -81,8 +84,10 @@ class BilibiliGuardRosterKeeperTest {
                 new Color(0x5F, 0xC7, 0xF4, 0xFF),
                 new Color(0xFF, 0xFF, 0xFF, 0xFF),
                 "https://pic.example.invalid/guard.png");
-        when(api.getGuardList(ROOM, UID)).thenReturn(Optional.of(List.of(
-                new GuardMember(AUDIENCE, "星港", 3, 1280, medal))));
+        List<GuardMember> members = List.of(
+                new GuardMember(AUDIENCE, "星港", 3, 1280, medal, 365),
+                new GuardMember(AUDIENCE + 1, "小舟", 3, 40));
+        when(api.getGuardList(ROOM, UID)).thenReturn(Optional.of(members));
 
         LiveDataService data = mock(LiveDataService.class);
         when(data.getLiveStartTime(anyString(), eq(UID))).thenReturn(Optional.of(START));
@@ -96,18 +101,36 @@ class BilibiliGuardRosterKeeperTest {
         keeper.onLiveOff(event);
 
         Path file = session.resolve("guards.json");
+        assertTrue(Files.isRegularFile(file), "没配直播报告的这场，名单什么都没留下");
+        String body = Files.readString(file);
+        JSONArray rows = JSON.parseObject(body).getJSONArray("members");
+        GuardRosterFile.Parsed parsed = GuardRosterFile.parse(body).orElseThrow();
         assertAll(
                 () -> assertNotNull(listener, "下播时进不来，没配报告的场次不会留名单"),
                 () -> assertNotNull(order, "取名单没有排到下播文字之后"),
                 () -> assertTrue(order != null && order.value() > 0, "取名单排在下播文字之前，文字推送会被拖住"),
-                () -> assertTrue(Files.isRegularFile(file), "没配直播报告的这场，名单什么都没留下"),
-                () -> assertTrue(Files.readString(file).contains("星港"), "留下的名单里没有这个人"),
-                () -> assertTrue(Files.readString(file).contains("星云"), "粉丝牌没有留在名单里"),
-                () -> assertTrue(GuardRosterFile.parse(Files.readString(file))
-                        .map(parsed -> parsed.total() == 1).orElse(false),
-                        "留下的人数不是这份名单的人数"),
+                () -> assertEquals(365, rows.getJSONObject(0).getInteger("days")),
+                () -> assertFalse(rows.getJSONObject(1).containsKey("days")),
+                () -> assertEquals(2, parsed.total(), "留下的人数不是这份名单的人数"),
+                () -> assertEquals(members, parsed.members(), "读回的成员应保留粉丝牌和陪伴天数"),
                 () -> verify(api, never()).getGuardCount(anyLong(), anyLong()),
                 () -> verify(api, times(1)).getGuardList(ROOM, UID));
+    }
+
+    @Test
+    @DisplayName("没有 days 键的旧名单仍能读取")
+    void readsRosterFromBeforeAccompanyDays() throws Exception {
+        Path file = temp.resolve("guards.json");
+        Files.writeString(file, """
+                {"at":1700000222000,"total":1,"members":[{"uid":10001,"name":"星港","level":3,"score":1280}]}
+                """);
+
+        GuardRosterFile.Parsed parsed = GuardRosterFile.parse(Files.readString(file)).orElseThrow();
+
+        assertAll(
+                () -> assertEquals(new GuardRosterFile.Parsed(START, 1,
+                        List.of(new GuardMember(10001L, "星港", 3, 1280))), parsed),
+                () -> assertNull(parsed.members().get(0).accompanyDays()));
     }
 
     @Test
