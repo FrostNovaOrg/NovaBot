@@ -46,6 +46,20 @@ public class ConfigUiAccountStore {
         return find(id).orElseThrow(() -> new IllegalArgumentException("账号不存在"));
     }
 
+    /**
+     * 按统一登录身份找账号，只读
+     * <p>
+     * 认人的口径与登录时（{@link #register}）一样：issuer 与 subject 都与存的那份逐字相等，
+     * 不归一大小写、结尾斜杠与前后空白。找不到时为空；不新建、不改写任何一条账号记录。
+     * @param issuer  统一登录的签发方
+     * @param subject 签发方给这个人的标识
+     * @return 账号；任一项为 null 或没有对得上的账号时为空
+     */
+    public synchronized Optional<ConfigUiAccount> findByIdentity(String issuer, String subject) {
+        if (issuer == null || subject == null) return Optional.empty();
+        return list().stream().filter(a -> issuer.equals(a.issuer()) && subject.equals(a.subject())).findFirst();
+    }
+
     public synchronized ConfigUiAccount register(OidcClient.Identity identity, Instant now) {
         var existing = list().stream().filter(a -> identity.issuer().equals(a.issuer())
                 && identity.subject().equals(a.subject())).findFirst();

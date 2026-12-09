@@ -5,6 +5,7 @@
 
 底座自带自查接口 `GET /nova/api/v1/me`。插件提供的接口挂在 `/nova/api/v1/<插件的段名>/` 下。
 装了「外发」插件的实例可以通过下文「外发箱」的接口取件。下文「推送」一组随核心提供，管理员的令牌可以凭它请 NovaBot 代发消息。
+「账号」一组也随核心提供，接了同一套统一登录的程序可以凭管理员的令牌，按登录身份查出对应的账号与它看得见的主播。
 
 怎么在控制台签发、吊销访问令牌，另一台机器怎么连，见使用说明
 [附录 B「让脚本或别的程序调用 NovaBot」](https://frostnovaorg.github.io/NovaBot/appendix-b-advanced.html)。
@@ -212,6 +213,7 @@ NovaBot 前面直接连着的不是本机代理（代理在另一台机器上）
 | 范围 | 中文名 | 仅管理员 | 用在哪 |
 |---|---|---|---|
 | `push:send` | 发送推送消息 | 是 | 本前缀下的「推送」一组，见下文「推送」 |
+| `accounts:read` | 查账号与可见主播 | 是 | 本前缀下的「账号」一组，见下文「账号」 |
 
 插件登记的范围（例如外发箱的 `outbox:read`、`outbox:deliver`）见各组的说明。
 
@@ -552,6 +554,72 @@ curl -X POST http://127.0.0.1:7827/nova/api/v1/push/messages \
 
 `POST /onebot/send` 原样保留：路径、每个机器人一把的推送口令、它自己的来源名单与限速、回包都不变。
 新接入的程序建议用这一组：按账号签发、能随时吊销、权限跟着账号走、每一次都记在时间线上，而且发得了所有登记了的去向。
+
+## 账号
+
+同一台机器上另一个也接了统一登录的程序用。用户在那边登录之后，程序手里有统一登录给的身份
+（签发方 `issuer` 与这个人的标识 `subject`），凭它查出这个人在 NovaBot 里是哪个账号、此刻看得见哪几位主播。
+这一组随核心提供，不靠哪一家插件。
+
+范围只有一项：`accounts:read`（查账号与可见主播），**仅管理员**——它查得到任何一个账号，管的是整个实例。
+成员签发时勾不了，伪造请求去签也回 403；管理员被改成成员之后，这个账号以前签的带这一项的令牌调下面这条回 403 `forbidden`。
+令牌只勾了别的范围（例如 `push:send`）时回 403 `insufficient_scope`。
+
+来源地址与按组开放照底座的规矩：这一组的组名是 `accounts`，**默认只有本机调得了**，
+与别的组各管各的——只打开 `outbox` 或 `push` 时，本机以外的来访者调这一组仍是 403 `source_not_allowed`。
+
+### `GET /nova/api/v1/accounts/by-identity`
+
+要 `accounts:read`。两个查询参数都必填，照登录时统一登录给的原样填（记得做 URL 编码）：
+
+| 参数 | 取值 |
+|---|---|
+| `issuer` | 统一登录的签发方 |
+| `subject` | 签发方给这个人的标识 |
+
+```bash
+curl -G http://127.0.0.1:7827/nova/api/v1/accounts/by-identity \
+  -H "Authorization: Bearer nvb_..." \
+  --data-urlencode "issuer=https://login.example.com/home" \
+  --data-urlencode "subject=3f1c9a52-0d7e-4b8a-9c1e-5a2f7d6b8e01"
+```
+
+找到了：
+
+```json
+{
+  "ok": true,
+  "data": {
+    "account": {"id": "a7626e6e-cde0-417b-8bde-0fa57fcc9fd3", "displayName": "值班成员", "role": "MEMBER", "status": "ENABLED"},
+    "streamers": [
+      {"platform": "bilibili", "uid": 123456, "name": "示例主播"}
+    ]
+  }
+}
+```
+
+- 身份**逐字**比较，与 NovaBot 登录时认人的口径一样：不管大小写、结尾斜杠、前后空白，差一个字符就是另一个身份，按找不到回 404。
+- 只读：查不到就是查不到，不会顺手建一个待授权的账号，也不改已有账号的任何一项（名字、邮箱、上次登录时刻都不动）。
+  用户在 NovaBot 这边从没登录过的，回 404；先让这个人登录一次控制台，管理员授权之后再查。
+- `account.role`：`ADMIN` 或 `MEMBER`。`account.status`：`ENABLED`（启用）、`PENDING`（待授权）、`DISABLED`（已停用）。
+  本地管理员绑了统一登录身份的，按那个身份也查得到，`id` 是 `local-admin`。
+- `streamers`：这个账号此刻看得见的主播，形状与 `/me` 的 `streamers` 相同，判法也是同一段：
+  管理员是全部（含已停用的），成员是管理员分给这个成员的、并且所在平台此刻装着的；名字取不到时为 `null`。
+  这个账号自己签一把令牌调 `/me`，看到的就是这一份。
+- 账号不是 `ENABLED`（待授权、已停用）时，照样回 `account` 带上状态，`streamers` 是空数组。
+- 这里只看账号状态，不看成员此刻能不能登录控制台：统一登录关着、控制台口令被撤掉时成员登不进，
+  查出来的仍是 `ENABLED` 和名下的主播。
+
+### 出错时
+
+| HTTP | `error.code` | 什么时候 |
+|---|---|---|
+| 400 | `bad_request` | `issuer` 或 `subject` 缺了、是空的或只有空白 |
+| 401 | `unauthenticated` | 没带令牌、令牌无效、已吊销、已过期等，与底座一致（无效令牌照常计限速） |
+| 403 | `source_not_allowed` | 来访者不是本机，`accounts` 这组也没对任何地址开放 |
+| 403 | `insufficient_scope` | 令牌没勾 `accounts:read` |
+| 403 | `forbidden` | 令牌所属的账号此刻不是管理员 |
+| 404 | `not_found` | 没有用这个身份登录过的账号；说明里不复述你填的值 |
 
 ## 访问令牌的保管
 

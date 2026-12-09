@@ -207,6 +207,27 @@ curl -X POST http://127.0.0.1:7827/nova/api/v1/push/messages \
 新接入的建议用这一组：令牌按账号签、随时能吊销，每一次发送都查得到是谁发的。
 错误代码与回包的完整写法见[程序接口约定「推送」](https://github.com/FrostNovaOrg/NovaBot/blob/main/docs/api.md#推送)。
 
+### 按统一登录身份查账号
+
+同一台机器上另一个程序也接了同一套统一登录时，用户在那边登录后，程序手里只有统一登录给的身份
+（签发方 `issuer` 和这个人的标识 `subject`）。管理员签令牌时勾上「查账号与可见主播」（`accounts:read`，仅管理员），
+程序就能凭这个身份查出这个人在 NovaBot 里是哪个账号、此刻看得见哪几位主播：
+
+```bash
+curl -G http://127.0.0.1:7827/nova/api/v1/accounts/by-identity \
+  -H "Authorization: Bearer nvb_..." \
+  --data-urlencode "issuer=https://login.example.com/home" \
+  --data-urlencode "subject=..."
+```
+
+- 回包里有账号的编号、显示名、角色、状态（`ENABLED` 启用、`PENDING` 待授权、`DISABLED` 已停用），
+  以及它看得见的主播，与这个账号自己的令牌调 `/me` 看到的一样。待授权、已停用的账号主播是空的。
+- 身份按原样逐字比，大小写、结尾斜杠、前后空格差一点都算找不到，回 404。在 NovaBot 这边从没登录过的人也回 404：
+  查询不会顺手建账号，也不改任何账号。
+- 默认只有本机调得了；要从别的机器调，在「从别的机器访问」里单独打开 `accounts` 这一组。
+
+完整写法见[程序接口约定「账号」](https://github.com/FrostNovaOrg/NovaBot/blob/main/docs/api.md#账号)。
+
 ### 令牌什么时候失效
 
 - **过期**：到了签发时选的有效期。

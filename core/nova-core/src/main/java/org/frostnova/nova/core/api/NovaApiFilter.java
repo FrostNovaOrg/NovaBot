@@ -188,8 +188,9 @@ public class NovaApiFilter extends OncePerRequestFilter {
 
         NovaApiToken token = matched.get();
         tokens.used(token);
-        NovaApiCaller caller = new NovaApiCaller(account, token, platforms.get(), registry::adminOnly);
-        dispatch(request, response, caller);
+        List<String> installed = platforms.get();
+        NovaApiCaller caller = new NovaApiCaller(account, token, installed, registry::adminOnly);
+        dispatch(request, response, caller, account, installed);
     }
 
     /**
@@ -253,8 +254,12 @@ public class NovaApiFilter extends OncePerRequestFilter {
         return true;
     }
 
-    private void dispatch(HttpServletRequest request, HttpServletResponse response, NovaApiCaller caller)
-            throws IOException {
+    /**
+     * @param account   令牌所属的账号，与交给调用者的同一份
+     * @param installed 此刻装着的平台，与交给调用者的同一份
+     */
+    private void dispatch(HttpServletRequest request, HttpServletResponse response, NovaApiCaller caller,
+                          ConfigUiAccount account, List<String> installed) throws IOException {
         List<String> segments = segments(request);
         if (segments == null) {
             error(response, 404, NovaApiErrors.NOT_FOUND, "没有这个接口");
@@ -270,7 +275,7 @@ public class NovaApiFilter extends OncePerRequestFilter {
                 error(response, 405, NovaApiErrors.METHOD_NOT_ALLOWED, "这个接口只接受 GET");
                 return;
             }
-            handler = me::handle;
+            handler = served -> me.handle(served, account, installed);
             variables = Map.of();
             label = "GET me";
         } else {
