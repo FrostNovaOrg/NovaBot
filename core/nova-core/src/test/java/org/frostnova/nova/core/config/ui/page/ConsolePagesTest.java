@@ -6,6 +6,7 @@ import ch.qos.logback.classic.Logger;
 import ch.qos.logback.classic.spi.ILoggingEvent;
 import ch.qos.logback.core.read.ListAppender;
 import com.alibaba.fastjson2.JSONObject;
+import org.frostnova.nova.core.config.NovaCoreProperties;
 import org.frostnova.nova.core.config.ui.ConfigUiPageController;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -143,6 +144,7 @@ class ConsolePagesTest {
         var controller = mock(ConfigUiPageController.class);
         when(controller.pages()).thenCallRealMethod();
         ReflectionTestUtils.setField(controller, "pageProviders", source);
+        ReflectionTestUtils.setField(controller, "properties", new NovaCoreProperties());
         var response = MockMvcBuilders.standaloneSetup(controller).build().perform(get("/config/api/pages"))
                 .andReturn().getResponse();
         assertEquals(200, response.getStatus());

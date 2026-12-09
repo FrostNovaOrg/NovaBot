@@ -3,6 +3,7 @@ package org.frostnova.nova.core.config.ui;
 import org.frostnova.nova.core.plugin.console.RuntimeConfigurationApplierContributor;
 import ch.qos.logback.classic.Level;
 import org.frostnova.nova.core.config.AlertProperties;
+import org.frostnova.nova.core.config.ConfigUiNavLink;
 import org.frostnova.nova.core.config.NovaCoreProperties;
 import org.frostnova.nova.core.config.SettingsAppliedListener;
 import org.frostnova.nova.core.config.StandbyBoundConfig;
@@ -209,6 +210,9 @@ public class RuntimeConfigurationApplier {
         checked("novabot.core.config-ui.allow-ips", "允许访问的来源 IP",
                 defaults.getConfigUi().getAllowIps(), RuntimeConfigurationApplier::allowIps,
                 (p, v) -> p.getConfigUi().setAllowIps(v));
+
+        checked(ConfigUiNavLink.KEY, "控制台导航链接", defaults.getConfigUi().getNavLinks(), ConfigUiNavLink::forSave,
+                (p, v) -> p.getConfigUi().setNavLinks(v));
 
         // ---- 程序接口对任何地址开放的接口组：统一接口每个请求现读（NovaApiOpenGroups） ----
         checked(RuntimeConfigurationApplier.API_ANY_SOURCE_GROUPS, "程序接口 · 对任何地址开放的接口组",

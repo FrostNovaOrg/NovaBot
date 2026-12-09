@@ -66,6 +66,8 @@ novabot:
       token: coverage-console-token
       allow-ips:
         - 10.0.0.0/8
+      nav-links:
+        - 服务状态|https://status.example.invalid/
       api-any-source-groups:
         - coverage-group
       trusted-proxies:

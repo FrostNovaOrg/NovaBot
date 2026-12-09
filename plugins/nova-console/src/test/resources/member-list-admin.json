@@ -556,6 +556,7 @@
   },
   "pages": {
     "success": true,
-    "pages": []
+    "pages": [],
+    "navLinks": []
   }
 }

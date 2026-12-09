@@ -52,7 +52,7 @@ function applyRoleView() {
     return;
   }
   document.querySelectorAll('#nav a').forEach(link => {
-    if (!accessiblePages.has(link.dataset.page)) link.remove();
+    if (link.dataset.page && !accessiblePages.has(link.dataset.page)) link.remove();
   });
   for (const selector of ['.runbox', '#home-banner', '#home-todo',
     '.home-connections', '#home-all-events', '#home-probes', '#cfg-path']) {
@@ -78,9 +78,9 @@ function applySingleStreamerView() {
   push.href = '#/push/' + one.uid;
   push.innerHTML = navIcon(pages.find(page => page.meta.id === 'push').meta);
   push.append('推送设置');
-  const otherPages = [...nav.querySelectorAll('a')].filter(link =>
-    link !== data && link !== push && topPageIds.has(link.dataset.page) && accessiblePages.has(link.dataset.page));
-  nav.replaceChildren(data, push, ...otherPages);
+  const otherLinks = [...nav.querySelectorAll('a')].filter(link => link !== data && link !== push
+    && (!link.dataset.page || (topPageIds.has(link.dataset.page) && accessiblePages.has(link.dataset.page))));
+  nav.replaceChildren(data, push, ...otherLinks);
 
   const name = one.uname || String(one.uid);
   $('.brand-name').textContent = name;
@@ -134,6 +134,23 @@ const SLOT_SETUP_STEP = 'setup_step';
  */
 const topPageIds = new Set();
 
+/** 每次加载清单时替换外部链接，并把它们放在所有页面入口之后。 */
+function mountNavLinks(links) {
+  const nav = $('#nav');
+  if (!nav) return;
+  for (const link of nav.querySelectorAll('a')) {
+    if (!link.dataset.page) link.remove();
+  }
+  for (const {name, url} of links) {
+    const link = el('a');
+    link.href = url;
+    link.target = '_blank';
+    link.rel = 'noopener noreferrer';
+    link.textContent = name;
+    nav.appendChild(link);
+  }
+}
+
 /**
  * 按注册清单建出入口与页面容器，并装载各自的脚本
  *
@@ -150,10 +167,12 @@ const topPageIds = new Set();
  */
 async function mountPages(attempt) {
   let list = [];
+  let navLinks = [];
   try {
     const response = await api('/pages', {signal: attempt.controller.signal});
     if (!attempt.active) return;
     list = response.pages || [];
+    navLinks = response.navLinks || [];
     if (store.role === 'MEMBER') {
       (response.accessiblePages || []).forEach(id => accessiblePages.add(id));
       list = list.filter(meta => meta.slot === SLOT_HOME_CARD
@@ -199,6 +218,7 @@ async function mountPages(attempt) {
         + '。该插件的其余功能不受影响。</p>';
     }
   }
+  if (attempt.active) mountNavLinks(navLinks);
 }
 
 /**
@@ -826,6 +846,7 @@ function applyRoute(withData = true) {
   let navPage = parent && !navEntry(name) && navEntry(parent) ? parent : name;
   if (name === 'api-tokens' && store.role !== 'MEMBER') navPage = 'settings';
   document.querySelectorAll('#nav a').forEach(a => {
+    if (!a.dataset.page) return;
     if (a.dataset.page === navPage) a.setAttribute('aria-current', 'page');
     else a.removeAttribute('aria-current');
   });
@@ -912,6 +933,7 @@ window.addEventListener('hashchange', () => applyRoute());
 // 点已经选中的那一项，地址没变就不会有 hashchange。页签时代点同一个页签是会重取的，
 // 这里把那个动作接回来——不接的话，「再点一下看看最新的」这条路会悄悄消失
 document.querySelectorAll('#nav a').forEach(a => {
+  if (!a.dataset.page) return;
   a.addEventListener('click', () => { if (location.hash === a.getAttribute('href')) applyRoute(); });
 });
 
