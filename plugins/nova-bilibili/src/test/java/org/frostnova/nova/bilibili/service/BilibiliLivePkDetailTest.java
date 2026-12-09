@@ -75,6 +75,7 @@ class BilibiliLivePkDetailTest {
         details = new LiveDetailArchive(properties);
         aggregator = new BilibiliLiveStatsAggregator(liveDataService, details);
         liveDataService.setLiveStartTime(PLATFORM, STREAMER.getUid(), START);
+        liveDataService.setLiveStatus(PLATFORM, STREAMER.getUid(), true);
 
         // 上舰归并用的定时器在这条道上不会被触发，给个空壳即可；事件补全默认关闭，不碰接口
         parser = new BilibiliEventParser(new NovaBilibiliProperties(), mock(BilibiliGiftService.class),

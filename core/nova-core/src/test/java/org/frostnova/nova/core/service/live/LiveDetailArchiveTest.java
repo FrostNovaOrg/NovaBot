@@ -14,6 +14,9 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
+import org.springframework.test.util.ReflectionTestUtils;
 
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
@@ -23,6 +26,9 @@ import java.nio.file.FileSystemException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
+import java.nio.file.StandardOpenOption;
+import java.time.LocalDate;
+import java.time.ZoneOffset;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -31,11 +37,13 @@ import java.util.Set;
 import java.util.TreeMap;
 import java.util.concurrent.CyclicBarrier;
 import java.util.concurrent.atomic.AtomicInteger;
+import java.util.concurrent.atomic.AtomicLong;
 import java.util.concurrent.atomic.AtomicReference;
 
 import static org.junit.jupiter.api.Assertions.assertAll;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.junit.jupiter.api.Assertions.fail;
@@ -398,6 +406,103 @@ class LiveDetailArchiveTest {
                 () -> assertEquals(List.of("前一句", "后一句"), archive.readDanmuPresent(PLATFORM, UID, START)
                         .orElseThrow().stream().map(DanmuRecord::text).toList(), "导出用的弹幕原文"),
                 () -> assertEquals(2, archive.readEvents(PLATFORM, UID, START).size(), "事件流水"));
+    }
+
+    @Test
+    void offairAppendsAfterRestartAndSeparatesTruncatedTail() throws IOException {
+        archive.store(detail(1, 1, 1));
+        archive.appendEvent(PLATFORM, UID, START, START, "gift", Map.of("n", 1));
+        Path day = dir.resolve("offair/" + PLATFORM + "-" + UID + "/2023-11-14.jsonl");
+        String first = Files.readAllLines(day).get(0);
+        Files.writeString(day, "{", StandardOpenOption.APPEND);
+        new LiveDetailArchive(properties).appendEvent(PLATFORM, UID, START, START + 1, "box", Map.of("n", 2));
+        List<String> lines = Files.readAllLines(day);
+        assertEquals(3, lines.size());
+        assertEquals(first, lines.get(0));
+        assertEquals("{", lines.get(1));
+        assertEventRoundTrip(JSON.parseObject(lines.get(2)), START + 1, "box", Map.of("n", 2));
+    }
+
+    @Test
+    void eachEventFileHasItsOwnLineLimitAndWriteFailureDoesNotRedirect() throws IOException {
+        Path session = Files.createDirectories(dir.resolve("details/" + PLATFORM + "-" + UID + "-" + START));
+        Path events = Files.writeString(session.resolve("events.jsonl"), "{}\n".repeat(500_000));
+        long fullSize = Files.size(events);
+        archive.appendEvent(PLATFORM, UID, START, START, "guard", Map.of());
+        assertEquals(fullSize, Files.size(events));
+        Path blocked = Files.createDirectories(dir.resolve("details/" + PLATFORM + "-" + UID + "-" + (START + 1))
+                .resolve("events.jsonl"));
+        archive.appendEvent(PLATFORM, UID, START + 1, START, "gift", Map.of());
+        assertTrue(Files.isDirectory(blocked));
+        assertFalse(Files.exists(dir.resolve("offair")));
+
+        archive.store(detail(1, 1, 1));
+        Path room = Files.createDirectories(dir.resolve("offair/" + PLATFORM + "-" + UID));
+        Path day = Files.writeString(room.resolve("2023-11-14.jsonl"), "{}\n".repeat(499_999));
+        archive.appendEvent(PLATFORM, UID, START, START, "guard", Map.of());
+        long lastSize = Files.size(day);
+        archive.appendEvent(PLATFORM, UID, START, START, "gift", Map.of());
+        assertEquals(lastSize, Files.size(day));
+        try (var lines = Files.lines(day)) {
+            assertEquals(500_000, lines.count());
+        }
+        archive.appendEvent(PLATFORM, UID, START, START + 86_400_000L, "gift", Map.of());
+        assertEquals(1, Files.readAllLines(room.resolve("2023-11-15.jsonl")).size());
+    }
+
+    @ParameterizedTest(name = "场外留档={0}")
+    @ValueSource(booleans = {false, true})
+    void eventWriteFailuresKeepCachedLineCount(boolean offair) throws IOException {
+        if (offair) {
+            archive.store(detail(1, 1, 1));
+        }
+        Path events = offair ? dir.resolve("offair/" + PLATFORM + "-" + UID + "/2023-11-14.jsonl")
+                : dir.resolve("details/" + PLATFORM + "-" + UID + "-" + START + "/events.jsonl");
+        archive.appendEvent(PLATFORM, UID, START, START, "gift", Map.of("n", 1));
+        archive.appendEvent(PLATFORM, UID, START, START + 1, "gift", Map.of("n", 2));
+        Map<?, ?> counts = (Map<?, ?>) ReflectionTestUtils.getField(archive, "lineCounts");
+        AtomicLong count = (AtomicLong) counts.get(events.toString());
+        assertEquals(2, count.get());
+
+        // 暂时用目录占住文件路径，让追加抛出 IOException。
+        Path saved = Files.move(events, events.resolveSibling("saved.jsonl"));
+        Files.createDirectory(events);
+        for (int n = 3; n <= 5; n++) {
+            archive.appendEvent(PLATFORM, UID, START, START + n, "gift", Map.of("n", n));
+        }
+        assertSame(count, counts.get(events.toString()), "连续三次写入失败后应复用原有行数缓存");
+        assertEquals(2, count.get(), "写入失败的事件不增加行数");
+
+        Files.delete(events);
+        Files.move(saved, events);
+        archive.appendEvent(PLATFORM, UID, START, START + 6, "gift", Map.of("n", 6));
+        assertEquals(3, count.get(), "恢复写入后接着原有行数加一");
+        assertEquals(List.of(1, 2, 6), Files.readAllLines(events).stream()
+                .map(line -> JSON.parseObject(line).getIntValue("n")).toList());
+    }
+
+    @Test
+    void purgeOffairByEndOfUtcDayEvenWithoutSessionDetails() throws IOException {
+        LocalDate cutoffDay = LocalDate.now(ZoneOffset.UTC).minusDays(7);
+        Path root = dir.resolve("offair");
+        Path room = Files.createDirectories(root.resolve(PLATFORM + "-" + UID));
+        String oldName = cutoffDay.minusDays(2) + ".jsonl";
+        Path old = Files.createFile(room.resolve(oldName));
+        Path fresh = Files.createFile(room.resolve(cutoffDay + ".jsonl"));
+        Path invalidDate = Files.createFile(room.resolve("2001-02-29.jsonl"));
+        Path otherFile = Files.createFile(room.resolve("2000-01-01.txt"));
+        Path nested = Files.createDirectories(room.resolve("2000-01-01.jsonl"));
+        Path otherRoom = Files.createFile(Files.createDirectories(root.resolve("unknown")).resolve(oldName));
+        Path invalidUid = Files.createFile(Files.createDirectories(root.resolve(PLATFORM + "-9999999999999999999"))
+                .resolve(oldName));
+        archive.start();
+        assertTrue(Files.exists(old));
+        properties.getLive().setDetailRetentionDays(7);
+        new LiveDetailArchive(properties).start();
+        assertFalse(Files.exists(old));
+        for (Path kept : List.of(fresh, invalidDate, otherFile, nested, otherRoom, invalidUid)) {
+            assertTrue(Files.exists(kept), kept.toString());
+        }
     }
 
     @Test
